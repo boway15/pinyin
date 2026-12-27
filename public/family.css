@@ -1,0 +1,57 @@
+.family-panel { margin-bottom: 18px; }
+.family-form { display: flex; flex-direction: column; gap: 14px; text-align: left; }
+.family-form > label:not(.family-check) { display: flex; flex-direction: column; gap: 5px; font-size: 16px; }
+.family-form .text-input, .family-copy { width: 100%; min-width: 0; }
+textarea.text-input { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fffdf5; resize: vertical; }
+.family-form p { margin-bottom: 0; }
+.family-form .family-error:empty { display: none; }
+.family-error { color: #a33d2b; }
+.family-check { display: flex; align-items: flex-start; gap: 10px; font-size: 16px; line-height: 1.5; cursor: pointer; }
+.family-check input { width: 20px; height: 20px; margin-top: 3px; flex: none; }
+.family-privacy { font-size: 15px; color: var(--muted); }
+.family-privacy ul { padding-left: 22px; margin-bottom: 0; }
+.family-privacy li + li { margin-top: 6px; }
+.family-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.family-between h2 { margin-bottom: 4px; }
+.family-between p { margin-bottom: 0; }
+.family-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.family-actions.center { justify-content: center; }
+.family-actions a { text-decoration: none; color: inherit; }
+.family-child { flex-wrap: wrap; gap: 10px; }
+.family-child .family-actions { margin-top: 0; }
+.family-tag { display: inline-block; font-size: 13px; background: #e4e9d3; color: var(--green-dark); border-radius: 20px; padding: 1px 9px; vertical-align: middle; }
+.family-login { max-width: 520px; width: 100%; }
+.family-targets { border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin: 0; }
+.family-targets legend { font-size: 15px; padding: 0 4px; }
+.family-sound-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 6px; }
+.family-sound-options label { position: relative; cursor: pointer; }
+.family-sound-options input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.family-sound-options span { display: flex; justify-content: center; align-items: center; min-height: 40px; border: 1px solid var(--line); border-radius: 10px; }
+.family-sound-options input:checked + span { background: var(--green); color: white; }
+.family-sound-options input:focus-visible + span { outline: 3px solid #9b6334; }
+.family-danger { color: #a33d2b; }
+.family-danger-solid { background: #a33d2b; }
+.family-audio { border-top: 1px solid var(--line); padding: 12px 0; }
+.family-audio audio { display: block; width: 100%; max-width: 460px; height: 40px; margin-top: 8px; }
+.family-count { width: 90px; }
+.family-code { letter-spacing: 1px; font-family: ui-monospace, Consolas, monospace; }
+.family-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.family-stats div { background: #f0e5cc; border-radius: 14px; padding: 12px; }
+.family-stats strong { display: block; font-size: 26px; }
+.family-stats span { font-size: 14px; color: var(--muted); }
+.family-table-wrap { overflow-x: auto; }
+.family-table { width: 100%; border-collapse: collapse; font-size: 14px; white-space: nowrap; }
+.family-table th, .family-table td { padding: 9px; border-bottom: 1px solid var(--line); text-align: left; }
+.family-message { white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0 0; }
+.child-home { max-width: 680px; margin: 0 auto; }
+.child-home .topbar { margin-bottom: 24px; }
+.child-home .brand h1 { font-size: 23px; white-space: normal; }
+.child-free { margin-top: 20px; border: 1px solid var(--line); border-radius: 22px; padding: 4px 18px; background: var(--surface); }
+.child-free > summary { cursor: pointer; padding: 14px 0; font-weight: 600; color: var(--muted); }
+.child-free[open] { padding-bottom: 18px; }
+.child-free .continue { margin-bottom: 16px; }
+@media (max-width: 600px) {
+  .child-home .brand-picture { font-size: 32px; }
+  .child-home .brand h1 { font-size: 20px; }
+  .family-panel { padding: 16px; }
+}

@@ -1,0 +1,33 @@
+# Public deployment: docker compose -f docker-compose.public.yml up -d --build
+# Uses the same project data volume as docker-compose.yml.
+services:
+  app:
+    extends:
+      file: docker-compose.yml
+      service: app
+    environment:
+      MULTI_FAMILY: "1"
+      COOKIE_SECURE: "1"
+      TRUST_PROXY: "1"
+
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:?请在 .env 中设置 PUBLIC_DOMAIN，例如 speech.example.com}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile.public:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  practice-data:
+  caddy-data:
+  caddy-config:

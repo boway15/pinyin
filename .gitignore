@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+deploy/certs/
+*.pem
+*.key
+
+# Private practice data
+data/
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+
+# Local models
+models/
+
+# Local videos and logs
+*.mp4
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db

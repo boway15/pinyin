@@ -1,0 +1,7 @@
+data
+node_modules
+.git
+*.mp4
+.env
+deploy/certs
+models
