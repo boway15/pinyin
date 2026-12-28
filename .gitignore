@@ -10,7 +10,7 @@ deploy/certs/
 *.key
 
 # Private practice data
-data/
+/data/
 *.db
 *.db-*
 *.sqlite

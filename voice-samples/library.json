@@ -1,0 +1,834 @@
+{
+  "包": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "包",
+    "seconds": 0.42,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "爸爸": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "爸爸",
+    "seconds": 0.57,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "杯子": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "杯子",
+    "seconds": 0.59,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "面包": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "面包",
+    "seconds": 0.71,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "白菜": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "白菜",
+    "seconds": 0.69,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "跑": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "跑",
+    "seconds": 0.39,
+    "speed": 0.8,
+    "carrier": 4
+  },
+  "苹果": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "苹果",
+    "seconds": 0.76,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "葡萄": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "葡萄",
+    "seconds": 0.76,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "螃蟹": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "螃蟹",
+    "seconds": 0.8,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "盘子": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "盘子",
+    "seconds": 0.73,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "猫": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "猫",
+    "seconds": 0.34,
+    "speed": 0.9,
+    "carrier": 0
+  },
+  "妈妈": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "妈妈",
+    "seconds": 0.63,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "毛巾": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "毛巾",
+    "seconds": 0.75,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "帽子": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "帽子",
+    "seconds": 0.72,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "蚂蚁": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "蚂蚁",
+    "seconds": 0.67,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "饭": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "饭",
+    "seconds": 0.55,
+    "speed": 0.7,
+    "carrier": 3
+  },
+  "飞机": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "飞机",
+    "seconds": 0.73,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "房子": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "房子",
+    "seconds": 0.75,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "蜂蜜": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "蜂蜜",
+    "seconds": 0.71,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "风车": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "风车",
+    "seconds": 0.81,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "灯": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "灯",
+    "seconds": 0.3,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "大象": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "大象",
+    "seconds": 0.66,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "蛋糕": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "蛋糕",
+    "seconds": 0.61,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "电话": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "电话",
+    "seconds": 0.66,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "蝴蝶": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "蝴蝶",
+    "seconds": 0.73,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "糖": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "糖",
+    "seconds": 0.48,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "太阳": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "太阳",
+    "seconds": 0.83,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "兔子": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "兔子",
+    "seconds": 0.76,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "头发": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "头发",
+    "seconds": 0.72,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "土豆": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "土豆",
+    "seconds": 0.72,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "鸟": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "鸟",
+    "seconds": 0.41,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "牛奶": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "牛奶",
+    "seconds": 0.74,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "奶奶": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "奶奶",
+    "seconds": 0.72,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "南瓜": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "南瓜",
+    "seconds": 0.73,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "小鸟": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "小鸟",
+    "seconds": 0.82,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "梨": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "离",
+    "seconds": 0.39,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "老虎": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "老虎",
+    "seconds": 0.75,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "萝卜": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "萝卜",
+    "seconds": 0.66,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "楼梯": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "楼梯",
+    "seconds": 0.77,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "月亮": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "月亮",
+    "seconds": 0.68,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "哥": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "哥",
+    "seconds": 0.41,
+    "speed": 0.8,
+    "carrier": 3
+  },
+  "狗": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "狗",
+    "seconds": 0.33,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "哥哥": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "哥哥",
+    "seconds": 0.67,
+    "speed": 0.8,
+    "carrier": 1
+  },
+  "鸽子": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "鸽子",
+    "seconds": 0.6,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "西瓜": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "西瓜",
+    "seconds": 0.74,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "公园": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "公元",
+    "seconds": 0.65,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "开": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "开",
+    "seconds": 0.38,
+    "speed": 0.8,
+    "carrier": 1
+  },
+  "卡车": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "卡车",
+    "seconds": 0.79,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "裤子": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "裤子",
+    "seconds": 0.74,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "可乐": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "可乐",
+    "seconds": 0.65,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "筷子": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "筷子",
+    "seconds": 0.75,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "花": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "花",
+    "seconds": 0.4,
+    "speed": 0.8,
+    "carrier": 1
+  },
+  "火车": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "火车",
+    "seconds": 0.81,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "猴子": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "猴子",
+    "seconds": 0.74,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "河马": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "河马",
+    "seconds": 0.67,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "鸡": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "鸡",
+    "seconds": 0.32,
+    "speed": 0.9,
+    "carrier": 0
+  },
+  "鸡蛋": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "鸡蛋",
+    "seconds": 0.64,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "橘子": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "橘子",
+    "seconds": 0.66,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "剪刀": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "剪刀",
+    "seconds": 0.67,
+    "speed": 0.8,
+    "carrier": 1
+  },
+  "饺子": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "饺子",
+    "seconds": 0.7,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "球": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "求",
+    "seconds": 0.49,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "铅笔": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "铅笔",
+    "seconds": 0.76,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "汽车": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "汽车",
+    "seconds": 0.73,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "气球": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "气球",
+    "seconds": 0.74,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "裙子": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "裙子",
+    "seconds": 0.76,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "虾": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "虾",
+    "seconds": 0.38,
+    "speed": 0.9,
+    "carrier": 6
+  },
+  "星星": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "星星",
+    "seconds": 0.81,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "鞋子": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "鞋子",
+    "seconds": 0.72,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "香蕉": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "香蕉",
+    "seconds": 0.81,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "熊猫": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "熊猫",
+    "seconds": 0.74,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "猪": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "猪",
+    "seconds": 0.33,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "竹子": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "竹子",
+    "seconds": 0.62,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "蜘蛛": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "蜘蛛",
+    "seconds": 0.62,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "桌子": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "桌子",
+    "seconds": 0.61,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "果汁": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "果汁",
+    "seconds": 0.7,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "茶": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "查",
+    "seconds": 0.45,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "虫子": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "虫子",
+    "seconds": 0.76,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "唱歌": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "唱歌",
+    "seconds": 0.76,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "窗户": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "窗户",
+    "seconds": 0.79,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "书": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "书",
+    "seconds": 0.45,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "书包": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "书包",
+    "seconds": 0.75,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "狮子": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "狮子",
+    "seconds": 0.76,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "手套": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "手套",
+    "seconds": 0.83,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "老鼠": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "老鼠",
+    "seconds": 0.76,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "肉": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "肉",
+    "seconds": 0.43,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "热水": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "热水",
+    "seconds": 0.79,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "生日": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "生日",
+    "seconds": 0.73,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "日历": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "日历",
+    "seconds": 0.66,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "软糖": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "软糖",
+    "seconds": 0.82,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "嘴": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "嘴",
+    "seconds": 0.25,
+    "speed": 0.9,
+    "carrier": 4
+  },
+  "足球": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "足球",
+    "seconds": 0.79,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "嘴巴": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "嘴巴",
+    "seconds": 0.68,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "洗澡": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "洗澡",
+    "seconds": 0.74,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "早饭": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "早饭",
+    "seconds": 0.73,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "草": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "草",
+    "seconds": 0.44,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "草莓": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "草莓",
+    "seconds": 0.74,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "彩虹": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "彩虹",
+    "seconds": 0.85,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "蔬菜": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "蔬菜",
+    "seconds": 0.79,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "草地": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "草地",
+    "seconds": 0.76,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "伞": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "伞",
+    "seconds": 0.5,
+    "speed": 0.7,
+    "carrier": 3
+  },
+  "雨伞": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "雨伞",
+    "seconds": 0.77,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "松鼠": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "松鼠",
+    "seconds": 0.82,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "扫地": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "扫地",
+    "seconds": 0.78,
+    "speed": 0.8,
+    "carrier": 0
+  },
+  "洒水": {
+    "soundOk": true,
+    "toneOk": true,
+    "heard": "洒水",
+    "seconds": 0.85,
+    "speed": 0.8,
+    "carrier": 0
+  }
+}
