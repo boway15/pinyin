@@ -1,12 +1,13 @@
-.hospital-home { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px; margin: 0 0 18px; background: #f8e8d8; border: 1px solid var(--line); border-radius: 22px; }
+.hospital-home { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px; margin: 0 0 16px; background: #f8e8d8; border: 0; border-radius: 26px; box-shadow: 0 4px 0 #e2c7ae; }
 .hospital-home-copy { display: flex; flex-direction: column; min-width: 0; }
 .hospital-home-copy strong { font-size: 21px; }
 .hospital-home-copy span { font-size: 15px; color: var(--muted); }
 .hospital-home-sounds { display: flex; gap: 8px; }
-.hospital-home-sound { width: 62px; min-height: 58px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px; }
-.hospital-home-sound strong { font-size: 25px; line-height: 1.1; color: var(--green-dark); }
+.hospital-home-sound { width: 68px; min-height: 78px; border: 0; border-radius: 18px; background: var(--tone, var(--surface)); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 4px; box-shadow: 0 3px 0 #d7b89a; }
+.hospital-home-sound span { font-size: 22px; line-height: 1; }
+.hospital-home-sound strong { font-size: 22px; line-height: 1.1; color: var(--green-dark); }
 .hospital-home-sound small { font-size: 12px; color: var(--muted); }
-.hospital-home-sound:hover { background: var(--tone); }
+.hospital-home-sound:hover { transform: translateY(-1px); }
 .hospital-sound-entry { margin: 18px 0; }
 .hospital-page { max-width: 1080px; }
 .hospital-tabs { margin-bottom: 18px; }
@@ -26,6 +27,12 @@
 .hospital-number { position: absolute; top: 5px; left: 9px; font-size: 12px; color: var(--muted); }
 .hospital-focus { font-size: 12px; line-height: 1.3; padding: 2px 7px; border-radius: 10px; background: #f0d9c8; color: #8d492b; }
 .hospital-card-label { font-size: 15px; color: var(--muted); text-align: center; }
+.sound-sheet-size { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+.sound-sheet-size span { font-size: 16px; color: var(--muted); }
+.sound-sheet-size button { min-width: 72px; padding: 8px 14px; }
+.sound-sheet-size button.active { border-color: var(--green); background: #e1e5c4; color: var(--green-dark); }
+.sound-page .hospital-word { min-height: 124px; }
+.sound-page .hospital-jump { margin-top: 4px; }
 @media (max-width: 600px) {
   .hospital-home { flex-wrap: wrap; gap: 10px; padding: 12px; }
   .hospital-home-copy { width: 100%; }

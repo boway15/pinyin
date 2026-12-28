@@ -1,0 +1,76 @@
+.head {
+  display: flex;
+  align-items: center;
+  gap: 28rpx;
+  margin-bottom: 16rpx;
+}
+
+.letter {
+  color: var(--green);
+  font-size: 96rpx;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.tip {
+  flex: 1;
+  font-weight: 500;
+}
+
+.step {
+  margin-bottom: 12rpx;
+}
+
+.word {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 20rpx 24rpx;
+  margin-bottom: 20rpx;
+}
+
+.info {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 24rpx;
+  min-width: 0;
+}
+
+.emoji {
+  font-size: 64rpx;
+}
+
+.pinyin {
+  color: var(--muted);
+  font-size: 28rpx;
+}
+
+.pinyin .target {
+  color: var(--orange);
+}
+
+.text {
+  font-size: 40rpx;
+}
+
+.play {
+  box-sizing: border-box;
+  min-width: 96rpx;
+  height: 88rpx;
+  padding: 0 20rpx;
+  border: 2rpx solid var(--green);
+  border-radius: 44rpx;
+  color: var(--green);
+  line-height: 84rpx;
+  text-align: center;
+}
+
+.practice {
+  background: var(--green);
+  color: #fff;
+}
+
+.play-hover {
+  opacity: 0.7;
+}

@@ -102,6 +102,9 @@
         ${c ? `<p class="ev-note">对比 ${esc(time(c.createdAt))} 的评测。</p><p>共同声母平均正确率：${pct(c.before)} → <strong>${pct(c.after)}</strong>（${esc(change(c.change))} 个百分点）</p>
         <div class="ev-table-wrap"><table class="ev-table"><thead><tr><th>声母</th><th>上次</th><th>本次</th><th>变化</th></tr></thead><tbody>${arr(c.sounds).map((x) => `<tr><td>${esc(x.sound)}</td><td>${pct(x.before)}</td><td>${pct(x.after)}</td><td>${esc(change(x.change))}</td></tr>`).join('')}</tbody></table></div>` : '<p class="ev-note">暂无可对比的以往评测。</p>'}
       </section>
+      ${r.listening && Number(r.listening.total) ? `<section class="ev-card"><h2>听辨结果</h2>
+        <p>已回答 ${num(r.listening.answered)} / ${num(r.listening.total)} 题，答对 ${num(r.listening.correct)} 题，跳过 ${num(r.listening.skipped)} 题。</p>
+      </section>` : ''}
       <section class="ev-card"><h2>推荐练习目标</h2>
         ${arr(r.recommended).length ? `<ul class="ev-list">${r.recommended.map((x) => `<li><strong>${esc(x.sound)}</strong> — ${esc(x.reason || '')}</li>`).join('')}</ul>` : '<p class="ev-note">本次没有特别推荐的目标音。</p>'}
       </section>

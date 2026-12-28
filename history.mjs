@@ -330,13 +330,25 @@ export function createHistory({ db, wordById, soundById, guides, currentChild = 
       latest.set(row.word_id, status);
     }
     const sounds = Object.fromEntries(library.sounds.map((sound) => [sound.id, { mastered: 0, total: 0 }]));
-    for (const word of library.words) {
+    const curatedSounds = new Set((library.hospital || []).map((sheet) => sheet.sound));
+    const curatedIds = new Set((library.hospitalItems || []).map((word) => word.id));
+    const counted = [
+      ...library.words.filter((word) => !curatedSounds.has(word.sound)),
+      ...(library.hospitalItems || []),
+    ];
+    for (const word of counted) {
       const sound = sounds[word.sound];
       if (!sound) continue;
       sound.total++;
       if (latest.get(word.id) === 'good') sound.mastered++;
     }
-    const review = [...latest].reverse().filter(([id, status]) => status === 'review' && !wordById(id)?.hospital).map(([id]) => id);
+    const review = [...latest].reverse().filter(([id, status]) => {
+      if (status !== 'review') return false;
+      const word = wordById(id);
+      if (!word || word.level === 'guide') return false;
+      if (curatedSounds.has(word.sound) && !curatedIds.has(id)) return false;
+      return true;
+    }).map(([id]) => id);
     return { items: Object.fromEntries(latest), sounds, review };
   }
 

@@ -32,19 +32,19 @@ function lessonDone(soundId, stage) {
 async function refreshLearningProgress() {
   const request = ++learningProgressRequest;
   try {
-    if (hospitalPendingSaves) await hospitalSaveQueue;
-    const version = hospitalVersion;
     const data = await api('/api/progress');
     if (request !== learningProgressRequest) return;
     learningProgress = { items: data.items || {}, sounds: data.sounds || {}, review: data.review || [] };
-    if (data.hospital && version === hospitalVersion && !hospitalPendingSaves) hospitalPositions = data.hospital;
     updateLearningProgressUI();
   } catch { /* Keep the last known progress if the request fails. */ }
 }
 
 function soundCountHtml(soundId) {
-  const total = state.library.words.filter((w) => w.sound === soundId).length;
-  const mastered = learningProgress.sounds[soundId]?.mastered || 0;
+  const curated = curatedSheet(soundId);
+  const total = curated ? soundSheetList(soundId).length : state.library.words.filter((w) => w.sound === soundId).length;
+  const mastered = curated
+    ? soundSheetList(soundId).filter((word) => learningProgress.items[word.id] === 'good').length
+    : learningProgress.sounds[soundId]?.mastered || 0;
   return `已掌握 ${mastered}/${total}`;
 }
 function dailyReviewItems() {
@@ -54,11 +54,11 @@ function dailyReviewHtml() {
   const list = dailyReviewItems();
   if (!list.length) return '';
   const count = Math.min(list.length, state.limit || 8, 8);
-  return `<div class="daily-review">
-    <span class="daily-review-picture" aria-hidden="true">🌱</span>
-    <div class="daily-review-copy"><strong>今日复习</strong><span>有 ${list.length} 个练习还可以再读清楚一些</span></div>
-    <button class="primary" id="daily-review">${icon('play')}复习 ${count} 个</button>
-  </div>`;
+  return `<button type="button" class="home-tile tone-0" id="daily-review">
+    <span class="home-tile-picture" aria-hidden="true">🌱</span>
+    <strong>今日复习</strong>
+    <span>还有 ${list.length} 个 · 练 ${count} 个</span>
+  </button>`;
 }
 function startDailyReview() {
   const list = dailyReviewItems();
@@ -78,6 +78,7 @@ function updateLearningProgressUI() {
     daily.innerHTML = dailyReviewHtml();
     bindDailyReview();
   }
+  paintHomeSounds();
   document.querySelectorAll('[data-word]').forEach((el) => {
     const status = learningProgress.items[el.dataset.word];
     let badge = el.querySelector('.word-progress');
@@ -89,7 +90,7 @@ function updateLearningProgressUI() {
     badge.className = `word-progress ${status}`;
     badge.textContent = status === 'good' ? '✓ 已掌握' : '再练练';
   });
-  updateHospitalUI();
+  updateSoundSheetUI();
   const lessons = document.querySelector('#lesson-panel');
   if (lessons && state.view === 'sound') {
     const id = lessons.dataset.soundId;
@@ -132,7 +133,7 @@ function bindLessons(soundId, level = state.level) {
   app.querySelectorAll('[data-lesson]').forEach((b) => {
     b.onclick = () => {
       const stage = b.dataset.lesson;
-      if (stage === 'words') startSession([soundId], [], [], 'word');
+      if (stage === 'words') startSoundSheet(soundId, soundSheetSections(soundId).find((section) => section.id !== 'single')?.id || 'all');
       else startLesson(soundId, stage);
     };
   });
@@ -347,7 +348,7 @@ function fullPracticeList(soundIds, level) {
 function roundDoneHtml(early) {
   const plan = state.sessionPlan;
   if (!plan || early) return '';
-  if (plan.type === 'hospital' || plan.type === 'hospital-review') return hospitalDoneHtml(plan);
+  if (plan.type === 'sheet' || plan.type === 'sheet-review') return soundSheetDoneHtml(plan);
   let message = '';
   let primary = '';
   if (plan.type === 'round') {
@@ -374,7 +375,7 @@ function roundDoneHtml(early) {
 
 function bindRoundDone() {
   const plan = state.sessionPlan;
-  bindHospitalDone();
+  bindSoundSheetDone();
   on('#rest-round', renderHome);
   on('#next-round', () => {
     if (!plan) return;
@@ -384,7 +385,7 @@ function bindRoundDone() {
     } else if (plan.type === 'lesson') {
       const index = lessonStages.findIndex((s) => s.id === plan.stage);
       const next = lessonStages.slice(index + 1).find((s) => s.id === 'words' || state.library.lessons?.[plan.soundId]?.[s.id]?.length);
-      if (next?.id === 'words') startSession([plan.soundId], [], [], 'word');
+      if (next?.id === 'words') startSoundSheet(plan.soundId, soundSheetSections(plan.soundId).find((section) => section.id !== 'single')?.id || 'all');
       else if (next) startLesson(plan.soundId, next.id);
     } else if (plan.type === 'daily') {
       startDailyReview();

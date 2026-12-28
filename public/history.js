@@ -368,10 +368,9 @@ async function renderHistoryDetail(id, options = {}) {
     window.print();
   });
   on('#h-practice-review', () => {
-    const hospital = review.length && items.get(review[0].id)?.hospital;
-    if (hospital && review.every((w) => items.get(w.id)?.hospital === hospital)) {
-      hospitalOrigin = 'home';
-      startHospitalReview(hospital, review.map((w) => w.id));
+    const sounds = [...new Set(review.map((w) => w.sound))];
+    if (sounds.length === 1) {
+      startSoundSheetReview(sounds[0], review.map((w) => w.id));
       return;
     }
     startSession(

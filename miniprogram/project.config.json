@@ -1,0 +1,16 @@
+{
+  "description": "兔兔构音 · 开发版",
+  "compileType": "miniprogram",
+  "appid": "wx09610ae67a8dd15d",
+  "projectname": "tutu-gouyin",
+  "setting": {
+    "es6": true, "enhance": true,
+    "postcss": true,
+    "minified": true,
+    "urlCheck": true
+  },
+  "packOptions": {
+    "ignore": [{ "type": "file", "value": "package.json" }],
+    "include": []
+  }
+}

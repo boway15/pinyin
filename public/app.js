@@ -51,8 +51,11 @@ const wordPictures = {
   '公园': '🌳',
 };
 
+// Demos are synthesized at about 0.6x natural speed, so "slow" plays them unchanged and "fast" is close to natural speech.
+const DEMO_SPEEDS = { slower: 0.85, slow: 1, standard: 1.3, fast: 1.6 };
+
 function loadPrefs() {
-  const defaults = { selected: [], level: 'word', showPinyin: true, autoPlayDemo: true, limit: 8, autoAssess: true, teachParts: true, demoSpeed: 'slow', demoMode: 'adaptive', autoStopRecord: true, autoRecord: true, autoNext: true };
+  const defaults = { selected: [], level: 'word', showPinyin: true, autoPlayDemo: true, limit: 8, sheetLimit: 8, autoAssess: true, teachParts: true, demoSpeed: 'slow', demoMode: 'adaptive', autoStopRecord: true, autoRecord: true, autoNext: true };
   try {
     const saved = childStorage.getItem(PREFS_KEY);
     const raw = JSON.parse(saved || '{}');
@@ -61,12 +64,13 @@ function loadPrefs() {
       level: saved && raw.level === 'syllable' ? 'syllable' : 'word',
       showPinyin: raw.showPinyin !== false,
       autoPlayDemo: raw.autoPlayDemo !== false,
-      limit: raw.shortRoundsVersion === 1 && [0, 5, 8, 10, 15, 20].includes(raw.limit)
+      limit: raw.shortRoundsVersion === 1 && [0, 5, 8, 10, 15, 16, 20].includes(raw.limit)
         ? raw.limit
-        : raw.allWordsVersion === 1 && [5, 8, 10, 15, 20].includes(raw.limit) ? raw.limit : 8,
+        : raw.allWordsVersion === 1 && [5, 8, 10, 15, 16, 20].includes(raw.limit) ? raw.limit : 8,
+      sheetLimit: raw.sheetLimit === 16 ? 16 : 8,
       autoAssess: raw.autoAssess !== false,
       teachParts: raw.teachParts !== false,
-      demoSpeed: raw.demoSpeed === 'slower' ? 'slower' : 'slow',
+      demoSpeed: Object.keys(DEMO_SPEEDS).includes(raw.demoSpeed) ? raw.demoSpeed : 'slow',
       demoMode: raw.demoMode === 'detailed' ? 'detailed' : 'adaptive',
       autoStopRecord: raw.autoStopRecord !== false,
       autoRecord: raw.autoRecord !== false,
@@ -108,7 +112,7 @@ function savePrefs() {
   try {
     childStorage.setItem(PREFS_KEY, JSON.stringify({
       selected: [...state.selected], level: state.level, showPinyin: state.showPinyin,
-      autoPlayDemo: state.autoPlayDemo, limit: state.limit, allWordsVersion: 1, shortRoundsVersion: 1,
+      autoPlayDemo: state.autoPlayDemo, limit: state.limit, sheetLimit: soundSheetLimit(), allWordsVersion: 1, shortRoundsVersion: 1,
       autoAssess: state.autoAssess, teachParts: state.teachParts, demoSpeed: state.demoSpeed,
       demoMode: state.demoMode, autoStopRecord: state.autoStopRecord, autoRecord: state.autoRecord !== false, autoNext: state.autoNext,
       rewardSound: state.rewardSound !== false,
@@ -377,7 +381,7 @@ function cacheDemoAudio(url) {
 
 function demoPlaybackRate(id) {
   const base = state.library.demoRates[id] || 1;
-  return state.demoSpeed === 'slower' ? base * 0.85 : base;
+  return base * (DEMO_SPEEDS[state.demoSpeed] || 1);
 }
 
 async function playDemo(id, options = {}) {
@@ -632,28 +636,175 @@ async function loadHome() {
   renderHome();
 }
 
-let homeFreeOpen = false;
+let soundOrigin = 'home';
+function selectedSoundLabels(selected) {
+  return selected.map((id) => getSound(id)?.label || id).join('、');
+}
+function homeTileHtml(id, picture, title, note, tone = 0) {
+  return `<button type="button" class="home-tile tone-${tone}" id="${id}">
+    <span class="home-tile-picture" aria-hidden="true">${picture}</span>
+    <strong>${title}</strong>
+    <span>${note}</span>
+  </button>`;
+}
+function homeHeroHtml(selected) {
+  if (selected.length) {
+    const sound = getSound(selected[0]);
+    const picture = soundPictures[selected[0]] || '🐰';
+    const labels = esc(selectedSoundLabels(selected));
+    return `<button type="button" class="home-hero" id="continue">
+      <span class="home-hero-picture" aria-hidden="true">${picture}</span>
+      <span class="home-hero-copy">
+        <span class="ev-tag">接着练</span>
+        <strong>${labels}</strong>
+        <span>${sound ? esc(soundLabel(sound)) : '从上次的地方继续'}</span>
+      </span>
+      <span class="home-hero-go">${icon('play')}开始</span>
+    </button>`;
+  }
+  return `<button type="button" class="home-hero" id="pick-sound">
+    <span class="home-hero-picture" aria-hidden="true">🐰</span>
+    <span class="home-hero-copy">
+      <span class="ev-tag">今天先练</span>
+      <strong>选一个音</strong>
+      <span>点开喜欢的图，就可以开始</span>
+    </span>
+    <span class="home-hero-go">${icon('play')}开始</span>
+  </button>`;
+}
+function homeContinueTileHtml(selected) {
+  if (!selected.length) return '';
+  const picture = soundPictures[selected[0]] || '🐯';
+  return homeTileHtml('continue', picture, `继续练 ${esc(selectedSoundLabels(selected))}`, '上次练过', 1);
+}
+// Sounds children commonly get wrong, used when there is little practice history.
+const commonlyMissedSounds = {
+  initial: ['sh', 'zh', 'ch', 'l', 'r', 's', 'z', 'c', 'n', 'g', 'k', 'j', 'q', 'x', 'h', 'f'],
+  final: ['ing', 'in', 'eng', 'en', 'ang', 'an', 'v', 'ong', 'iang', 'ian', 'uang', 'uan'],
+};
+let homePlanTargets = [];
+// The child's own missed sounds come first, then plan targets, then commonly missed ones.
+function recommendedSounds(limit = 6) {
+  const missed = new Map();
+  for (const id of learningProgress.review) {
+    const sound = items.get(id)?.sound;
+    if (sound) missed.set(sound, (missed.get(sound) || 0) + 1);
+  }
+  const own = [...missed].sort((a, b) => b[1] - a[1]).map(([id]) => id);
+  const mastered = (id) => {
+    const progress = learningProgress.sounds[id];
+    return progress?.total > 0 && progress.mastered >= progress.total;
+  };
+  const pool = state.library.sounds.filter((s) => s.kind === state.homeKind).map((s) => s.id);
+  const common = [...(commonlyMissedSounds[state.homeKind] || []), ...pool];
+  const ids = [...own, ...homePlanTargets, ...common.filter((id) => !mastered(id)), ...common];
+  return [...new Set(ids)].filter((id) => getSound(id)).slice(0, limit);
+}
+function homeSoundPeekHtml() {
+  const ids = recommendedSounds();
+  return `<div class="home-sounds-head">
+      <h2>想练哪个音</h2>
+      <button type="button" class="text-btn" id="pick-sound-more">全部</button>
+    </div>
+    <div class="home-sound-row">
+      ${ids.map((id, i) => {
+        const sound = getSound(id);
+        return `<button type="button" class="sound tone-${i % 4}" data-sound="${esc(id)}" aria-label="练习 ${esc(soundLabel(sound))}">
+          <span class="sound-picture" aria-hidden="true">${soundPictures[id] || '🌼'}</span>
+          <span class="sound-label">${esc(sound?.label || id)}</span>
+        </button>`;
+      }).join('')}
+    </div>`;
+}
+function bindHomePractice() {
+  const selected = [...state.selected];
+  on('#continue', () => {
+    if (selected.length === 1) {
+      const main = soundSheetMainAction(selected[0]);
+      startSoundSheet(selected[0], main.scope, main.wordId);
+      return;
+    }
+    startSession(selected);
+  });
+  const openPicker = () => {
+    soundOrigin = 'sounds';
+    renderSoundPicker();
+  };
+  on('#pick-sound', openPicker);
+}
+function paintHomeSounds() {
+  const root = document.querySelector('#home-sounds');
+  if (state.view !== 'home' || !root) return;
+  root.innerHTML = homeSoundPeekHtml();
+  on('#pick-sound-more', () => {
+    soundOrigin = 'sounds';
+    renderSoundPicker();
+  });
+  root.querySelectorAll('[data-sound]').forEach((b) => {
+    b.onclick = () => { unlockAudio(); soundOrigin = 'home'; renderSound(b.dataset.sound); };
+  });
+}
+function paintHomePractice(data = {}) {
+  if (state.view !== 'home') return;
+  const selected = [...state.selected];
+  const hasPlan = Boolean(data.plan);
+  const primary = document.querySelector('#home-primary');
+  const more = document.querySelector('#home-more');
+  if (!primary || !more) return;
+  homePlanTargets = data.plan?.targets || [];
+  if (hasPlan) {
+    primary.innerHTML = '';
+    more.innerHTML = `${homeContinueTileHtml(selected)}${homeTileHtml('pick-sound', '🌼', '选一个音', '声母和韵母', 2)}`;
+  } else if (selected.length) {
+    primary.innerHTML = homeHeroHtml(selected);
+    more.innerHTML = homeTileHtml('pick-sound', '🌼', '选一个音', '声母和韵母', 2);
+  } else {
+    primary.innerHTML = homeHeroHtml(selected);
+    more.innerHTML = '';
+  }
+  paintHomeSounds();
+  bindHomePractice();
+}
 function renderHome() {
   if (familyState && !familyChild()) {
-    setView('no-child', '<section class="center-page"><div class="panel"><div class="mascot">🐰</div><h1>还没有孩子档案</h1><p class="note">请爸爸妈妈先添加一个孩子。</p><button class="primary wide" id="parent">家长中心</button></div></section>');
+    setView('no-child', '<section class="center-page"><div class="panel"><div class="mascot">🐰</div><h1>兔兔构音</h1><p class="brand-slogan">练构音，学拼音，说话清晰</p><p class="note">还没有孩子档案，请爸爸妈妈先添加一个孩子。</p><button class="primary wide" id="parent">家长中心</button></div></section>');
     on('#parent', () => openParentGate(() => renderFamily()));
     return;
   }
-  const sounds = state.library.sounds.filter((s) => s.kind === state.homeKind);
-  const selected = [...state.selected];
-  const child = familyChild();
+  soundOrigin = 'home';
   setView('home', `
     <section class="home child-home">
-      <header class="topbar">
-        <div class="brand"><span class="brand-picture">🐰</span><h1>${child ? esc(child.nickname) + '，你好呀' : '一起练构音，学拼音'}</h1></div>
-        <button class="quiet" id="parent">${icon('lock')}家长</button>
+      <header class="home-top">
+        <div class="home-mascot-wrap">
+          <span class="home-mascot" aria-hidden="true">🐰</span>
+          <div>
+            <h1>兔兔构音</h1>
+            <p class="home-hello-note">今天也来动动小嘴巴吧</p>
+          </div>
+        </div>
+        <button class="quiet home-parent-btn" id="parent">${icon('lock')}家长</button>
       </header>
       ${evaluationHomeHtml()}
-      <details class="child-free" id="child-free" ${homeFreeOpen ? 'open' : ''}>
-        <summary>自由选音和其他练习</summary>
-      ${selected.length ? `<button class="continue" id="continue">${icon('play')}<span>继续练习 <strong>${selected.map((id) => esc(getSound(id).label)).join('、')}</strong></span></button>` : ''}
-      <div id="daily-review-slot">${dailyReviewHtml()}</div>
-      ${hospitalHomeHtml()}
+      <div id="home-primary"></div>
+      <div class="home-tiles">
+        <div id="daily-review-slot">${dailyReviewHtml()}</div>
+        <nav id="home-more" aria-label="其他练习"></nav>
+      </div>
+      <section class="home-sounds" id="home-sounds" aria-label="想练哪个音"></section>
+      <div class="home-tiles home-parent-tiles" id="home-parent"></div>
+    </section>`);
+  on('#parent', openParentGate);
+  bindDailyReview();
+  paintHomePractice();
+  bindEvaluationHome();
+  refreshLearningProgress();
+}
+function renderSoundPicker() {
+  soundOrigin = 'sounds';
+  const sounds = state.library.sounds.filter((s) => s.kind === state.homeKind);
+  setView('sounds', `
+    <section class="page sound-picker-page">
+      ${pageHeader('选一个音', 'home')}
       <div class="tabs" role="tablist" aria-label="拼音分类">
         <button role="tab" aria-selected="${state.homeKind === 'initial'}" class="tab ${state.homeKind === 'initial' ? 'active' : ''}" data-kind="initial">声母</button>
         <button role="tab" aria-selected="${state.homeKind === 'final'}" class="tab ${state.homeKind === 'final' ? 'active' : ''}" data-kind="final">韵母</button>
@@ -665,20 +816,14 @@ function renderHome() {
           <span class="sound-count" data-mastery="${esc(s.id)}">${soundCountHtml(s.id)}</span>
         </button>`).join('')}
       </div>
-      </details>
     </section>`);
-  bindEvaluationHome();
-  on('#child-free', (e) => { homeFreeOpen = e.currentTarget.open; }, 'toggle');
-  on('#parent', openParentGate);
-  on('#continue', () => startSession(selected));
-  bindDailyReview();
-  bindHospitalEntries('home');
+  bindBack();
   refreshLearningProgress();
   app.querySelectorAll('[data-kind]').forEach((b) => {
-    b.onclick = () => { state.homeKind = b.dataset.kind; renderHome(); };
+    b.onclick = () => { state.homeKind = b.dataset.kind; renderSoundPicker(); };
   });
   app.querySelectorAll('[data-sound]').forEach((b) => {
-    b.onclick = () => { unlockAudio(); renderSound(b.dataset.sound); };
+    b.onclick = () => { unlockAudio(); soundOrigin = 'sounds'; renderSound(b.dataset.sound); };
   });
 }
 
@@ -717,18 +862,17 @@ async function startSession(soundIds, exclude = [], wordIds = [], level = state.
           plan.remaining = 0;
         }
       }
-    } else if (review && !['daily', 'listening', 'hospital', 'hospital-review'].includes(options.type) && state.limit > 0 && wordIds.length > state.limit) {
+    } else if (review && !['daily', 'listening'].includes(options.type) && state.limit > 0 && wordIds.length > state.limit) {
       requestIds = wordIds.slice(0, state.limit);
       plan.remaining = wordIds.slice(state.limit);
       const selected = new Set(requestIds.map((id) => items.get(id)?.sound).filter(Boolean));
       if (selected.size) soundIds = [...selected];
     }
     const session = await post('/api/sessions', {
-      sounds: soundIds, level, limit: state.limit, exclude, wordIds: requestIds,
-      ...(['hospital', 'hospital-review'].includes(options.type) ? { hospital: options.soundId } : {}),
+      sounds: soundIds, level, limit: Number.isInteger(options.limit) ? options.limit : state.limit, exclude, wordIds: requestIds,
     });
     if (token !== state.viewToken) return;
-    if (!review && !['hospital', 'hospital-review'].includes(options.type)) state.selected = new Set(soundIds);
+    if (!review) state.selected = new Set(soundIds);
     savePrefs();
     state.session = session;
     state.sessionLevel = level;
@@ -797,7 +941,7 @@ function renderCard(message) {
   app.innerHTML = `
     <section class="stage drill ${attempt ? 'has-attempt' : ''}">
       <header class="topbar">
-        <button class="round-btn" id="back" aria-label="返回词语列表" ${state.uploading ? 'disabled' : ''}>${icon('back')}</button>
+        <button class="round-btn" id="back" aria-label="${isSoundSheetPlan() ? '返回练习清单' : '返回词语列表'}" ${state.uploading ? 'disabled' : ''}>${icon('back')}</button>
         <div class="drill-progress" role="progressbar" aria-label="练习进度" aria-valuemin="1" aria-valuemax="${total}" aria-valuenow="${state.index + 1}">
           <span style="width:${Math.round((state.index + 1) / total * 100)}%"></span>
         </div>
@@ -813,7 +957,7 @@ function renderCard(message) {
               ? `<span class="recording-cue" role="status"><span class="recording-bunny" aria-hidden="true">🐰</span><strong>${state.recording ? '小兔子在听，轮到你说啦！' : '小兔子准备听你说…'}</strong></span>`
               : `<span class="card-picture" aria-hidden="true">${esc(pictureFor(word))}</span>`}
             <span class="card-words">
-              ${word.hospital ? `<span class="hospital-card-label">医院练习单 · ${esc(hospitalScopeTitle(word.hospital, word.hospitalSection))} · 第 ${word.hospitalOrder} 个${word.text === 'K' ? ' · 读作声母 k' : ''}</span>` : ''}
+              ${word.text === 'K' ? '<span class="hospital-card-label">读作声母 k</span>' : ''}
               ${lessonCardHtml(word)}
               ${state.showPinyin || word.lesson ? toneHtml(word) : ''}
               ${state.showPinyin || word.lesson ? `<span class="pinyin ${word.level === 'sentence' ? 'sentence-pinyin' : ''}">${highlightPinyin(word)}</span>` : ''}
@@ -860,6 +1004,10 @@ function renderCard(message) {
   on('#play-detail', () => { discardAutoRecording(); playDemo(word.id, { detailed: true }); });
   on('#open-guide', () => { discardAutoRecording(); openGuide(word.sound); });
   on('#retry-assess', () => assessAttempt(attempt));
+  on('#practice-next', () => {
+    discardAutoRecording();
+    startRecommendedPractice(attempt?.assessment?.practiceNext);
+  });
   on('#record', toggleRecord);
   on('#play-child', () => {
     if (attempt?.audioUrl) {
@@ -1078,7 +1226,7 @@ function renderDone(refresh = false, finalFeedback = null) {
       && state.session.words.some((_, i) => cardWasPracticed(i))) {
     rememberLesson(state.sessionPlan.soundId, state.sessionPlan.stage);
   }
-  if (!early && !updating && state.sessionPlan?.type === 'hospital') saveHospitalProgress(true);
+  if (!early && !updating && state.sessionPlan?.type === 'sheet') saveSoundSheetProgress(true);
   const roundChoice = roundDoneHtml(early);
   const count = state.session.words.filter((_, i) => cardWasPracticed(i)).length;
   const previous = state.session.words.map((w) => w.id);
@@ -1107,7 +1255,7 @@ function renderDone(refresh = false, finalFeedback = null) {
         <div class="done-actions">
           ${early ? `<button class="${review.length ? 'secondary' : 'primary'}" id="continue-practice">${icon('play')}继续这次练习</button>` : ''}
           ${roundChoice ? '' : `<button class="${review.length || early ? 'secondary' : 'primary'}" id="again">${icon('play')}再玩一组</button>`}
-          ${practiceReturnSound() ? `<button class="secondary" id="done-words">${['hospital', 'hospital-review'].includes(state.sessionPlan?.type) ? '返回医院练习单' : '看看其他词语'}</button>` : ''}
+          ${practiceReturnSound() ? `<button class="secondary" id="done-words">${isSoundSheetPlan() ? '返回练习清单' : '看看其他词语'}</button>` : ''}
           <button class="secondary" id="done">${icon('home')}回到首页</button>
         </div>
       </div>
@@ -1135,7 +1283,7 @@ function renderDone(refresh = false, finalFeedback = null) {
   });
   on('#review-again', () => {
     const plan = state.sessionPlan;
-    if (['hospital', 'hospital-review'].includes(plan?.type)) return startHospitalReview(plan.soundId, review.map((w) => w.id));
+    if (isSoundSheetPlan(plan)) return startSoundSheetReview(plan.soundId, review.map((w) => w.id));
     startSession([...new Set(review.map((w) => w.sound))], [], review.map((w) => w.id), state.sessionLevel || state.level, true);
   });
   on('#continue-practice', continueEarlyPractice);
@@ -1150,8 +1298,7 @@ function renderDone(refresh = false, finalFeedback = null) {
   });
   on('#done-words', () => {
     const plan = state.sessionPlan;
-    if (['hospital', 'hospital-review'].includes(plan?.type)) renderHospital(plan.soundId);
-    else renderSound(practiceReturnSound());
+    renderSound(practiceReturnSound());
   });
   on('#done', renderHome);
   if (!updating && count) {
@@ -1189,7 +1336,9 @@ function pageHeader(title, back = 'parent') {
 }
 function bindBack() {
   on('#page-back', (e) => {
-    if (e.currentTarget.dataset.back === 'home') renderHome();
+    const back = e.currentTarget.dataset.back;
+    if (back === 'home') renderHome();
+    else if (back === 'sounds') renderSoundPicker();
     else renderParent();
   });
 }
@@ -1210,12 +1359,12 @@ function renderParent() {
           <select id="level"><option value="word">词语和图画</option><option value="syllable">单字和音节</option></select>
         </label>
         <label class="setting"><span>每组数量</span>
-          <select id="limit"><option value="0">全部词语</option><option value="5">5 张</option><option value="8">8 张（推荐）</option><option value="10">10 张</option><option value="15">15 张</option><option value="20">20 张</option></select>
+          <select id="limit"><option value="0">全部词语</option><option value="5">5 张</option><option value="8">8 张（推荐）</option><option value="10">10 张</option><option value="15">15 张</option><option value="16">16 张</option><option value="20">20 张</option></select>
         </label>
         <label class="setting"><span>显示拼音</span><input type="checkbox" id="pinyin" ${state.showPinyin ? 'checked' : ''}></label>
         <label class="setting"><span>自动播放示范音</span><input type="checkbox" id="auto-demo" ${state.autoPlayDemo ? 'checked' : ''}></label>
         <label class="setting"><span>示范音速度</span>
-          <select id="demo-speed"><option value="slow">慢速</option><option value="slower">更慢</option></select>
+          <select id="demo-speed"><option value="slower">更慢</option><option value="slow">慢</option><option value="standard">标准</option><option value="fast">快</option></select>
         </label>
         <label class="setting"><span>示范方式</span>
           <select id="demo-mode"><option value="adaptive">智能示范</option><option value="detailed">每个词都详细示范</option></select>
@@ -1226,7 +1375,7 @@ function renderParent() {
         <label class="setting"><span>读得清楚后自动进入下一个</span><input type="checkbox" id="auto-next-setting" ${state.autoNext ? 'checked' : ''}></label>
         <label class="setting"><span>播放鼓励语音</span><input type="checkbox" id="reward-sound" ${state.rewardSound !== false ? 'checked' : ''}></label>
         <label class="setting"><span>录音后自动评分</span><input type="checkbox" id="auto-assess" ${state.autoAssess ? 'checked' : ''}></label>
-        <p class="note">示范音保持慢速普通话。智能示范会在每个音的第一个词，以及需要纠正的词上详细示范；其他词只播放一遍。详细示范会先读整个词，再读重点字，最后再读整个词。自动进入下一个需要开启自动评分。</p>
+        <p class="note">示范音速度默认为「慢」，适合刚开始跟读；熟练后可以选「标准」或「快」。智能示范会在每个音的第一个词，以及需要纠正的词上详细示范；其他词只播放一遍。详细示范会先读整个词，再读重点字，最后再读整个词。自动进入下一个需要开启自动评分。</p>
       </div>
       <details class="panel multi">
         <summary>组合练习多个音</summary>
@@ -1309,10 +1458,10 @@ function renderParent() {
 }
 
 function demoList() {
-  if (state.demoTab === 'hospital') return hospitalList(state.demoSound);
   if (state.demoTab === 'syllable') {
     return (state.library.syllablePractice[state.demoSound] || []).map((id) => items.get(id)).filter(Boolean);
   }
+  if (curatedSheet(state.demoSound)) return soundSheetList(state.demoSound);
   return state.library.words.filter((w) => w.sound === state.demoSound);
 }
 
@@ -1330,7 +1479,6 @@ function renderDemos() {
           <label>练习内容<select id="demo-level">
             <option value="word" ${state.demoTab === 'word' ? 'selected' : ''}>词语</option>
             <option value="syllable" ${state.demoTab === 'syllable' ? 'selected' : ''}>单字和音节</option>
-            <option value="hospital" ${state.demoTab === 'hospital' ? 'selected' : ''}>医院练习单</option>
           </select></label>
         </div>
         <p class="note">示范音会在练习时自动生成。家长也可以自己录制。</p>

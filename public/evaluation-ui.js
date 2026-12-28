@@ -1563,9 +1563,9 @@
         <section class="ev-card"><h2>${evE(evChild()?.nickname || '孩子')}的发音评测</h2>
           <p class="ev-note">请在安静的环境中陪孩子看图说话。孩子自主命名时，请不要提前说出答案。评测可以随时保存，分几天完成。</p>
           <div class="ev-start-grid">
-            <div class="ev-option-card"><h3>快速初筛</h3><p>约 3～5 分钟，了解孩子的整体发音情况。</p><button class="primary wide" data-start="quick">开始快速初筛</button></div>
+            <div class="ev-option-card"><h3>快速初筛</h3><p>每个声母两道词首题，共 42 题。约 10～15 分钟，每 7 题可以休息。</p><button class="primary wide" data-start="quick">开始快速初筛</button></div>
             <div class="ev-option-card"><h3>专项深测</h3><p>选择 1～4 个声母，结束时进行听辨。</p><button class="secondary wide" data-start="deep">开始专项深测</button></div>
-            <div class="ev-option-card"><h3>复评</h3><p>使用另一组词语，观察练习后的变化。建议每 2～4 周复评。</p><button class="secondary wide" data-start="retest">开始复评</button></div>
+            <div class="ev-option-card"><h3>复评</h3><p>默认每个声母两道词首题，约 10～15 分钟。建议每 2～4 周复评。</p><button class="secondary wide" data-start="retest">开始复评</button></div>
           </div>
           ${daily.retestDue ? '<div class="ev-notice">距离上次评测已有两周或更久，可以进行复评了。</div>' : ''}
           <details class="ev-details" ${suggested.length ? 'open' : ''}><summary>选择专项或复评的声母</summary>
@@ -1681,12 +1681,17 @@
     const targets = recommended.length ? recommended.slice(0, 2) : [...(plan?.targets || [])];
     const stages = {};
     for (const sound of EV_INITIALS) stages[sound] = plan?.stages?.[sound]?.stage || 1;
+    for (const rec of r.recommended || []) {
+      if (Number.isInteger(rec.stage) && rec.stage >= 1 && rec.stage <= 6) stages[rec.sound] = rec.stage;
+    }
     return { targets, stages, sourceEvalId: data.evaluation.id };
   }
 
   function evPlanEditor(draft, plan, report = null) {
     const recommended = report?.recommended || [];
+    const pendingReview = Number(report?.summary?.pendingReview) || 0;
     return `<div class="ev-plan-editor">
+      ${pendingReview ? `<div class="ev-notice">还有 ${pendingReview} 条录音需要家长回听复核。请先完成复核，再确认训练计划。</div>` : ''}
       ${report ? (recommended.length ? `<p>推荐先练习：</p><ul class="ev-list">${recommended.map((x) => `<li><strong>${evE(x.sound)}</strong> — ${evE(x.reason || '')}${x.contrast ? `（注意与 ${evE(x.contrast)} 区分）` : ''}</li>`).join('')}</ul>` : '<p class="ev-note">本次没有特别需要加强的推荐音，可以手动选择练习目标。</p>') : ''}
       <p class="ev-note">建议选择 1～2 个目标音，最多 4 个。保存后会重新生成今天尚未完成的练习。</p>
       ${evSoundPicker('plan', draft.targets, 4)}
@@ -1698,7 +1703,7 @@
           ${m.ready && m.stage < 6 ? `<button type="button" class="secondary small" data-ev-advance="${evE(sound)}">已达到进阶条件，进入下一阶段</button>` : m.ready ? '<p class="ev-note">当前阶段表现稳定，可以进行复评。</p>' : ''}` : ''}
         </div>`;
       }).join('') : '<p class="ev-note">请至少选择一个目标音。</p>'}</div>
-      <button type="button" class="primary wide" data-ev-save-plan ${draft.targets.length ? '' : 'disabled'}>${plan ? '保存训练计划' : '确认并开始按此计划练习'}</button>
+      <button type="button" class="primary wide" data-ev-save-plan ${draft.targets.length && !pendingReview ? '' : 'disabled'}>${plan ? '保存训练计划' : '确认并开始按此计划练习'}</button>
     </div>`;
   }
 
@@ -1862,7 +1867,7 @@
     const listening = d.evaluation.status === 'completed' ? (s.session?.listening || []) : [];
     const pendingListening = listening.some((q) => !q.done);
     const items = (d.items || []).filter((entry) => {
-      if (s.filter === 'pending') return entry.records.some((r) => !r.review && r.result?.verdict !== 'correct' && r.result?.verdict !== 'alias');
+      if (s.filter === 'pending') return entry.records.some((r) => !r.review && r.result?.verdict && r.result.verdict !== 'correct');
       if (s.filter === 'starred') return entry.records.some((r) => r.starred);
       return true;
     });
@@ -2032,17 +2037,28 @@
   }
 
   function evaluationHomeHtml() {
-    return `<section class="ev-home" id="ev-home" aria-live="polite"><div class="ev-card ev-center ev-loading">正在准备今天的练习…</div></section>`;
+    return `<section class="ev-home" id="ev-home" aria-live="polite"></section>`;
+  }
+  function evHomeLink(action, picture, title, note, tone = 3) {
+    return `<button type="button" class="home-tile tone-${tone}" data-home="${evE(action)}">
+      <span class="home-tile-picture" aria-hidden="true">${picture}</span>
+      <strong>${evE(title)}</strong>
+      <span>${evE(note)}</span>
+    </button>`;
   }
 
   async function bindEvaluationHome() {
     const root = document.querySelector('#ev-home');
+    const parentRoot = document.querySelector('#home-parent');
     if (!root) return;
     const token = state.viewToken;
     const childId = evChildId();
     const valid = () => root.isConnected && state.viewToken === token && evChildId() === childId;
+    const paintPractice = (data) => {
+      if (typeof paintHomePractice === 'function') paintHomePractice(data);
+    };
     if (!childId) {
-      root.innerHTML = `<div class="ev-card ev-home-card"><div class="ev-big-emoji">🐰</div><h2>请爸爸妈妈先创建孩子档案</h2>
+      root.innerHTML = `<div class="ev-card ev-home-card"><h2>请爸爸妈妈先创建孩子档案</h2>
         <button class="primary wide ev-big" data-home="parent">请家长帮忙</button></div>`;
       root.querySelector('[data-home]').onclick = () => openParentGate(() => renderParent());
       return;
@@ -2050,59 +2066,72 @@
     try {
       const data = await api('/api/daily');
       if (!valid()) return;
-      let html = '';
       const active = data.activeEvaluation;
       const plan = data.plan;
       const daily = data.daily;
+      let html = '';
+      let parentHtml = '';
       if (plan && daily) {
         const done = daily.status === 'completed';
         const listeningDone = (daily.listening || []).filter((q) => q.done).length;
         const total = (daily.total || 0) + (daily.listening || []).length;
         const completed = (daily.completed || 0) + listeningDone;
-        html += `<div class="ev-card ev-home-card"><div class="ev-big-emoji">${done ? '🌟' : '🌱'}</div>
-          <span class="ev-tag">今天的练习 · 约 5 分钟</span>
-          <h2>${done ? '今天的练习完成啦！' : '一起动动小嘴巴吧'}</h2>
-          ${evStagePath(plan)}${evProgress(completed, total)}
+        const targets = (plan.targets || []).filter(Boolean).join('、');
+        html += `<div class="ev-card ev-home-card">
+          <div class="home-hero home-hero-static">
+            <span class="home-hero-picture" aria-hidden="true">${done ? '🌟' : '🐰'}</span>
+            <span class="home-hero-copy">
+              <span class="ev-tag">今天的练习 · 约 5 分钟</span>
+              <strong>${done ? '今天的练习完成啦' : '一起动动小嘴巴吧'}</strong>
+              <span>${targets ? `今天练 ${evE(targets)}` : `已完成 ${completed} / ${total}`}</span>
+            </span>
+          </div>
+          ${evProgress(completed, total)}
           <p>已完成 ${completed} / ${total}</p>
           <button class="primary wide ev-big" data-home="daily">${icon(done ? 'home' : 'play')}${done ? '看看今天的练习' : completed ? '继续今天的练习' : '开始练习'}</button></div>`;
       } else if (plan) {
-        html += `<div class="ev-card ev-home-card"><div class="ev-big-emoji">🌱</div><h2>今天的练习</h2><button class="primary wide ev-big" data-home="daily">开始练习</button></div>`;
+        html += `<div class="ev-card ev-home-card">
+          <div class="home-hero home-hero-static">
+            <span class="home-hero-picture" aria-hidden="true">🐰</span>
+            <span class="home-hero-copy"><span class="ev-tag">今天的练习</span><strong>一起动动小嘴巴吧</strong></span>
+          </div>
+          <button class="primary wide ev-big" data-home="daily">${icon('play')}开始练习</button></div>`;
       } else if (data.lastEvaluation) {
-        html += `<div class="ev-card ev-home-card"><div class="ev-big-emoji">🌼</div><h2>小测验完成啦</h2>
-          <p>请爸爸妈妈看一看，帮我安排接下来的练习。</p>
-          <button class="primary wide ev-big" data-home="confirm-plan">${icon('lock')}请家长确认练习计划</button></div>`;
+        parentHtml += evHomeLink('confirm-plan', '🌼', '确认练习计划', '请家长看一看', 3);
       } else if (!active) {
-        html += `<div class="ev-card ev-home-card"><div class="ev-big-emoji">🐰</div><h2>请爸爸妈妈先陪我做一次 3 分钟的小测验</h2>
-          <p>看看图片，说说它们是什么。</p>
-          <button class="primary wide ev-big" data-home="start">${icon('lock')}请家长开始小测验</button></div>`;
+        parentHtml += evHomeLink('start', '🔒', '小测验', '请家长 · 约 10～15 分钟', 3);
       }
       if (active) {
-        html += `<div class="ev-card ${!plan && !data.lastEvaluation ? 'ev-home-card' : 'ev-home-secondary'}">
-          ${!plan && !data.lastEvaluation ? '<div class="ev-big-emoji">🐰</div>' : ''}
-          <h2>还有没做完的小测验</h2><p>已完成 ${Number(active.completed) || 0} / ${Number(active.total) || 0}，可以接着上次继续。</p>
-          ${evProgress(active.completed, active.total)}
-          <button class="${plan || data.lastEvaluation ? 'secondary' : 'primary'} wide ev-big" data-home="resume">继续小测验</button></div>`;
+        parentHtml += evHomeLink('resume', '📝', '继续小测验', `${Number(active.completed) || 0} / ${Number(active.total) || 0}`, 1);
       }
       if (data.retestDue && !active) {
-        html += `<div class="ev-home-retest"><button class="text-btn" data-home="retest">${icon('lock')}请家长安排一次复评</button></div>`;
+        parentHtml += evHomeLink('retest', '🔁', '安排复评', '请家长', 2);
       }
       root.innerHTML = html + evEnvironment();
-      root.querySelectorAll('[data-home]').forEach((b) => {
-        b.onclick = () => {
-          if (!valid()) return;
-          evPrepareGesture();
-          switch (b.dataset.home) {
-            case 'daily': renderDailyPractice(); break;
-            case 'resume': renderEvaluation(active.id); break;
-            case 'start': openParentGate(() => evStartWithConsent('quick', [], true)); break;
-            case 'confirm-plan': openParentGate(() => evOpenReport(data.lastEvaluation.id)); break;
-            case 'retest': openParentGate(() => evRenderCenter()); break;
-          }
-        };
-      });
+      if (parentRoot) parentRoot.innerHTML = parentHtml;
+      paintPractice(data);
+      const bindHomeActions = (scope) => {
+        scope?.querySelectorAll('[data-home]').forEach((b) => {
+          b.onclick = () => {
+            if (!valid()) return;
+            evPrepareGesture();
+            switch (b.dataset.home) {
+              case 'daily': renderDailyPractice(); break;
+              case 'resume': renderEvaluation(active.id); break;
+              case 'start': openParentGate(() => evStartWithConsent('quick', [], true)); break;
+              case 'confirm-plan': openParentGate(() => evOpenReport(data.lastEvaluation.id)); break;
+              case 'retest': openParentGate(() => evRenderCenter()); break;
+            }
+          };
+        });
+      };
+      bindHomeActions(root);
+      bindHomeActions(parentRoot);
     } catch (error) {
       if (!valid()) return;
       root.innerHTML = `<div class="ev-card ev-center"><p>${evE(error.message || '暂时无法加载今天的练习')}</p><button class="secondary" data-home-retry>重新加载</button></div>`;
+      if (parentRoot) parentRoot.innerHTML = '';
+      paintPractice({});
       root.querySelector('[data-home-retry]').onclick = () => bindEvaluationHome();
     }
   }

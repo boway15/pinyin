@@ -1,0 +1,20 @@
+<view class="page">
+  <view class="title">选一个音</view>
+  <view class="muted">看发音方法，听例词，再和孩子一起读。</view>
+
+  <view wx:if="{{online}}" class="card account">
+    <navigator wx:if="{{child}}" url="/pages/history/history">{{child.nickname}}的练习记录</navigator>
+    <navigator wx:elif="{{needLogin}}" url="/pages/login/login">登录后可以评分和保存记录</navigator>
+    <text wx:else class="muted">{{message || '正在登录…'}}</text>
+  </view>
+
+  <view class="group" wx:for="{{groups}}" wx:for-item="group" wx:key="title">
+    <view class="group-title">{{group.title}}</view>
+    <view class="grid">
+      <navigator class="sound" hover-class="sound-hover" wx:for="{{group.ids}}" wx:key="*this"
+        url="/pages/sound/sound?id={{item}}">{{item}}</navigator>
+    </view>
+  </view>
+
+  <navigator class="about muted" url="/pages/about/about">使用说明与隐私</navigator>
+</view>

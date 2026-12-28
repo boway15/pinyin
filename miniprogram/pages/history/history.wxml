@@ -1,0 +1,25 @@
+<view class="page">
+  <view wx:if="{{child}}" class="who">
+    <text>{{child.nickname}}</text>
+    <text wx:if="{{children.length > 1}}" class="switch" bindtap="chooseChild">切换孩子</text>
+  </view>
+
+  <view wx:if="{{message}}" class="card">
+    <view>{{message}}</view>
+    <button wx:if="{{needLogin}}" class="btn primary action" bindtap="openLogin">去登录</button>
+    <button wx:else class="btn action" bindtap="refresh">再试一次</button>
+  </view>
+  <view wx:elif="{{loading && !items.length}}" class="muted">正在读取…</view>
+  <view wx:elif="{{!items.length}}" class="muted">还没有练习记录。选一个音，录一段试试。</view>
+
+  <view class="card item" wx:for="{{items}}" wx:key="id">
+    <view class="info">
+      <view><text class="word">{{item.text}}</text><text class="muted">{{item.sound}}</text></view>
+      <view class="muted">{{item.time}}{{item.mark ? ' · ' + item.mark : ''}}</view>
+    </view>
+    <text class="score">{{item.score}}</text>
+    <view wx:if="{{item.audioUrl}}" class="play" role="button" aria-label="听{{item.text}}的录音"
+      data-id="{{item.id}}" data-url="{{item.audioUrl}}" bindtap="play">{{playing === item.id ? '停止' : '听'}}</view>
+  </view>
+  <view wx:if="{{items.length}}" class="muted">只显示最近 80 条。评分仅供家庭练习参考。</view>
+</view>

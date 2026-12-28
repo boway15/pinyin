@@ -1,0 +1,13 @@
+.input {
+  height: 96rpx;
+  margin-bottom: 24rpx;
+  padding: 0 28rpx;
+  background: #fff;
+  border: 2rpx solid var(--line);
+  border-radius: 24rpx;
+}
+
+.message {
+  margin-bottom: 24rpx;
+  color: var(--orange);
+}

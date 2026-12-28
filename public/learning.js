@@ -136,40 +136,19 @@ function renderSound(soundId, level = state.level) {
   const sound = getSound(soundId);
   if (!sound) return renderHome();
   state.homeKind = sound.kind;
-  const list = level === 'syllable'
-    ? (state.library.syllablePractice[soundId] || []).map((id) => items.get(id)).filter(Boolean)
-    : state.library.words.filter((word) => word.sound === soundId);
-  const resumeIndex = savedPracticeIndex(practiceProgressKey([soundId], level), list);
-  const resumeWord = resumeIndex > 0 ? list[resumeIndex] : null;
-  setView('sound', `<section class="page sound-page">
-    ${pageHeader(soundLabel(sound), 'home')}
+  setView('sound', `<section class="page sound-page" data-sound-id="${esc(soundId)}">
+    ${pageHeader(soundLabel(sound), typeof soundOrigin === 'string' && soundOrigin === 'sounds' ? 'sounds' : 'home')}
     <div class="panel guide-panel">
       <h2>学一学怎么发音</h2>
       ${guideHtml(soundId)}
-      <button class="primary wide big-simple" id="sound-start">${icon('play')}${resumeWord ? `继续练习：${esc(resumeWord.level === 'syllable' ? resumeWord.speak : resumeWord.text)}` : state.limit === 0 ? `开始练习全部 ${list.length} 个` : `开始练习 ${Math.min(state.limit, list.length)} 个`}</button>
-      ${resumeWord ? '<button class="secondary wide" id="sound-restart" style="margin-top:10px">从头开始练习</button>' : ''}
     </div>
-    ${hospitalSoundHtml(soundId)}
     ${lessonsHtml(soundId, level)}
-    <div class="panel">
-      <div class="word-list-head">
-        <h2>${level === 'syllable' ? '单字和音节' : '练习词语'} <span>${list.length} 个</span></h2>
-        ${state.level === 'syllable' ? `<button class="text-btn" id="switch-word-level">${level === 'syllable' ? '看词语' : '看单字'}</button>` : ''}
-      </div>
-      <p class="note">点一个喜欢的词，就从它开始练习。</p>
-      <div class="word-grid">
-        ${list.map((word, i) => `<button class="word-choice tone-${i % 4}" data-word="${esc(word.id)}">
-          <span class="word-choice-picture" aria-hidden="true">${esc(pictureFor(word))}</span>
-          ${state.showPinyin ? `<span class="word-choice-pinyin">${highlightPinyin(word)}</span>` : ''}
-          <span class="word-choice-text">${highlightWord(word, word.level === 'syllable' ? word.speak : word.text)}</span>
-        </button>`).join('')}
-      </div>
-    </div>
+    ${soundSheetHtml(soundId)}
   </section>`);
   bindBack();
-  bindHospitalEntries('sound');
   bindGuide(app);
   bindLessons(soundId, level);
+  bindSoundSheet(soundId);
   updateLearningProgressUI();
   refreshLearningProgress();
   const lessonToken = state.viewToken;
@@ -194,18 +173,6 @@ function renderSound(soundId, level = state.level) {
       }
     }, 400);
   }
-  on('#sound-start', () => startSession([soundId], [], [], level));
-  on('#sound-restart', () => startSession([soundId], [], [], level, false, true));
-  on('#switch-word-level', () => renderSound(soundId, level === 'syllable' ? 'word' : 'syllable'));
-  app.querySelectorAll('[data-word]').forEach((button) => {
-    button.onclick = () => {
-      const index = list.findIndex((word) => word.id === button.dataset.word);
-      const chosen = [];
-      const count = state.limit === 0 ? list.length : Math.min(state.limit, list.length);
-      for (let i = 0; i < count; i++) chosen.push(list[(index + i) % list.length].id);
-      startSession([soundId], [], chosen, level, false, false, { sequential: true, wrap: true });
-    };
-  });
 }
 
 async function toAssessmentWav(blob) {
@@ -294,6 +261,10 @@ function assessmentHtml(attempt) {
     return `<div class="assessment"><p class="assessment-feedback">${esc(result.feedback)}</p></div>`;
   }
   const stars = result.score >= 90 ? 3 : result.score >= 70 ? 2 : result.score >= 40 ? 1 : 0;
+  const next = result.practiceNext;
+  const nextHtml = next && next.action !== 'record' && next.action !== 'retry'
+    ? `<div class="practice-next"><p>${esc(next.hint)}</p><button type="button" class="secondary" id="practice-next">${esc(next.label)}</button></div>`
+    : next?.hint ? `<p class="assessment-note">${esc(next.hint)}</p>` : '';
   return `<div class="assessment">
     <div class="assessment-head">
       <span class="assessment-stars" aria-label="${stars} 颗星">${'★'.repeat(stars)}<span>${'★'.repeat(3 - stars)}</span></span>
@@ -305,9 +276,20 @@ function assessmentHtml(attempt) {
     <p class="assessment-feedback">${esc(result.feedback)}</p>
     ${result.tone && result.tone.message && result.tone.message !== result.feedback ? `<p class="assessment-note">${esc(result.tone.message)}</p>` : ''}
     ${(result.issues || []).length ? `<div class="h-live-issues"><strong>需要注意</strong><ul>${result.issues.slice(0, 3).map((issue) => `<li>${esc(issue.text)}</li>`).join('')}</ul>${result.issues.length > 3 ? `<details><summary>还有 ${result.issues.length - 3} 项</summary><ul>${result.issues.slice(3).map((issue) => `<li>${esc(issue.text)}</li>`).join('')}</ul></details>` : ''}</div>` : ''}
+    ${nextHtml}
     <p class="assessment-note">听到的是：${esc(result.recognized || '未识别')} · ${result.provider === 'local' ? '本地识别' : '大模型评分'}，仅供参考</p>
     ${result.warning ? `<p class="assessment-note">${esc(result.warning)}</p>` : ''}
   </div>`;
+}
+
+function startRecommendedPractice(next) {
+  if (!next?.soundId) return;
+  if (next.action === 'listen') {
+    if (state.library.discrimination?.[next.soundId]?.questions?.length) startListeningGame(next.soundId);
+    else startLesson(next.soundId, 'single');
+    return;
+  }
+  if (next.action === 'single' || next.action === 'blend' || next.action === 'tones') startLesson(next.soundId, next.action);
 }
 
 async function assessAttempt(attempt) {
@@ -324,6 +306,7 @@ async function assessAttempt(attempt) {
     if (container) {
       container.innerHTML = assessmentHtml(attempt);
       on('#retry-assess', () => assessAttempt(attempt));
+      on('#practice-next', () => startRecommendedPractice(attempt.assessment?.practiceNext));
     }
   };
   refresh();

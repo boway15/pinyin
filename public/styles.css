@@ -74,9 +74,14 @@ button:disabled { opacity: .5; cursor: default; }
 .round-btn { width: 48px; height: 48px; background: #ebe0c7; color: var(--ink); font-size: 23px; padding: 0; }
 .text-btn { padding: 6px 14px; font-size: 16px; }
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.brand { display: flex; align-items: center; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .brand-picture { font-size: 42px; line-height: 1; }
+.brand-copy { min-width: 0; }
 .brand h1 { white-space: nowrap; }
+.brand-hello, .brand-slogan { margin: 2px 0 0; color: var(--muted); line-height: 1.4; }
+.brand-hello { font-size: 15px; }
+.brand-slogan { font-size: 14px; }
+.login .brand-slogan, .center-page .brand-slogan { margin: 8px 0 18px; font-size: 16px; }
 .welcome { text-align: center; margin: 36px 0 24px; }
 .welcome h2 { font-size: 34px; margin-bottom: 6px; }
 .welcome p, .note { color: var(--muted); }
@@ -342,6 +347,9 @@ dialog.guide-dialog .guide-layout { margin-bottom: 0; }
 .assess-char.retry { background: #f0d9c8; }
 .assessment-feedback { margin: 8px 0 4px; font-size: 18px; }
 .assessment-note { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.practice-next { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-top: 10px; }
+.practice-next p { margin: 0; color: var(--muted); font-size: 14px; }
+.practice-next button { min-height: 44px; }
 .has-attempt .flashcard { min-height: 190px; padding: 18px 16px; gap: 4px; }
 .has-attempt .card-picture { font-size: 72px; margin: 0; }
 .has-attempt .word { font-size: 48px; }
@@ -430,6 +438,7 @@ dialog.guide-dialog .guide-layout { margin-bottom: 0; }
 .drill .assess-char b { font-size: 21px; }
 .drill .assessment-feedback { grid-column: 2; margin: 0; font-size: 16px; }
 .drill .assessment-note { grid-column: 1 / -1; text-align: center; font-size: 12px; margin-top: 4px; }
+.drill .practice-next { grid-column: 1 / -1; }
 .drill .assessment > .assessment-feedback:only-child { grid-column: 1 / -1; text-align: center; }
 .auto-next { display: flex; justify-content: center; align-items: center; gap: 8px; color: var(--green-dark); font-size: 16px; margin-bottom: 6px; }
 .auto-next button { min-height: 36px; padding: 2px 12px; text-decoration: underline; }

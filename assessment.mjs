@@ -2,37 +2,12 @@ import { createRequire } from 'node:module';
 import { decodeWav, hasSpeech, recognizeLocal, localRecognitionAvailable } from './recognition.mjs';
 import { detectTone } from './tone.mjs';
 import { toneOf } from './curriculum.mjs';
+import { checkAudio } from './audio.mjs';
+import { classifyTranscript } from './providers.mjs';
+import { parsePinyin as parse, plainPinyin as plain } from './pinyin-parts.mjs';
 
 const require = createRequire(import.meta.url);
 const { pinyin } = require('pinyin-pro');
-
-function plain(s) {
-  return String(s || '').toLowerCase().replace(/[üǖǘǚǜ]/g, 'v').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-}
-
-function parse(py) {
-  const s = plain(py);
-  const m = s.match(/^(zh|ch|sh|[bpmfdtnlgkhjqxrzcsyw])/);
-  const initial = m ? m[1] : '';
-  let final = s.slice(initial.length);
-  if (!initial) {
-    if (s.startsWith('yu')) final = { yu: 'v', yue: 've', yuan: 'van', yun: 'vn' }[s] || s;
-    else if (s === 'yong') final = 'iong';
-    else if (s === 'you') final = 'iu';
-    else if (s.startsWith('yi')) final = s === 'yi' ? 'i' : s.slice(1);
-    else if (s.startsWith('y')) final = 'i' + s.slice(1);
-    else if (s === 'wu') final = 'u';
-    else if (s === 'weng') final = 'ueng';
-    else if (s === 'wei') final = 'ui';
-    else if (s === 'wen') final = 'un';
-    else if (s.startsWith('w')) final = 'u' + s.slice(1);
-  } else if (['j', 'q', 'x'].includes(initial) && final.startsWith('u')) {
-    final = 'v' + final.slice(1);
-  } else if (['z', 'c', 's', 'zh', 'ch', 'sh', 'r'].includes(initial) && final === 'i') {
-    final = '-i';
-  }
-  return { py, plain: s, initial, final };
-}
 
 function similarity(a, b) {
   if (a.plain === b.plain) return 1;
@@ -213,7 +188,69 @@ export function hasScore(result) {
 
 export function isClearResult(result) {
   return hasScore(result) && result.score >= 80 && !result.extraSpeech && result.tone?.status !== 'retry'
-    && !(result.details || []).some((d) => d.target && d.targetMatch === false);
+    && !(result.details || []).some((d) => d.target && d.targetMatch === false)
+    && (!result.verdict || result.verdict === 'correct');
+}
+
+function practiceItem(word, sound) {
+  const text = word?.level === 'syllable' ? (word.speak || word.text) : word?.text;
+  return {
+    text,
+    speak: word?.speak,
+    pinyin: word?.pinyin,
+    level: word?.level,
+    mark: word?.mark,
+    targetIndex: Number.isInteger(word?.targetIndex) ? word.targetIndex : undefined,
+    targetSound: sound?.id || word?.sound || '',
+    targetKind: sound?.kind === 'final' ? 'final' : 'initial',
+  };
+}
+
+export function attachTargetVerdict(result, word, sound) {
+  if (!result || result.noSpeech || !word) return result;
+  const classified = classifyTranscript(practiceItem(word, sound), result.recognized || '', 'repeat');
+  return {
+    ...result,
+    verdict: classified.verdict,
+    targetPhoneme: classified.targetPhoneme,
+    detectedPhoneme: classified.detectedPhoneme,
+    verdictConfidence: classified.confidence,
+  };
+}
+
+export function recommendPractice(result, word, sound) {
+  if (!result || !word || isClearResult(result)) return null;
+  const soundId = sound?.id || word.sound;
+  if (result.noSpeech) {
+    return { action: 'record', soundId, label: '再说一次', hint: result.feedback || '靠近一些，慢慢再说一次。' };
+  }
+  if (result.extraSpeech) {
+    return { action: 'retry', soundId, label: '只读这个词', hint: result.feedback || '请只读这个练习内容。' };
+  }
+  if (result.tone?.status === 'retry') {
+    return { action: 'tones', soundId, label: '先练四声', hint: result.tone.message || '先听声音的高低变化，再慢慢读。' };
+  }
+  const target = (result.details || []).find((d) => d.target);
+  const substituted = result.verdict === 'substitution' || Boolean(target && target.targetMatch === false && target.heard);
+  if (substituted) {
+    const heard = result.detectedPhoneme ? String(result.detectedPhoneme).replace(/v/g, 'ü') : '';
+    return {
+      action: 'listen',
+      soundId,
+      label: '先听一听，分一分',
+      hint: heard ? `这个音听起来像 ${heard}，先分辨这两个音，再回来读。` : '先听清楚目标音，再回来读。',
+    };
+  }
+  if (result.verdict === 'omission' || (target && !target.heard) || ((result.score || 0) < 70 && word.level !== 'syllable')) {
+    if (word.level === 'syllable' || word.lesson === 'single') {
+      return { action: 'retry', soundId, label: '再听示范', hint: '先看口形，再慢慢读这个音。' };
+    }
+    return { action: 'single', soundId, label: '先练这个音', hint: '先把这个音单独读清楚，再回到词语。' };
+  }
+  if (word.level === 'word' || word.level === 'sentence') {
+    return { action: 'blend', soundId, label: '先练音节', hint: '先把这个音放进简单音节里练一练。' };
+  }
+  return { action: 'retry', soundId, label: '再听示范', hint: '再听一遍，慢慢说。' };
 }
 
 export function pronunciationIssues(result) {
@@ -289,7 +326,8 @@ export function pronunciationIssues(result) {
   return issues.sort((a, b) => Number(b.target) - Number(a.target));
 }
 
-export function withPronunciationFeedback(result) {
+export function withPronunciationFeedback(result, word, sound) {
+  if (word && result && !result.noSpeech && !result.verdict) result = attachTargetVerdict(result, word, sound);
   const issues = pronunciationIssues(result);
   let effect = '未评分';
   if (result.noSpeech) effect = '没有听清楚';
@@ -298,7 +336,8 @@ export function withPronunciationFeedback(result) {
     else if (result.score >= 70) effect = '比较接近，需要巩固';
     else effect = '需要继续练习';
   }
-  return { ...result, issues, effect, feedbackVersion: 2 };
+  const practiceNext = recommendPractice(result, word, sound);
+  return { ...result, issues, effect, feedbackVersion: 2, ...(practiceNext ? { practiceNext } : {}) };
 }
 
 function extractJson(text) {
@@ -382,10 +421,25 @@ async function recognizeWithModel(wav, word, sound, guide, config) {
   };
 }
 
+function inspectPracticeAudio(wav, samples) {
+  try {
+    const qa = checkAudio(wav);
+    if (!qa.ok) return { noSpeech: true, feedback: qa.message, qa };
+    return null;
+  } catch {
+    if (!hasSpeech(samples)) return { noSpeech: true, feedback: '没有听清楚，请大声一点再说一次。' };
+    return null;
+  }
+}
+
 export async function assessRecording(wav, word, sound, guide, config) {
   const samples = decodeWav(wav);
-  const result = await assessSpeech(wav, samples, word, sound, guide, config);
-  if (word.lesson !== 'tones') return result;
+  const rejected = inspectPracticeAudio(wav, samples);
+  if (rejected) return rejected;
+  let result = await assessSpeech(wav, samples, word, sound, guide, config);
+  if (!result.noSpeech) result = attachTargetVerdict(result, word, sound);
+  const checkTone = word.lesson === 'tones' || word.level === 'syllable';
+  if (!checkTone) return result;
   const expected = [1, 2, 3, 4].includes(word.tone) ? word.tone : toneOf(word.pinyin);
   const unknown = (message = '这次没有听清楚声调，可以再慢慢读一个字。') => ({ expected, detected: null, status: 'unknown', message });
   let tone;

@@ -1,0 +1,40 @@
+<view class="page" wx:if="{{word}}">
+  <view class="card show">
+    <view class="emoji">{{word.emoji}}</view>
+    <view class="pinyin"><text wx:for="{{word.syllables}}" wx:key="index" class="{{item.on ? 'target' : ''}}">{{item.text}} </text></view>
+    <view class="text"><text wx:for="{{word.chars}}" wx:key="index" class="{{item.on ? 'target' : ''}}">{{item.text}}</text></view>
+  </view>
+
+  <button wx:if="{{word.audio}}" class="btn primary" disabled="{{recording}}" bindtap="playDemo">{{playing === 'demo' ? '正在播放示范…' : '听示范'}}</button>
+  <view wx:else class="muted center">这个词暂时没有示范音，请家长读给孩子听。</view>
+
+  <block wx:if="{{canRecord}}">
+    <button class="btn {{recording ? 'recording' : ''}}" bindtap="toggleRecord">{{recording ? '正在录音，点一下结束' : mine ? '重新录一遍' : '录下我的声音'}}</button>
+    <block wx:if="{{mine}}">
+      <button class="btn" disabled="{{recording}}" bindtap="playMine">{{playing === 'mine' ? '正在播放录音…' : '听我的录音'}}</button>
+      <button wx:if="{{word.audio}}" class="btn" disabled="{{recording}}" bindtap="compare">先听示范，再听我的</button>
+      <view wx:if="{{scoring}}" class="card score muted">正在评分…</view>
+      <view wx:elif="{{result}}" class="card score">
+        <view wx:if="{{result.scored}}" class="score-number {{result.clear ? 'clear' : ''}}">{{result.score}} 分</view>
+        <view>{{result.feedback}}</view>
+        <view wx:if="{{result.heard}}" class="muted">听到的是：{{result.heard}}</view>
+        <view wx:if="{{result.scored}}" class="muted">评分仅供家庭练习参考</view>
+      </view>
+      <block wx:elif="{{signedIn}}">
+        <view wx:if="{{scoreError}}" class="center target">{{scoreError}}</view>
+        <button class="btn" disabled="{{recording}}" bindtap="requestScore">{{scoreError ? '再评一次' : '给这段录音评分'}}</button>
+      </block>
+      <view class="delete" bindtap="deleteMine">{{uploaded ? '从手机上删除这段录音' : '删除这段录音'}}</view>
+    </block>
+    <view wx:if="{{signedIn && !localOnly}}" class="muted center">录音会上传到家庭服务器评分，并保存在练习记录中。</view>
+    <view wx:else class="muted center">录音不会上传，换词或离开后不再保留。</view>
+    <view wx:if="{{needLogin}}" class="login-link" bindtap="openLogin">登录后可以评分和保存记录</view>
+  </block>
+
+  <view class="nav">
+    <button class="btn" disabled="{{index === 0}}" bindtap="prev">上一个</button>
+    <text class="muted">{{index + 1}} / {{total}}</text>
+    <button class="btn" disabled="{{index === total - 1}}" bindtap="next">下一个</button>
+  </view>
+  <view wx:if="{{word.audio}}" class="muted center">示范音由 AI 合成</view>
+</view>

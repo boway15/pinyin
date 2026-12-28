@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { fail, nowIso, newId, sha, parse, transaction, INITIALS, DEFAULT_CHILD } from './families.mjs';
 import { toWav, checkAudio, compressAudio, ffmpegAvailable } from './audio.mjs';
 import { evaluateAudio, providerStatus } from './providers.mjs';
+import { isClearResult } from './assessment.mjs';
 import { syllablesFor } from './syllables.mjs';
 
 const { pinyin } = createRequire(import.meta.url)('pinyin-pro');
@@ -12,6 +13,21 @@ const DAY = 86400000;
 const ERRORS = new Set(['substitution', 'omission', 'addition', 'distortion']);
 const REVIEW = new Set(['correct', 'substitution', 'omission', 'addition', 'distortion', 'uncertain', 'alias']);
 export const STAGES = ['听辨', '单音与口形', '单字与音节', '词语', '最小对立词', '生活化短句'];
+export function soundEvalStatus({ scored = 0, correct = 0, errorCount = 0, stimulableCount = 0 } = {}) {
+  if (errorCount) return stimulableCount > 0 && stimulableCount >= Math.ceil(errorCount / 2) ? 'stimulable' : 'needs_work';
+  if (correct >= 2 && scored >= 2) return 'stable';
+  return 'insufficient';
+}
+export function nextEvalState(state, verdict) {
+  if (state === 'repeat') return 'done';
+  if (verdict === 'correct') return 'done';
+  if (state === 'naming' && (verdict === 'alias' || verdict === 'uncertain')) return 'hint';
+  if (state === 'hint') return 'repeat';
+  return 'repeat';
+}
+export function pendingReviewCount(records = []) {
+  return records.filter((record) => !record.review && record.result?.verdict && record.result.verdict !== 'correct').length;
+}
 const DISCLAIMER = '本报告仅用于家庭练习参考，不是医学诊断。如有持续的发音困难，请咨询言语治疗师或医生。';
 const LATE = ['z', 'c', 's', 'zh', 'ch', 'sh', 'r'];
 const EARLY = ['b', 'p', 'm', 'd', 't', 'n'];
@@ -354,9 +370,9 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
       const repeated = list.filter((r) => r.repeat && (r.repeat.verdict === 'correct' || ERRORS.has(r.repeat.verdict)));
       const repeatCorrect = repeated.filter((r) => r.repeat.verdict === 'correct').length;
       const stimulable = errors.filter((r) => r.repeat?.verdict === 'correct').length;
-      let status = 'insufficient';
-      if (errors.length) status = stimulable > 0 && stimulable >= Math.ceil(errors.length / 2) ? 'stimulable' : 'needs_work';
-      else if (correct > 0) status = 'stable';
+      const status = soundEvalStatus({
+        scored: scored.length, correct, errorCount: errors.length, stimulableCount: stimulable,
+      });
       const counts = {};
       for (const r of errors) if (r.naming.verdict === 'substitution' && r.naming.detectedPhoneme) {
         counts[r.naming.detectedPhoneme] = (counts[r.naming.detectedPhoneme] || 0) + 1;
@@ -369,23 +385,58 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
         uncertain: list.filter((r) => !r.naming || r.naming.verdict === 'uncertain' || r.naming.verdict === 'alias').length,
       });
     }
+    const records = results.flatMap((r) => r.records);
+    const pendingReview = pendingReviewCount(records);
+    const listening = parse(ev.listening_json, []);
+    const listeningAnswered = listening.filter((q) => q.done && !q.skipped);
+    const listeningBySound = {};
+    for (const q of listening) {
+      const sound = q.sound;
+      if (!sound) continue;
+      listeningBySound[sound] ||= { sound, total: 0, answered: 0, correct: 0, skipped: 0 };
+      listeningBySound[sound].total++;
+      if (q.skipped) listeningBySound[sound].skipped++;
+      else if (q.done) {
+        listeningBySound[sound].answered++;
+        if (q.correct) listeningBySound[sound].correct++;
+      }
+    }
+    const listeningSummary = {
+      total: listening.length,
+      answered: listeningAnswered.length,
+      correct: listeningAnswered.filter((q) => q.correct).length,
+      skipped: listening.filter((q) => q.skipped).length,
+      sounds: Object.values(listeningBySound),
+    };
     const therapist = child?.therapistTargets || [];
-    const candidates = new Set([...therapist, ...sounds.filter((s) => ['stimulable','needs_work'].includes(s.status)).map((s) => s.sound)]);
+    const listeningWeak = new Set(Object.values(listeningBySound)
+      .filter((s) => s.answered >= 1 && s.correct < s.answered)
+      .map((s) => s.sound));
+    const candidates = new Set([
+      ...therapist,
+      ...sounds.filter((s) => ['stimulable','needs_work'].includes(s.status)).map((s) => s.sound),
+      ...listeningWeak,
+    ]);
     const rank = (sound) => {
       const s = sounds.find((x) => x.sound === sound);
       let score = 0;
       if (therapist.includes(sound)) score += 1000 - therapist.indexOf(sound);
       if (s?.status === 'stimulable') score += 100;
+      if (listeningWeak.has(sound)) score += 40;
       score += Math.max(0, 72 - ageNorm(sound));
       if (child?.ageMonths != null && child.ageMonths < ageNorm(sound) && !therapist.includes(sound)) score -= 50;
       return score;
     };
     const recommended = [...candidates].sort((a, b) => rank(b) - rank(a)).slice(0, 2).map((sound) => {
       const s = sounds.find((x) => x.sound === sound);
+      const listen = listeningBySound[sound];
       return {
         sound, contrast: s?.contrast || null,
+        stage: listeningWeak.has(sound) ? 1 : undefined,
         reason: therapist.includes(sound) ? '家长或治疗师指定的目标音'
-          : s?.status === 'stimulable' ? '听过示范后能够读对，适合开始练习' : '自主发音和跟读都需要练习',
+          : listeningWeak.has(sound) && !['stimulable','needs_work'].includes(s?.status)
+            ? `听辨 ${listen.correct}/${listen.answered}，建议先练习分辨这个音`
+            : s?.status === 'stimulable' ? '听过示范后能够读对，适合开始练习' : '自主发音和跟读都需要练习',
       };
     });
     const notes = [];
@@ -397,12 +448,18 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
     if (dialect && !['普通话','无','没有'].includes(dialect)) {
       notes.push(`家庭语言环境：${dialect}。部分方言会影响 n/l、平翘舌等发音，请结合孩子日常说话的语言环境判断。`);
     }
-    const records = results.flatMap((r) => r.records);
-    const pendingReview = records.filter((r) => !r.review && r.result?.verdict !== 'correct' && r.result?.verdict !== 'alias').length;
-
+    if (listeningSummary.answered) {
+      notes.push(`听辨答对 ${listeningSummary.correct}/${listeningSummary.answered} 题。听辨不稳时，建议先做“听一听，分一分”，再要求孩子自己发出这个音。`);
+    }
+    if (sounds.some((s) => s.status === 'insufficient')) {
+      notes.push('有的声母有效样本不足两次，暂不判断为表现稳定。可以补测或做专项深测。');
+    }
+    if (pendingReview) {
+      notes.push(`还有 ${pendingReview} 条录音需要家长回听复核。确认训练计划前，请先完成这些复核。`);
+    }
     let comparison = null;
-    const previous = all(`SELECT * FROM evaluations WHERE child_id = ? AND status = 'completed' AND id <> ? AND created_at <= ?
-      ORDER BY created_at DESC, rowid DESC`, ev.child_id, ev.id, ev.created_at);
+    const previous = all(`SELECT * FROM evaluations WHERE child_id = ? AND status = 'completed' AND type = ? AND id <> ? AND created_at <= ?
+      ORDER BY created_at DESC, rowid DESC`, ev.child_id, ev.type, ev.id, ev.created_at);
     for (const prev of previous) {
       const pr = parse(prev.report_json, null);
       if (!pr) continue;
@@ -423,7 +480,7 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
       disclaimer: DISCLAIMER,
       generatedAt: nowIso(),
       groups: bank.groups || [],
-      sounds, patterns: patternsOf(results), notes, recommended,
+      sounds, patterns: patternsOf(results), notes, recommended, listening: listeningSummary,
       summary: {
         total: results.length,
         completed: results.filter((r) => ['done','skipped'].includes(r.state)).length,
@@ -534,7 +591,7 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
     else if (targets.length) selected = targets.flatMap((s) => bank.items.filter((i) => i.pack === 'retest_v1' && i.targetSound === s));
     else selected = bank.items.filter((i) => i.pack === 'retest_v1' && i.primary);
     if (!selected.length) fail(503, '评测题库暂时不可用');
-    if (type !== 'quick') selected = selected.map((i, index) => ({ ...i, segment: Math.floor(index / 7) + 1 }));
+    selected = selected.map((i, index) => ({ ...i, segment: Math.floor(index / 7) + 1 }));
     const status = await providerStatus();
     if (!families.getChild(cid)) fail(409, '孩子档案已删除');
     const id = newId(), now = nowIso();
@@ -572,11 +629,7 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
       const latest = one('SELECT * FROM evaluations WHERE id = ?', id);
       if (!latest || latest.status !== 'active') fail(409, '评测状态已变更，本次录音未保存');
       const { shadow, ...result } = a.result;
-      let next;
-      if (stage === 'repeat') next = 'done';
-      else if (result.verdict === 'correct') next = 'done';
-      else if (result.verdict === 'alias' && state === 'naming') next = 'hint';
-      else next = 'repeat';
+      const next = nextEvalState(state, result.verdict);
       persistAnalysis(() => {
         run(`INSERT INTO evaluation_items (id, eval_id, child_id, item_id, stage, audio_file, qa_json, result_json, shadow_json, created_at)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -645,6 +698,7 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
     if (body.sourceEvalId) {
       const ev = ownedEval(String(body.sourceEvalId));
       report = buildReport(ev);
+      if (report.summary.pendingReview > 0) fail(409, '请先回听并复核非常规结果，再确认训练计划');
     }
     const stages = {}, contrasts = {};
     for (const s of targets) {
@@ -716,7 +770,7 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
       let status = null;
       if (r.mark === 'stable') status = 'good';
       else if (r.mark === 'unstable') status = 'review';
-      else if (assessment && typeof assessment.score === 'number') status = assessment.score >= 80 ? 'good' : 'review';
+      else if (assessment && typeof assessment.score === 'number') status = isClearResult(assessment) ? 'good' : 'review';
       if (status) latest.set(r.word_id, status);
     }
     for (const r of all('SELECT word_id, verdict FROM daily_attempts WHERE child_id = ? ORDER BY created_at, rowid', cid)) {

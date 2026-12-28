@@ -338,7 +338,7 @@ function practiceSummaryHtml() {
   let empty = '';
   if (!review.length) {
     if (pending) empty = '评分完成后，这里会显示需要再练的地方。';
-    else if (!practiced.length) empty = '这次还没有练习记录，下次一起练构音，学拼音吧。';
+    else if (!practiced.length) empty = '这次还没有练习记录，下次继续练构音，学拼音，把话说清楚吧。';
     else if (unscored.length) empty = '还有一些录音没有评分，暂时不能总结这些词的发音。';
     else empty = '这次练过的词都读得很清楚，继续保持！';
   }
@@ -382,8 +382,8 @@ function bindPracticeSummary() {
     b.onclick = () => {
       const sound = b.dataset.summaryReview;
       const words = state.session.words.filter((w, i) => w.sound === sound && cardNeedsReview(i));
-      if (['hospital', 'hospital-review'].includes(state.sessionPlan?.type)) {
-        startHospitalReview(sound, words.map((w) => w.id));
+      if (isSoundSheetPlan()) {
+        startSoundSheetReview(sound, words.map((w) => w.id));
         return;
       }
       startSession([sound], [], words.map((w) => w.id), state.sessionLevel || state.level, true);
@@ -402,8 +402,7 @@ function leavePractice() {
       saveSessionStatus(state.session, 'early');
     }
     const returnSound = practiceReturnSound();
-    if (['hospital', 'hospital-review'].includes(state.sessionPlan?.type)) renderHospital(state.sessionPlan.soundId);
-    else if (returnSound) renderSound(returnSound);
+    if (returnSound) renderSound(returnSound);
     else renderHome();
   };
   const practiced = state.session.words.some((_, i) => cardWasPracticed(i));
@@ -417,7 +416,7 @@ function leavePractice() {
     <div class="parent-menu single">
       <button class="primary" id="finish-early">结束练习，看看总结</button>
       <button class="secondary" id="keep-practicing">继续练习</button>
-      <button class="secondary" id="leave-practice">${['hospital', 'hospital-review'].includes(state.sessionPlan?.type) ? '返回医院练习单' : '返回词语列表'}</button>
+      <button class="secondary" id="leave-practice">${isSoundSheetPlan() ? '返回练习清单' : '返回词语列表'}</button>
     </div>`);
   dialog.querySelector('#finish-early').onclick = () => {
     dialog.close();

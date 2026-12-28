@@ -20,6 +20,8 @@ services:
       MULTI_FAMILY: ${MULTI_FAMILY:-0}
       ADMIN_ACCOUNT: ${ADMIN_ACCOUNT:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      WECHAT_APP_ID: ${WECHAT_APP_ID:-}
+      WECHAT_APP_SECRET: ${WECHAT_APP_SECRET:-}
       COOKIE_SECURE: ${COOKIE_SECURE:-0}
       TRUST_PROXY: ${TRUST_PROXY:-0}
       APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Shanghai}
@@ -45,7 +47,7 @@ services:
       - practice-data:/data
       - ./models:/app/models:ro
     ports:
-      - "127.0.0.1:3001:3000"
+      - "127.0.0.1:${APP_HOST_PORT:-3001}:3000"
     expose:
       - "3000"
     healthcheck:
@@ -63,7 +65,7 @@ services:
       certs:
         condition: service_completed_successfully
     ports:
-      - "8443:443"
+      - "${HTTPS_HOST_PORT:-8443}:443"
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./deploy/certs:/certs:ro

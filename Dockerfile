@@ -5,7 +5,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
-COPY server.mjs tts.mjs syllables.mjs recognition.mjs assessment.mjs history.mjs curriculum.mjs tone.mjs hospital.mjs families.mjs audio.mjs providers.mjs evaluation.mjs eval-content.mjs ./
+COPY server.mjs tts.mjs syllables.mjs recognition.mjs assessment.mjs history.mjs curriculum.mjs tone.mjs hospital.mjs families.mjs wechat.mjs audio.mjs providers.mjs evaluation.mjs eval-content.mjs pinyin-parts.mjs ./
 COPY content ./content
 COPY public ./public
 ENV NODE_ENV=production

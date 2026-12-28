@@ -49,7 +49,8 @@ document.addEventListener('keydown', unlockAutoRecordAudio, true);
 
 function isGoodResult(result) {
   return Boolean(result && !result.noSpeech && !result.extraSpeech && result.tone?.status !== 'retry' && typeof result.score === 'number' && result.score >= 80
-    && !(result.details || []).some((d) => d.target && d.targetMatch === false));
+    && !(result.details || []).some((d) => d.target && d.targetMatch === false)
+    && (!result.verdict || result.verdict === 'correct'));
 }
 
 function cardNeedsReview(index) {
@@ -314,8 +315,8 @@ function writePracticeProgress(key, value) {
   } catch { /* Practice can continue without saved progress. */ }
 }
 function savePracticeProgress() {
-  if (state.sessionPlan?.type === 'hospital' && state.view === 'practice') {
-    saveHospitalProgress();
+  if (state.sessionPlan?.type === 'sheet' && state.view === 'practice') {
+    saveSoundSheetProgress();
     return;
   }
   if (!state.trackProgress || state.view !== 'practice') return;

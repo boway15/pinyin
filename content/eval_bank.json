@@ -1,5 +1,5 @@
 {
-  "version": "1",
+  "version": "2",
   "groups": [
     {
       "id": "lips",
@@ -77,6 +77,18 @@
     {
       "id": 3,
       "title": "第三站：花园游玩"
+    },
+    {
+      "id": 4,
+      "title": "第四站：山谷回声"
+    },
+    {
+      "id": 5,
+      "title": "第五站：星空营地"
+    },
+    {
+      "id": 6,
+      "title": "第六站：彩虹桥"
     }
   ],
   "items": [
@@ -93,9 +105,7 @@
       "imageUrl": "/assets/eval/eval-a-b-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "它住在海里，有很多条长长的软软的腿，遇到危险会喷墨。",
-      "acceptableAliases": [
-        "章鱼"
-      ],
+      "acceptableAliases": [],
       "emoji": "🐙",
       "form": "A",
       "segment": 1
@@ -113,9 +123,7 @@
       "imageUrl": "/assets/eval/eval-a-p-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种车很低，开起来速度非常快。",
-      "acceptableAliases": [
-        "汽车"
-      ],
+      "acceptableAliases": [],
       "emoji": "🏎️",
       "form": "A",
       "segment": 1
@@ -133,9 +141,7 @@
       "imageUrl": "/assets/eval/eval-a-m-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种鸟眼睛大大的，晚上出来活动。",
-      "acceptableAliases": [
-        "鸟"
-      ],
+      "acceptableAliases": [],
       "emoji": "🦉",
       "form": "A",
       "segment": 1
@@ -173,9 +179,7 @@
       "imageUrl": "/assets/eval/eval-a-d-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种澳大利亚动物会跳，妈妈会把宝宝放在肚子前面的小窝里。",
-      "acceptableAliases": [
-        "动物"
-      ],
+      "acceptableAliases": [],
       "emoji": "🦘",
       "form": "A",
       "segment": 1
@@ -193,9 +197,7 @@
       "imageUrl": "/assets/eval/eval-a-t-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "想爬到高处时，可以踩着它一级一级往上走。",
-      "acceptableAliases": [
-        "工具"
-      ],
+      "acceptableAliases": [],
       "emoji": "🪜",
       "form": "A",
       "segment": 1
@@ -233,9 +235,7 @@
       "imageUrl": "/assets/eval/eval-a-l-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种水果外壳红红的，里面的果肉是白色透明的。",
-      "acceptableAliases": [
-        "水果"
-      ],
+      "acceptableAliases": [],
       "emoji": "🍒",
       "form": "A",
       "segment": 2
@@ -253,9 +253,7 @@
       "imageUrl": "/assets/eval/eval-a-g-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "童话里国王的女儿，常常戴着皇冠，穿着漂亮的长裙。",
-      "acceptableAliases": [
-        "女孩"
-      ],
+      "acceptableAliases": [],
       "emoji": "👸",
       "form": "A",
       "segment": 2
@@ -273,9 +271,7 @@
       "imageUrl": "/assets/eval/eval-a-k-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种灰色的动物住在澳大利亚，喜欢抱着树睡觉。",
-      "acceptableAliases": [
-        "树袋熊"
-      ],
+      "acceptableAliases": [],
       "emoji": "🐨",
       "form": "A",
       "segment": 2
@@ -293,9 +289,7 @@
       "imageUrl": "/assets/eval/eval-a-h-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种昆虫有两对漂亮的翅膀，喜欢在花丛中飞来飞去。",
-      "acceptableAliases": [
-        "昆虫"
-      ],
+      "acceptableAliases": [],
       "emoji": "🦋",
       "form": "A",
       "segment": 2
@@ -305,18 +299,16 @@
       "pack": "quick_screen_v1",
       "targetSound": "j",
       "targetKind": "initial",
-      "position": "medial",
-      "text": "长颈鹿",
-      "pinyin": "cháng jǐng lù",
-      "targetIndex": 1,
-      "vowelContext": "ing",
+      "position": "initial",
+      "text": "鸡蛋",
+      "pinyin": "jī dàn",
+      "targetIndex": 0,
+      "vowelContext": "i",
       "imageUrl": "/assets/eval/eval-a-j-01.svg",
       "namingPrompt": "看看图片，这是什么？",
-      "hintPrompt": "这种动物脖子特别长，身上有斑点，能吃到高处的树叶。",
-      "acceptableAliases": [
-        "动物"
-      ],
-      "emoji": "🦒",
+      "hintPrompt": "鸡妈妈生下来的，外面有壳，可以煮着吃。",
+      "acceptableAliases": [],
+      "emoji": "🥚",
       "form": "A",
       "segment": 2
     },
@@ -333,9 +325,7 @@
       "imageUrl": "/assets/eval/eval-a-q-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种动物身上黑白相间，住在很冷的地方，走路摇摇摆摆。",
-      "acceptableAliases": [
-        "动物"
-      ],
+      "acceptableAliases": [],
       "emoji": "🐧",
       "form": "A",
       "segment": 2
@@ -373,9 +363,7 @@
       "imageUrl": "/assets/eval/eval-a-zh-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种小动物有八条腿，会织网捕捉昆虫。",
-      "acceptableAliases": [
-        "昆虫"
-      ],
+      "acceptableAliases": [],
       "emoji": "🕷️",
       "form": "A",
       "segment": 3
@@ -393,9 +381,7 @@
       "imageUrl": "/assets/eval/eval-a-ch-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "童话里国王和公主住的高大建筑，有很多尖尖的塔。",
-      "acceptableAliases": [
-        "宫殿"
-      ],
+      "acceptableAliases": [],
       "emoji": "🏰",
       "form": "A",
       "segment": 3
@@ -405,18 +391,16 @@
       "pack": "quick_screen_v1",
       "targetSound": "sh",
       "targetKind": "initial",
-      "position": "final",
-      "text": "松鼠",
-      "pinyin": "sōng shǔ",
-      "targetIndex": 1,
-      "vowelContext": "u",
+      "position": "initial",
+      "text": "勺子",
+      "pinyin": "sháo zi",
+      "targetIndex": 0,
+      "vowelContext": "ao",
       "imageUrl": "/assets/eval/eval-a-sh-01.svg",
       "namingPrompt": "看看图片，这是什么？",
-      "hintPrompt": "这种小动物有蓬松的大尾巴，喜欢收集坚果。",
-      "acceptableAliases": [
-        "动物"
-      ],
-      "emoji": "🐿️",
+      "hintPrompt": "吃饭或喝汤时，用来舀东西的小工具。",
+      "acceptableAliases": [],
+      "emoji": "🥄",
       "form": "A",
       "segment": 3
     },
@@ -433,9 +417,7 @@
       "imageUrl": "/assets/eval/eval-a-r-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "长条面包中间夹着一根香肠，可以拿在手里吃。",
-      "acceptableAliases": [
-        "食物"
-      ],
+      "acceptableAliases": [],
       "emoji": "🌭",
       "form": "A",
       "segment": 3
@@ -453,9 +435,7 @@
       "imageUrl": "/assets/eval/eval-a-z-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "端午节吃的食物，用竹叶包着糯米，通常是三角形的。",
-      "acceptableAliases": [
-        "食物"
-      ],
+      "acceptableAliases": [],
       "emoji": "🍙",
       "form": "A",
       "segment": 3
@@ -473,9 +453,7 @@
       "imageUrl": "/assets/eval/eval-a-c-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种小动物背上长满了尖尖的硬毛，遇到危险会缩成一团。",
-      "acceptableAliases": [
-        "动物"
-      ],
+      "acceptableAliases": [],
       "emoji": "🦔",
       "form": "A",
       "segment": 3
@@ -493,10 +471,8 @@
       "imageUrl": "/assets/eval/eval-a-s-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种交通工具有两只后轮和一只前轮，小朋友可以自己骑。",
-      "acceptableAliases": [
-        "童车"
-      ],
-      "emoji": "🚲",
+      "acceptableAliases": [],
+      "emoji": "🛺",
       "form": "A",
       "segment": 3
     },
@@ -514,7 +490,7 @@
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这是一种圆圆的烤饼，上面铺着芝士，常常切成三角形来吃。",
       "acceptableAliases": [
-        "披萨"
+        "比萨饼"
       ],
       "emoji": "🍕",
       "form": "A",
@@ -533,9 +509,7 @@
       "imageUrl": "/assets/eval/eval-a-b-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "出门时把钱放在里面，可以装进口袋。",
-      "acceptableAliases": [
-        "皮夹"
-      ],
+      "acceptableAliases": [],
       "emoji": "👛",
       "form": "A",
       "segment": 1
@@ -553,9 +527,7 @@
       "imageUrl": "/assets/eval/eval-a-b-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种车方方的，可以坐好几个人。",
-      "acceptableAliases": [
-        "汽车"
-      ],
+      "acceptableAliases": [],
       "emoji": "🚐",
       "form": "A",
       "segment": 1
@@ -573,9 +545,7 @@
       "imageUrl": "/assets/eval/eval-a-b-05.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "它长着长长的脖子，会在水里游，叫声很大。",
-      "acceptableAliases": [
-        "鹅"
-      ],
+      "acceptableAliases": [],
       "emoji": "🦢",
       "form": "A",
       "segment": 1
@@ -593,9 +563,7 @@
       "imageUrl": "/assets/eval/eval-a-p-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种鞋比较高，能把脚和脚踝都包住。",
-      "acceptableAliases": [
-        "靴子"
-      ],
+      "acceptableAliases": [],
       "emoji": "👢",
       "form": "A",
       "segment": 1
@@ -613,9 +581,7 @@
       "imageUrl": "/assets/eval/eval-a-p-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这是薄薄脆脆的零食，通常装在袋子里。",
-      "acceptableAliases": [
-        "零食"
-      ],
+      "acceptableAliases": [],
       "emoji": "🍟",
       "form": "A",
       "segment": 1
@@ -653,9 +619,7 @@
       "imageUrl": "/assets/eval/eval-a-p-05.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这是一种圆圆的甜点，里面挤满了奶油。",
-      "acceptableAliases": [
-        "点心"
-      ],
+      "acceptableAliases": [],
       "emoji": "🧁",
       "form": "A",
       "segment": 1
@@ -673,9 +637,7 @@
       "imageUrl": "/assets/eval/eval-a-m-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "太阳很晒的时候，戴上它可以保护眼睛。",
-      "acceptableAliases": [
-        "太阳镜"
-      ],
+      "acceptableAliases": [],
       "emoji": "🕶️",
       "form": "A",
       "segment": 1
@@ -693,9 +655,7 @@
       "imageUrl": "/assets/eval/eval-a-m-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种紫色的小水果圆圆的，常常放在酸奶里。",
-      "acceptableAliases": [
-        "水果"
-      ],
+      "acceptableAliases": [],
       "emoji": "🫐",
       "form": "A",
       "segment": 1
@@ -713,9 +673,7 @@
       "imageUrl": "/assets/eval/eval-a-m-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "手上最粗的那根手指，夸别人时会把它竖起来。",
-      "acceptableAliases": [
-        "手指"
-      ],
+      "acceptableAliases": [],
       "emoji": "👍",
       "form": "A",
       "segment": 1
@@ -733,9 +691,7 @@
       "imageUrl": "/assets/eval/eval-a-m-05.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种乐器有一排长条，用小锤子敲就会发出声音。",
-      "acceptableAliases": [
-        "乐器"
-      ],
+      "acceptableAliases": [],
       "emoji": "🎼",
       "form": "A",
       "segment": 1
@@ -753,9 +709,7 @@
       "imageUrl": "/assets/eval/eval-a-f-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种金黄色的甜食，是小昆虫采花后酿成的。",
-      "acceptableAliases": [
-        "蜜"
-      ],
+      "acceptableAliases": [],
       "emoji": "🍯",
       "form": "A",
       "segment": 1
@@ -793,9 +747,7 @@
       "imageUrl": "/assets/eval/eval-a-f-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "着火的时候，红色的这种车会赶来扑灭大火。",
-      "acceptableAliases": [
-        "汽车"
-      ],
+      "acceptableAliases": [],
       "emoji": "🚒",
       "form": "A",
       "segment": 1
@@ -813,9 +765,7 @@
       "imageUrl": "/assets/eval/eval-a-f-05.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这是世界上最小的鸟，翅膀扇得非常快，喜欢吸花蜜。",
-      "acceptableAliases": [
-        "小鸟"
-      ],
+      "acceptableAliases": [],
       "emoji": "🐦",
       "form": "A",
       "segment": 1
@@ -853,9 +803,7 @@
       "imageUrl": "/assets/eval/eval-a-d-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "去野外露营时，晚上可以钻进这个长长的保暖用品里休息。",
-      "acceptableAliases": [
-        "露营用品"
-      ],
+      "acceptableAliases": [],
       "emoji": "🏕️",
       "form": "A",
       "segment": 1
@@ -873,9 +821,7 @@
       "imageUrl": "/assets/eval/eval-a-d-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这碗甜甜的食物里，煮着许多红色的小颗粒。",
-      "acceptableAliases": [
-        "甜汤"
-      ],
+      "acceptableAliases": [],
       "emoji": "🥣",
       "form": "A",
       "segment": 1
@@ -893,10 +839,8 @@
       "imageUrl": "/assets/eval/eval-a-d-05.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种又大又长的蔬菜，外皮是浅绿色的，常用来煮汤。",
-      "acceptableAliases": [
-        "蔬菜"
-      ],
-      "emoji": "🥒",
+      "acceptableAliases": [],
+      "emoji": "🍈",
       "form": "A",
       "segment": 1
     },
@@ -913,9 +857,7 @@
       "imageUrl": "/assets/eval/eval-a-t-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "在沙地里挖土时，会用到这种长柄工具。",
-      "acceptableAliases": [
-        "铲子"
-      ],
+      "acceptableAliases": [],
       "emoji": "🪏",
       "form": "A",
       "segment": 1
@@ -933,9 +875,7 @@
       "imageUrl": "/assets/eval/eval-a-t-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这是船最前面的部分。",
-      "acceptableAliases": [
-        "船"
-      ],
+      "acceptableAliases": [],
       "emoji": "🚢",
       "form": "A",
       "segment": 1
@@ -953,9 +893,7 @@
       "imageUrl": "/assets/eval/eval-a-t-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种点心中间有一个洞，上面常常有彩色糖霜。",
-      "acceptableAliases": [
-        "点心"
-      ],
+      "acceptableAliases": [],
       "emoji": "🍩",
       "form": "A",
       "segment": 1
@@ -973,9 +911,7 @@
       "imageUrl": "/assets/eval/eval-a-t-05.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种椅子是用植物的枝条编成的。",
-      "acceptableAliases": [
-        "椅子"
-      ],
+      "acceptableAliases": [],
       "emoji": "🪑",
       "form": "A",
       "segment": 1
@@ -993,9 +929,7 @@
       "imageUrl": "/assets/eval/eval-a-n-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这是用冰淇淋搅打而成的浓浓的冷饮，通常用吸管喝。",
-      "acceptableAliases": [
-        "饮料"
-      ],
+      "acceptableAliases": [],
       "emoji": "🥤",
       "form": "A",
       "segment": 1
@@ -1033,9 +967,7 @@
       "imageUrl": "/assets/eval/eval-a-n-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种软软的零食，吃起来香香甜甜，外面通常包着糖纸。",
-      "acceptableAliases": [
-        "糖果"
-      ],
+      "acceptableAliases": [],
       "emoji": "🍬",
       "form": "A",
       "segment": 1
@@ -1073,9 +1005,7 @@
       "imageUrl": "/assets/eval/eval-a-l-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "端午节比赛时，很多人一起划这种长长的船。",
-      "acceptableAliases": [
-        "船"
-      ],
+      "acceptableAliases": [],
       "emoji": "🛶",
       "form": "A",
       "segment": 2
@@ -1093,9 +1023,7 @@
       "imageUrl": "/assets/eval/eval-a-l-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "锻炼手臂时，人们会拿着它举上举下。",
-      "acceptableAliases": [
-        "运动器材"
-      ],
+      "acceptableAliases": [],
       "emoji": "🏋️",
       "form": "A",
       "segment": 2
@@ -1113,10 +1041,8 @@
       "imageUrl": "/assets/eval/eval-a-l-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种水果外皮是粉红色的，里面有很多黑色小籽。",
-      "acceptableAliases": [
-        "水果"
-      ],
-      "emoji": "🐉",
+      "acceptableAliases": [],
+      "emoji": "🍈",
       "form": "A",
       "segment": 2
     },
@@ -1133,9 +1059,7 @@
       "imageUrl": "/assets/eval/eval-a-l-05.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这是海洋里最大的动物，会从背上喷出水。",
-      "acceptableAliases": [
-        "鲸鱼"
-      ],
+      "acceptableAliases": [],
       "emoji": "🐋",
       "form": "A",
       "segment": 2
@@ -1150,13 +1074,11 @@
       "pinyin": "guō chǎn",
       "targetIndex": 0,
       "vowelContext": "uo",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-g-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "做菜时，用这个长柄厨具把食物翻来翻去。",
-      "acceptableAliases": [
-        "铲子"
-      ],
-      "emoji": "🍳",
+      "acceptableAliases": [],
+      "emoji": "🥄",
       "form": "A",
       "segment": 2
     },
@@ -1170,12 +1092,10 @@
       "pinyin": "nán guā dēng",
       "targetIndex": 1,
       "vowelContext": "ua",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-g-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "万圣节时，人们把橙色的大蔬菜挖空，在里面放上小灯。",
-      "acceptableAliases": [
-        "灯笼"
-      ],
+      "acceptableAliases": [],
       "emoji": "🎃",
       "form": "A",
       "segment": 2
@@ -1190,12 +1110,10 @@
       "pinyin": "huáng guā",
       "targetIndex": 1,
       "vowelContext": "ua",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-g-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种蔬菜长长的、绿色的，可以生吃，也可以炒着吃。",
-      "acceptableAliases": [
-        "蔬菜"
-      ],
+      "acceptableAliases": [],
       "emoji": "🥒",
       "form": "A",
       "segment": 2
@@ -1210,12 +1128,10 @@
       "pinyin": "gǔ chuí",
       "targetIndex": 0,
       "vowelContext": "u",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-g-05.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "敲打乐器时，手里拿着的两根小木棒。",
-      "acceptableAliases": [
-        "木棒"
-      ],
+      "acceptableAliases": [],
       "emoji": "🥁",
       "form": "A",
       "segment": 2
@@ -1230,13 +1146,11 @@
       "pinyin": "kē dǒu",
       "targetIndex": 0,
       "vowelContext": "e",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-k-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "青蛙小时候的样子，拖着一条小尾巴在水里游。",
-      "acceptableAliases": [
-        "小动物"
-      ],
-      "emoji": "🐸",
+      "acceptableAliases": [],
+      "emoji": "🐟",
       "form": "A",
       "segment": 2
     },
@@ -1250,12 +1164,10 @@
       "pinyin": "qiǎo kè lì",
       "targetIndex": 1,
       "vowelContext": "e",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-k-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种棕色的甜食，放在嘴里会慢慢融化。",
-      "acceptableAliases": [
-        "甜食"
-      ],
+      "acceptableAliases": [],
       "emoji": "🍫",
       "form": "A",
       "segment": 2
@@ -1270,12 +1182,10 @@
       "pinyin": "bèi ké",
       "targetIndex": 1,
       "vowelContext": "e",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-k-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "在海边沙滩上能捡到它，以前是海洋小动物的家。",
-      "acceptableAliases": [
-        "海螺"
-      ],
+      "acceptableAliases": [],
       "emoji": "🐚",
       "form": "A",
       "segment": 2
@@ -1290,12 +1200,10 @@
       "pinyin": "kǒu zhào",
       "targetIndex": 0,
       "vowelContext": "ou",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-k-05.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "出门时戴在脸上，遮住鼻子和嘴巴，可以挡住灰尘。",
-      "acceptableAliases": [
-        "面罩"
-      ],
+      "acceptableAliases": [],
       "emoji": "😷",
       "form": "A",
       "segment": 2
@@ -1310,12 +1218,10 @@
       "pinyin": "hàn bǎo",
       "targetIndex": 0,
       "vowelContext": "an",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-h-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "两片圆面包中间夹着肉饼和蔬菜，可以拿在手里吃。",
-      "acceptableAliases": [
-        "食物"
-      ],
+      "acceptableAliases": [],
       "emoji": "🍔",
       "form": "A",
       "segment": 2
@@ -1330,12 +1236,10 @@
       "pinyin": "mián huā",
       "targetIndex": 1,
       "vowelContext": "ua",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-h-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种植物结出的白色绒毛软软的，可以用来做衣服和被子。",
-      "acceptableAliases": [
-        "植物"
-      ],
+      "acceptableAliases": [],
       "emoji": "☁️",
       "form": "A",
       "segment": 2
@@ -1350,7 +1254,7 @@
       "pinyin": "xiān huā",
       "targetIndex": 1,
       "vowelContext": "ua",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-h-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "送给别人表示祝福的植物，颜色美丽，还有香味。",
       "acceptableAliases": [
@@ -1370,7 +1274,7 @@
       "pinyin": "xiǎo hǎi guī",
       "targetIndex": 1,
       "vowelContext": "ai",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-h-05.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种动物背上有硬硬的壳，生活在水中，划动四肢游泳。",
       "acceptableAliases": [
@@ -1390,12 +1294,10 @@
       "pinyin": "jǐn lǐ",
       "targetIndex": 0,
       "vowelContext": "in",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-j-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种红色和白色相间的小动物，常常养在花园的池塘里。",
-      "acceptableAliases": [
-        "鱼"
-      ],
+      "acceptableAliases": [],
       "emoji": "🐟",
       "form": "A",
       "segment": 2
@@ -1410,12 +1312,10 @@
       "pinyin": "xiāng jiāo",
       "targetIndex": 1,
       "vowelContext": "iao",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-j-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种水果弯弯的，外皮是黄色的，剥开就能吃。",
-      "acceptableAliases": [
-        "水果"
-      ],
+      "acceptableAliases": [],
       "emoji": "🍌",
       "form": "A",
       "segment": 2
@@ -1430,7 +1330,7 @@
       "pinyin": "fēi jī",
       "targetIndex": 1,
       "vowelContext": "i",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-j-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "它有两只大翅膀，能载着人们在天空中飞行。",
       "acceptableAliases": [
@@ -1450,7 +1350,7 @@
       "pinyin": "xiǎo jīn jī",
       "targetIndex": 1,
       "vowelContext": "in",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-j-05.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种农场小动物头上有红色的冠，早上会喔喔叫。",
       "acceptableAliases": [
@@ -1470,12 +1370,10 @@
       "pinyin": "qiū qiān",
       "targetIndex": 0,
       "vowelContext": "iu",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-q-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "坐在两根绳子吊着的木板上，可以荡来荡去。",
-      "acceptableAliases": [
-        "玩具"
-      ],
+      "acceptableAliases": [],
       "emoji": "🛝",
       "form": "A",
       "segment": 2
@@ -1490,12 +1388,10 @@
       "pinyin": "fān qié",
       "targetIndex": 1,
       "vowelContext": "ie",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-q-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种红色的蔬菜酸酸甜甜，常和鸡蛋一起炒着吃。",
-      "acceptableAliases": [
-        "西红柿"
-      ],
+      "acceptableAliases": [],
       "emoji": "🍅",
       "form": "A",
       "segment": 2
@@ -1510,7 +1406,7 @@
       "pinyin": "zú qiú",
       "targetIndex": 1,
       "vowelContext": "iu",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-q-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "运动员主要用脚踢这种黑白相间的运动用品。",
       "acceptableAliases": [
@@ -1530,11 +1426,11 @@
       "pinyin": "xiǎo qì qiú",
       "targetIndex": 1,
       "vowelContext": "i",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-q-05.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "往里面吹风会变大，生日聚会上常常能看到它。",
       "acceptableAliases": [
-        "玩具"
+        "气球"
       ],
       "emoji": "🎈",
       "form": "A",
@@ -1550,12 +1446,10 @@
       "pinyin": "xī guā",
       "targetIndex": 0,
       "vowelContext": "i",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-x-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种水果外面是绿色条纹，切开后里面红红的，夏天吃很解渴。",
-      "acceptableAliases": [
-        "水果"
-      ],
+      "acceptableAliases": [],
       "emoji": "🍉",
       "form": "A",
       "segment": 2
@@ -1570,12 +1464,10 @@
       "pinyin": "xiǎo lóng xiā",
       "targetIndex": 2,
       "vowelContext": "ia",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-x-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种海洋动物有两只大钳子和长长的触须。",
-      "acceptableAliases": [
-        "海鲜"
-      ],
+      "acceptableAliases": [],
       "emoji": "🦞",
       "form": "A",
       "segment": 2
@@ -1590,7 +1482,7 @@
       "pinyin": "pí xié",
       "targetIndex": 1,
       "vowelContext": "ie",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-x-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "爸爸上班时常常穿在脚上的棕色或黑色用品，擦起来亮亮的。",
       "acceptableAliases": [
@@ -1610,12 +1502,10 @@
       "pinyin": "xuě rén",
       "targetIndex": 0,
       "vowelContext": "ue",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-x-05.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "冬天把地上白色的东西滚成两个球，再插上一根胡萝卜当鼻子。",
-      "acceptableAliases": [
-        "玩具"
-      ],
+      "acceptableAliases": [],
       "emoji": "⛄",
       "form": "A",
       "segment": 2
@@ -1630,12 +1520,10 @@
       "pinyin": "zhú sǔn",
       "targetIndex": 0,
       "vowelContext": "u",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-zh-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "春天从土里冒出来的尖尖的嫩芽，长大后会变成一节一节的绿色植物。",
-      "acceptableAliases": [
-        "蔬菜"
-      ],
+      "acceptableAliases": [],
       "emoji": "🌱",
       "form": "A",
       "segment": 3
@@ -1650,7 +1538,7 @@
       "pinyin": "là zhú",
       "targetIndex": 1,
       "vowelContext": "u",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-zh-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "过生日时插在蛋糕上，点燃后可以许愿再吹灭。",
       "acceptableAliases": [
@@ -1670,12 +1558,10 @@
       "pinyin": "fēng zheng",
       "targetIndex": 1,
       "vowelContext": "eng",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-zh-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "有风的日子，把它放到天空中，手里拉着长长的线。",
-      "acceptableAliases": [
-        "玩具"
-      ],
+      "acceptableAliases": [],
       "emoji": "🪁",
       "form": "A",
       "segment": 3
@@ -1690,7 +1576,7 @@
       "pinyin": "xiǎo zhàng péng",
       "targetIndex": 1,
       "vowelContext": "ang",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-zh-05.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "去野外露营时，可以在草地上搭起这个布做的小房子睡觉。",
       "acceptableAliases": [
@@ -1710,12 +1596,10 @@
       "pinyin": "chá hú",
       "targetIndex": 0,
       "vowelContext": "a",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-ch-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "把热水和叶子放进这个容器里，泡出香味浓浓的饮品。",
-      "acceptableAliases": [
-        "水壶"
-      ],
+      "acceptableAliases": [],
       "emoji": "🫖",
       "form": "A",
       "segment": 3
@@ -1730,7 +1614,7 @@
       "pinyin": "xiǎo qì chē",
       "targetIndex": 2,
       "vowelContext": "e",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-ch-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种交通工具有四个轮子，人们坐着它在马路上行驶。",
       "acceptableAliases": [
@@ -1750,12 +1634,10 @@
       "pinyin": "xiāng cháng",
       "targetIndex": 1,
       "vowelContext": "ang",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-ch-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种长条形的肉食，常常烤着吃或夹在面包里。",
-      "acceptableAliases": [
-        "肉"
-      ],
+      "acceptableAliases": [],
       "emoji": "🌭",
       "form": "A",
       "segment": 3
@@ -1770,11 +1652,11 @@
       "pinyin": "xiǎo chǐ zi",
       "targetIndex": 1,
       "vowelContext": "i",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-ch-05.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "画直线或者量长度时，会用到上面有刻度的文具。",
       "acceptableAliases": [
-        "文具"
+        "尺子"
       ],
       "emoji": "📏",
       "form": "A",
@@ -1790,12 +1672,10 @@
       "pinyin": "shū bāo",
       "targetIndex": 0,
       "vowelContext": "u",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-sh-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "小朋友上学时背在身上，里面装着课本和文具。",
-      "acceptableAliases": [
-        "背包"
-      ],
+      "acceptableAliases": [],
       "emoji": "🎒",
       "form": "A",
       "segment": 3
@@ -1810,7 +1690,7 @@
       "pinyin": "xiǎo shí tou",
       "targetIndex": 1,
       "vowelContext": "i",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-sh-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "路边或河边能捡到的硬硬的小块，大小和颜色都不一样。",
       "acceptableAliases": [
@@ -1830,7 +1710,7 @@
       "pinyin": "fēng shù",
       "targetIndex": 1,
       "vowelContext": "u",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-sh-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种植物的叶子像手掌，秋天会变成红色。",
       "acceptableAliases": [
@@ -1850,12 +1730,10 @@
       "pinyin": "shǒu biǎo",
       "targetIndex": 0,
       "vowelContext": "ou",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-sh-05.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "戴在腕上，可以随时看现在几点了。",
-      "acceptableAliases": [
-        "表"
-      ],
+      "acceptableAliases": [],
       "emoji": "⌚",
       "form": "A",
       "segment": 3
@@ -1870,11 +1748,11 @@
       "pinyin": "rì lì",
       "targetIndex": 0,
       "vowelContext": "i",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-r-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "挂在墙上，可以知道今天是几月几号、星期几。",
       "acceptableAliases": [
-        "挂历"
+        "日历本"
       ],
       "emoji": "📅",
       "form": "A",
@@ -1890,12 +1768,10 @@
       "pinyin": "xiān rén zhǎng",
       "targetIndex": 1,
       "vowelContext": "en",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-r-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种植物长满了刺，能在干燥的沙漠里生长。",
-      "acceptableAliases": [
-        "植物"
-      ],
+      "acceptableAliases": [],
       "emoji": "🌵",
       "form": "A",
       "segment": 3
@@ -1910,13 +1786,13 @@
       "pinyin": "dào cǎo rén",
       "targetIndex": 2,
       "vowelContext": "en",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-r-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "田地里用稻草做的假东西，用来吓走偷吃粮食的鸟。",
       "acceptableAliases": [
         "假人"
       ],
-      "emoji": "👨‍🌾",
+      "emoji": "🌾",
       "form": "A",
       "segment": 3
     },
@@ -1930,12 +1806,10 @@
       "pinyin": "ròu bāo zǐ",
       "targetIndex": 0,
       "vowelContext": "ou",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-r-05.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "白色的面皮里包着馅，蒸熟后可以当早餐。",
-      "acceptableAliases": [
-        "包子"
-      ],
+      "acceptableAliases": [],
       "emoji": "🥟",
       "form": "A",
       "segment": 3
@@ -1950,12 +1824,10 @@
       "pinyin": "zì xíng chē",
       "targetIndex": 0,
       "vowelContext": "i",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-z-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种交通工具有两个轮子，需要用脚踩踏板前进。",
-      "acceptableAliases": [
-        "单车"
-      ],
+      "acceptableAliases": [],
       "emoji": "🚲",
       "form": "A",
       "segment": 3
@@ -1970,12 +1842,10 @@
       "pinyin": "xiǎo zǎo shù",
       "targetIndex": 1,
       "vowelContext": "ao",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-z-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种植物会结出红色的小果实，果实晒干后可以煮粥。",
-      "acceptableAliases": [
-        "树"
-      ],
+      "acceptableAliases": [],
       "emoji": "🌳",
       "form": "A",
       "segment": 3
@@ -1990,7 +1860,7 @@
       "pinyin": "hóng zǎo",
       "targetIndex": 1,
       "vowelContext": "ao",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-z-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种红色的小果实晒干后皱皱的，吃起来很甜，也可以煮粥。",
       "acceptableAliases": [
@@ -2010,12 +1880,10 @@
       "pinyin": "zuàn shí",
       "targetIndex": 0,
       "vowelContext": "uan",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-z-05.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种透明的宝石闪闪发亮，常常镶在戒指上。",
-      "acceptableAliases": [
-        "宝石"
-      ],
+      "acceptableAliases": [],
       "emoji": "💎",
       "form": "A",
       "segment": 3
@@ -2030,7 +1898,7 @@
       "pinyin": "cǎi hóng",
       "targetIndex": 0,
       "vowelContext": "ai",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-c-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "雨停以后，天空中出现的七种颜色的弧线。",
       "acceptableAliases": [
@@ -2050,12 +1918,10 @@
       "pinyin": "xiǎo cí tiě",
       "targetIndex": 1,
       "vowelContext": "i",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-c-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "它能把铁做的东西吸过来，常常贴在冰箱上。",
-      "acceptableAliases": [
-        "吸铁石"
-      ],
+      "acceptableAliases": [],
       "emoji": "🧲",
       "form": "A",
       "segment": 3
@@ -2070,12 +1936,10 @@
       "pinyin": "yáng cōng",
       "targetIndex": 1,
       "vowelContext": "ong",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-c-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种蔬菜一层包着一层，切开时容易让人流眼泪。",
-      "acceptableAliases": [
-        "蔬菜"
-      ],
+      "acceptableAliases": [],
       "emoji": "🧅",
       "form": "A",
       "segment": 3
@@ -2090,12 +1954,10 @@
       "pinyin": "cǎo mào",
       "targetIndex": 0,
       "vowelContext": "ao",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-c-05.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "夏天在田里干活时，戴在头上遮太阳的帽子。",
-      "acceptableAliases": [
-        "帽子"
-      ],
+      "acceptableAliases": [],
       "emoji": "👒",
       "form": "A",
       "segment": 3
@@ -2110,12 +1972,10 @@
       "pinyin": "sēn lín",
       "targetIndex": 0,
       "vowelContext": "en",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-s-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这里长着很多很多高大的树，住着各种小动物。",
-      "acceptableAliases": [
-        "树林"
-      ],
+      "acceptableAliases": [],
       "emoji": "🌲",
       "form": "A",
       "segment": 3
@@ -2130,7 +1990,7 @@
       "pinyin": "xiǎo sī dài",
       "targetIndex": 1,
       "vowelContext": "i",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-s-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种细长光滑的装饰品，可以用来扎头发或包装礼物。",
       "acceptableAliases": [
@@ -2150,12 +2010,10 @@
       "pinyin": "dà suàn",
       "targetIndex": 1,
       "vowelContext": "uan",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-s-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种调料外面是白色的皮，里面分成一瓣一瓣，味道很冲。",
-      "acceptableAliases": [
-        "调料"
-      ],
+      "acceptableAliases": [],
       "emoji": "🧄",
       "form": "A",
       "segment": 3
@@ -2170,7 +2028,7 @@
       "pinyin": "sào bǎ",
       "targetIndex": 0,
       "vowelContext": "ao",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-a-s-05.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "清洁地面时，用它把垃圾聚到一起。",
       "acceptableAliases": [
@@ -2193,9 +2051,7 @@
       "imageUrl": "/assets/eval/eval-b-b-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "看电影时常吃的零食，是一粒粒蓬松的玉米做的。",
-      "acceptableAliases": [
-        "零食"
-      ],
+      "acceptableAliases": [],
       "emoji": "🍿",
       "form": "B",
       "segment": 1,
@@ -2214,9 +2070,7 @@
       "imageUrl": "/assets/eval/eval-b-b-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "它是圆圆的金属小钱，可以投进存钱罐。",
-      "acceptableAliases": [
-        "钱"
-      ],
+      "acceptableAliases": [],
       "emoji": "🪙",
       "form": "B",
       "segment": 1,
@@ -2256,9 +2110,7 @@
       "imageUrl": "/assets/eval/eval-b-b-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "它上面排满了一粒粒黄色的粮食，外面有绿色的叶子。",
-      "acceptableAliases": [
-        "玉米"
-      ],
+      "acceptableAliases": [],
       "emoji": "🌽",
       "form": "B",
       "segment": 1,
@@ -2277,9 +2129,7 @@
       "imageUrl": "/assets/eval/eval-b-p-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种小小的皱皱的零食，是把水果晒干做成的。",
-      "acceptableAliases": [
-        "零食"
-      ],
+      "acceptableAliases": [],
       "emoji": "🍇",
       "form": "B",
       "segment": 1,
@@ -2298,9 +2148,7 @@
       "imageUrl": "/assets/eval/eval-b-p-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "在草地上，小朋友和狗狗会互相扔这个圆圆扁扁的玩具。",
-      "acceptableAliases": [
-        "玩具"
-      ],
+      "acceptableAliases": [],
       "emoji": "🥏",
       "form": "B",
       "segment": 1,
@@ -2361,9 +2209,7 @@
       "imageUrl": "/assets/eval/eval-b-m-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种水果外面毛茸茸的，切开后里面是绿色的。",
-      "acceptableAliases": [
-        "奇异果"
-      ],
+      "acceptableAliases": [],
       "emoji": "🥝",
       "form": "B",
       "segment": 1,
@@ -2382,9 +2228,7 @@
       "imageUrl": "/assets/eval/eval-b-m-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种小动物住在海洋里，身体直立游泳，尾巴会卷起来。",
-      "acceptableAliases": [
-        "海洋动物"
-      ],
+      "acceptableAliases": [],
       "emoji": "🐠",
       "form": "B",
       "segment": 1,
@@ -2403,9 +2247,7 @@
       "imageUrl": "/assets/eval/eval-b-m-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种圆圆的炸甜点，外面沾满了小颗粒。",
-      "acceptableAliases": [
-        "点心"
-      ],
+      "acceptableAliases": [],
       "emoji": "🍡",
       "form": "B",
       "segment": 1,
@@ -2445,9 +2287,7 @@
       "imageUrl": "/assets/eval/eval-b-f-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "伐木工人用它来砍树和劈柴。",
-      "acceptableAliases": [
-        "工具"
-      ],
+      "acceptableAliases": [],
       "emoji": "🪓",
       "form": "B",
       "segment": 1,
@@ -2466,9 +2306,7 @@
       "imageUrl": "/assets/eval/eval-b-f-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "纸上用来记录旋律的小标记。",
-      "acceptableAliases": [
-        "乐谱"
-      ],
+      "acceptableAliases": [],
       "emoji": "🎵",
       "form": "B",
       "segment": 1,
@@ -2508,9 +2346,7 @@
       "imageUrl": "/assets/eval/eval-b-f-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这个人靠在河里或海里捕鱼为生。",
-      "acceptableAliases": [
-        "渔民"
-      ],
+      "acceptableAliases": [],
       "emoji": "🎣",
       "form": "B",
       "segment": 1,
@@ -2529,9 +2365,7 @@
       "imageUrl": "/assets/eval/eval-b-d-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种小点心外面是酥皮，里面是黄色嫩嫩的馅。",
-      "acceptableAliases": [
-        "点心"
-      ],
+      "acceptableAliases": [],
       "emoji": "🥧",
       "form": "B",
       "segment": 1,
@@ -2571,9 +2405,7 @@
       "imageUrl": "/assets/eval/eval-b-d-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这是一种长长的西式面条，常常配番茄酱吃。",
-      "acceptableAliases": [
-        "面条"
-      ],
+      "acceptableAliases": [],
       "emoji": "🍝",
       "form": "B",
       "segment": 1,
@@ -2634,9 +2466,7 @@
       "imageUrl": "/assets/eval/eval-b-t-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "土豆切成长长的形状后炸成金黄色，常常配番茄酱吃。",
-      "acceptableAliases": [
-        "零食"
-      ],
+      "acceptableAliases": [],
       "emoji": "🍟",
       "form": "B",
       "segment": 1,
@@ -2676,9 +2506,7 @@
       "imageUrl": "/assets/eval/eval-b-t-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这是炸鸡店里很受欢迎的一块鸡肉。",
-      "acceptableAliases": [
-        "鸡肉"
-      ],
+      "acceptableAliases": [],
       "emoji": "🍗",
       "form": "B",
       "segment": 1,
@@ -2697,9 +2525,7 @@
       "imageUrl": "/assets/eval/eval-b-n-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种黄色水果榨出来的水，喝起来酸酸的。",
-      "acceptableAliases": [
-        "饮料"
-      ],
+      "acceptableAliases": [],
       "emoji": "🍋",
       "form": "B",
       "segment": 1,
@@ -2739,9 +2565,7 @@
       "imageUrl": "/assets/eval/eval-b-n-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "一种背着硬壳慢慢爬的小动物，遇到危险时会缩进背上的家。",
-      "acceptableAliases": [
-        "壳"
-      ],
+      "acceptableAliases": [],
       "emoji": "🐌",
       "form": "B",
       "segment": 1,
@@ -2760,9 +2584,7 @@
       "imageUrl": "/assets/eval/eval-b-n-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种大型动物鼻子上长着一只尖尖的角。",
-      "acceptableAliases": [
-        "动物"
-      ],
+      "acceptableAliases": [],
       "emoji": "🦏",
       "form": "B",
       "segment": 1,
@@ -2823,9 +2645,7 @@
       "imageUrl": "/assets/eval/eval-b-l-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种面包顶上有一层金黄色的酥皮。",
-      "acceptableAliases": [
-        "面包"
-      ],
+      "acceptableAliases": [],
       "emoji": "🍞",
       "form": "B",
       "segment": 2,
@@ -2844,9 +2664,7 @@
       "imageUrl": "/assets/eval/eval-b-l-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "火车沿着两条长长的铁轨行驶。",
-      "acceptableAliases": [
-        "铁轨"
-      ],
+      "acceptableAliases": [],
       "emoji": "🛤️",
       "form": "B",
       "segment": 2,
@@ -2862,12 +2680,10 @@
       "pinyin": "guì huā",
       "targetIndex": 0,
       "vowelContext": "ui",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-g-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "秋天开放的黄色小花，闻起来很香，可以做点心。",
-      "acceptableAliases": [
-        "花"
-      ],
+      "acceptableAliases": [],
       "emoji": "🌼",
       "form": "B",
       "segment": 2,
@@ -2883,12 +2699,10 @@
       "pinyin": "mó gu",
       "targetIndex": 1,
       "vowelContext": "u",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-g-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "下雨以后，这种像小伞一样的东西会长在草地上。",
-      "acceptableAliases": [
-        "菌"
-      ],
+      "acceptableAliases": [],
       "emoji": "🍄",
       "form": "B",
       "segment": 2,
@@ -2904,12 +2718,10 @@
       "pinyin": "jīn gū bàng",
       "targetIndex": 1,
       "vowelContext": "u",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-g-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "孙悟空拿在手里的宝物，可以变长，也可以变短。",
-      "acceptableAliases": [
-        "棒子"
-      ],
+      "acceptableAliases": [],
       "emoji": "🪄",
       "form": "B",
       "segment": 2,
@@ -2925,12 +2737,10 @@
       "pinyin": "tián guā",
       "targetIndex": 1,
       "vowelContext": "ua",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-g-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种水果切开后里面多汁，夏天吃起来很香甜。",
-      "acceptableAliases": [
-        "水果"
-      ],
+      "acceptableAliases": [],
       "emoji": "🍈",
       "form": "B",
       "segment": 2,
@@ -2946,12 +2756,10 @@
       "pinyin": "kǒng lóng",
       "targetIndex": 0,
       "vowelContext": "ong",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-k-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "很久以前生活在地球上的巨大动物，有的脖子很长。",
-      "acceptableAliases": [
-        "动物"
-      ],
+      "acceptableAliases": [],
       "emoji": "🦖",
       "form": "B",
       "segment": 2,
@@ -2967,12 +2775,10 @@
       "pinyin": "pū kè pái",
       "targetIndex": 1,
       "vowelContext": "e",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-k-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种游戏用品是一叠纸片，上面印着红心、黑桃和数字。",
-      "acceptableAliases": [
-        "纸牌"
-      ],
+      "acceptableAliases": [],
       "emoji": "🃏",
       "form": "B",
       "segment": 2,
@@ -2988,7 +2794,7 @@
       "pinyin": "niǔ kòu",
       "targetIndex": 1,
       "vowelContext": "ou",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-k-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "衣服上圆圆的小东西，穿过小洞就能把衣服合起来。",
       "acceptableAliases": [
@@ -3009,16 +2815,14 @@
       "pinyin": "kāi shuǐ hú",
       "targetIndex": 0,
       "vowelContext": "ai",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-k-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "把凉水装进这个容器里加热，热了以后会冒出白色的气体。",
-      "acceptableAliases": [
-        "水壶"
-      ],
+      "acceptableAliases": [],
       "emoji": "🫖",
       "form": "B",
       "segment": 2,
-      "primary": false
+      "primary": true
     },
     {
       "id": "eval-b-h-01",
@@ -3030,7 +2834,7 @@
       "pinyin": "huā shēng",
       "targetIndex": 0,
       "vowelContext": "ua",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-h-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种果实长在泥土里，剥开外壳后里面有香香的小仁。",
       "acceptableAliases": [
@@ -3051,12 +2855,10 @@
       "pinyin": "xiǎo huáng yā",
       "targetIndex": 1,
       "vowelContext": "uang",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-h-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "洗澡时放在浴缸里漂浮的玩具，捏一捏会发出叫声。",
-      "acceptableAliases": [
-        "鸭子"
-      ],
+      "acceptableAliases": [],
       "emoji": "🦆",
       "form": "B",
       "segment": 2,
@@ -3072,7 +2874,7 @@
       "pinyin": "lián huā",
       "targetIndex": 1,
       "vowelContext": "ua",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-h-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种植物长在池塘里，夏天开放，粉红色或白色，叶子又大又圆。",
       "acceptableAliases": [
@@ -3093,7 +2895,7 @@
       "pinyin": "hóng luó bo",
       "targetIndex": 0,
       "vowelContext": "ong",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-h-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种蔬菜长长的，颜色是橙色的，小兔子很喜欢吃。",
       "acceptableAliases": [
@@ -3102,7 +2904,7 @@
       "emoji": "🥕",
       "form": "B",
       "segment": 2,
-      "primary": false
+      "primary": true
     },
     {
       "id": "eval-b-j-01",
@@ -3114,12 +2916,10 @@
       "pinyin": "jiǎo zi",
       "targetIndex": 0,
       "vowelContext": "iao",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-j-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种食物用面皮包着馅，像一个个小月亮，过年时常常吃。",
-      "acceptableAliases": [
-        "食物"
-      ],
+      "acceptableAliases": [],
       "emoji": "🥟",
       "form": "B",
       "segment": 2,
@@ -3135,12 +2935,10 @@
       "pinyin": "yǎn jìng",
       "targetIndex": 1,
       "vowelContext": "ing",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-j-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "戴在鼻梁上，可以帮助看清楚东西。",
-      "acceptableAliases": [
-        "用品"
-      ],
+      "acceptableAliases": [],
       "emoji": "👓",
       "form": "B",
       "segment": 2,
@@ -3156,11 +2954,11 @@
       "pinyin": "xiǎo jīn yú",
       "targetIndex": 1,
       "vowelContext": "in",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-j-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种小动物通常养在水缸里，颜色鲜艳，尾巴像扇子。",
       "acceptableAliases": [
-        "鱼"
+        "金鱼"
       ],
       "emoji": "🐠",
       "form": "B",
@@ -3177,16 +2975,14 @@
       "pinyin": "jú zi",
       "targetIndex": 0,
       "vowelContext": "u",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-j-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种水果外皮是橙色的，剥开后里面分成一瓣一瓣。",
-      "acceptableAliases": [
-        "水果"
-      ],
+      "acceptableAliases": [],
       "emoji": "🍊",
       "form": "B",
       "segment": 2,
-      "primary": false
+      "primary": true
     },
     {
       "id": "eval-b-q-01",
@@ -3198,12 +2994,10 @@
       "pinyin": "qīng wā",
       "targetIndex": 0,
       "vowelContext": "ing",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-q-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种绿色的小动物会跳，喜欢吃蚊子，小时候生活在水里。",
-      "acceptableAliases": [
-        "动物"
-      ],
+      "acceptableAliases": [],
       "emoji": "🐸",
       "form": "B",
       "segment": 2,
@@ -3219,12 +3013,10 @@
       "pinyin": "bīng qí lín",
       "targetIndex": 1,
       "vowelContext": "i",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-q-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种甜甜的冷饮，夏天吃起来很凉爽，常常放在脆筒上。",
-      "acceptableAliases": [
-        "雪糕"
-      ],
+      "acceptableAliases": [],
       "emoji": "🍦",
       "form": "B",
       "segment": 2,
@@ -3240,7 +3032,7 @@
       "pinyin": "yǔ máo qiú",
       "targetIndex": 2,
       "vowelContext": "iu",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-q-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "用拍子打来打去的运动用品，一端插着轻飘飘的白色羽片。",
       "acceptableAliases": [
@@ -3261,16 +3053,14 @@
       "pinyin": "qiān bǐ",
       "targetIndex": 0,
       "vowelContext": "ian",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-q-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "写字画画时常用的木杆文具，写错了可以用橡皮去掉。",
-      "acceptableAliases": [
-        "笔"
-      ],
+      "acceptableAliases": [],
       "emoji": "✏️",
       "form": "B",
       "segment": 2,
-      "primary": false
+      "primary": true
     },
     {
       "id": "eval-b-x-01",
@@ -3282,7 +3072,7 @@
       "pinyin": "xīng xīng",
       "targetIndex": 0,
       "vowelContext": "ing",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-x-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "晚上晴朗的天空中，会看到很多闪闪发亮的小光点。",
       "acceptableAliases": [
@@ -3303,12 +3093,10 @@
       "pinyin": "dà xiàng",
       "targetIndex": 1,
       "vowelContext": "iang",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-x-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种动物有长长的鼻子和大大的耳朵。",
-      "acceptableAliases": [
-        "动物"
-      ],
+      "acceptableAliases": [],
       "emoji": "🐘",
       "form": "B",
       "segment": 2,
@@ -3324,16 +3112,14 @@
       "pinyin": "xī lán huā",
       "targetIndex": 0,
       "vowelContext": "i",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-x-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种绿色的蔬菜，看起来像一棵棵小树。",
-      "acceptableAliases": [
-        "蔬菜"
-      ],
+      "acceptableAliases": [],
       "emoji": "🥦",
       "form": "B",
       "segment": 2,
-      "primary": false
+      "primary": true
     },
     {
       "id": "eval-b-x-04",
@@ -3345,7 +3131,7 @@
       "pinyin": "yǔ xié",
       "targetIndex": 1,
       "vowelContext": "ie",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-x-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "下雨天穿上它，脚就不会被水弄湿。",
       "acceptableAliases": [
@@ -3366,7 +3152,7 @@
       "pinyin": "zhēn zhū",
       "targetIndex": 0,
       "vowelContext": "en",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-zh-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "贝壳里面长出的圆圆的白色小珠子，可以做成项链。",
       "acceptableAliases": [
@@ -3387,12 +3173,10 @@
       "pinyin": "xiǎo zhú lán",
       "targetIndex": 1,
       "vowelContext": "u",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-zh-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "用细细的绿色植物条编成的容器，上面有提手，可以装东西。",
-      "acceptableAliases": [
-        "篮子"
-      ],
+      "acceptableAliases": [],
       "emoji": "🧺",
       "form": "B",
       "segment": 3,
@@ -3408,7 +3192,7 @@
       "pinyin": "shǒu zhuó",
       "targetIndex": 1,
       "vowelContext": "uo",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-zh-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "戴在手腕上的圆圈，是一种漂亮的装饰品。",
       "acceptableAliases": [
@@ -3429,16 +3213,14 @@
       "pinyin": "zhǐ chuán",
       "targetIndex": 0,
       "vowelContext": "i",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-zh-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "用薄薄的材料折成可以在水面上漂浮的小玩具。",
-      "acceptableAliases": [
-        "玩具"
-      ],
+      "acceptableAliases": [],
       "emoji": "⛵",
       "form": "B",
       "segment": 3,
-      "primary": false
+      "primary": true
     },
     {
       "id": "eval-b-ch-01",
@@ -3450,12 +3232,10 @@
       "pinyin": "chuāng lián",
       "targetIndex": 0,
       "vowelContext": "uang",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-ch-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "挂在房间开口处的布，拉上后可以挡住阳光。",
-      "acceptableAliases": [
-        "帘子"
-      ],
+      "acceptableAliases": [],
       "emoji": "🪟",
       "form": "B",
       "segment": 3,
@@ -3471,12 +3251,10 @@
       "pinyin": "xiǎo chǐ lún",
       "targetIndex": 1,
       "vowelContext": "i",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-ch-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "机器里圆圆的零件，边上有一圈小突起，转动时会带动其他零件。",
-      "acceptableAliases": [
-        "零件"
-      ],
+      "acceptableAliases": [],
       "emoji": "⚙️",
       "form": "B",
       "segment": 3,
@@ -3492,7 +3270,7 @@
       "pinyin": "huǒ chē",
       "targetIndex": 1,
       "vowelContext": "e",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-ch-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种长长的交通工具有很多节，沿着铁轨行驶。",
       "acceptableAliases": [
@@ -3513,16 +3291,14 @@
       "pinyin": "chuán fān",
       "targetIndex": 0,
       "vowelContext": "uan",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-ch-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "竖在水上交通工具上的大布，风吹过来就能推动它前进。",
-      "acceptableAliases": [
-        "帆"
-      ],
+      "acceptableAliases": [],
       "emoji": "⛵",
       "form": "B",
       "segment": 3,
-      "primary": false
+      "primary": true
     },
     {
       "id": "eval-b-sh-01",
@@ -3534,12 +3310,10 @@
       "pinyin": "shī zi",
       "targetIndex": 0,
       "vowelContext": "i",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-sh-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种动物头上有一圈长长的鬃毛，被称为森林之王。",
-      "acceptableAliases": [
-        "动物"
-      ],
+      "acceptableAliases": [],
       "emoji": "🦁",
       "form": "B",
       "segment": 3,
@@ -3555,7 +3329,7 @@
       "pinyin": "xiǎo shù miáo",
       "targetIndex": 1,
       "vowelContext": "u",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-sh-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "刚刚种下的幼小植物，长大后会变得很高。",
       "acceptableAliases": [
@@ -3576,7 +3350,7 @@
       "pinyin": "fēng shàn",
       "targetIndex": 1,
       "vowelContext": "an",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-sh-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "夏天打开它，叶片转动就会吹出凉风。",
       "acceptableAliases": [
@@ -3597,7 +3371,7 @@
       "pinyin": "shèng dàn shù",
       "targetIndex": 0,
       "vowelContext": "eng",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-sh-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "十二月二十五日过节时，人们会在上面挂彩灯和装饰的常绿植物。",
       "acceptableAliases": [
@@ -3606,7 +3380,7 @@
       "emoji": "🎄",
       "form": "B",
       "segment": 3,
-      "primary": false
+      "primary": true
     },
     {
       "id": "eval-b-r-01",
@@ -3618,12 +3392,10 @@
       "pinyin": "rì jì běn",
       "targetIndex": 0,
       "vowelContext": "i",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-r-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "小朋友可以把每天发生的有趣事情写在这里面。",
-      "acceptableAliases": [
-        "本子"
-      ],
+      "acceptableAliases": [],
       "emoji": "📔",
       "form": "B",
       "segment": 3,
@@ -3639,12 +3411,10 @@
       "pinyin": "xiǎo ròu wán",
       "targetIndex": 1,
       "vowelContext": "ou",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-r-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "把食物剁碎后团成圆圆的小球，可以煮汤吃。",
-      "acceptableAliases": [
-        "丸子"
-      ],
+      "acceptableAliases": [],
       "emoji": "🧆",
       "form": "B",
       "segment": 3,
@@ -3660,7 +3430,7 @@
       "pinyin": "niú ròu",
       "targetIndex": 1,
       "vowelContext": "ou",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-r-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种食物来自农场里会哞哞叫的动物，可以煎着吃。",
       "acceptableAliases": [
@@ -3681,16 +3451,14 @@
       "pinyin": "róng xiàn",
       "targetIndex": 0,
       "vowelContext": "ong",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-r-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "奶奶用两根长针，把这种毛茸茸的线织成毛衣。",
-      "acceptableAliases": [
-        "毛线"
-      ],
+      "acceptableAliases": [],
       "emoji": "🧶",
       "form": "B",
       "segment": 3,
-      "primary": false
+      "primary": true
     },
     {
       "id": "eval-b-z-01",
@@ -3702,12 +3470,10 @@
       "pinyin": "zōng xióng",
       "targetIndex": 0,
       "vowelContext": "ong",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-z-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种大型动物毛是褐色的，冬天会躲在洞里睡觉。",
-      "acceptableAliases": [
-        "熊"
-      ],
+      "acceptableAliases": [],
       "emoji": "🐻",
       "form": "B",
       "segment": 3,
@@ -3723,7 +3489,7 @@
       "pinyin": "xiǎo zǐ cài",
       "targetIndex": 1,
       "vowelContext": "i",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-z-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种深色的海藻晒干后薄薄的，常常用来做汤。",
       "acceptableAliases": [
@@ -3744,7 +3510,7 @@
       "pinyin": "mì zǎo",
       "targetIndex": 1,
       "vowelContext": "ao",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-z-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种甜甜的零食是用果实加工做成的，颜色深褐。",
       "acceptableAliases": [
@@ -3765,16 +3531,14 @@
       "pinyin": "zǐ pú táo",
       "targetIndex": 0,
       "vowelContext": "i",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-z-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种水果一串串的，颜色很深，吃起来甜甜的。",
-      "acceptableAliases": [
-        "葡萄"
-      ],
+      "acceptableAliases": [],
       "emoji": "🍇",
       "form": "B",
       "segment": 3,
-      "primary": false
+      "primary": true
     },
     {
       "id": "eval-b-c-01",
@@ -3786,12 +3550,10 @@
       "pinyin": "cǎi dàn",
       "targetIndex": 0,
       "vowelContext": "ai",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-c-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "复活节时，人们会把鸡蛋涂上漂亮的颜色和花纹。",
-      "acceptableAliases": [
-        "鸡蛋"
-      ],
+      "acceptableAliases": [],
       "emoji": "🥚",
       "form": "B",
       "segment": 3,
@@ -3807,12 +3569,10 @@
       "pinyin": "xiǎo cǎi qí",
       "targetIndex": 1,
       "vowelContext": "ai",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-c-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "过节时挂在绳子上的一串三角形小旗子，颜色各不相同。",
-      "acceptableAliases": [
-        "旗子"
-      ],
+      "acceptableAliases": [],
       "emoji": "🚩",
       "form": "B",
       "segment": 3,
@@ -3828,12 +3588,10 @@
       "pinyin": "bái cài",
       "targetIndex": 1,
       "vowelContext": "ai",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-c-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种植物外面是绿色或白色的叶子，常常用来煮汤或包饺子。",
-      "acceptableAliases": [
-        "蔬菜"
-      ],
+      "acceptableAliases": [],
       "emoji": "🥬",
       "form": "B",
       "segment": 3,
@@ -3849,16 +3607,14 @@
       "pinyin": "cǎi ní",
       "targetIndex": 0,
       "vowelContext": "ai",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-c-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "小朋友可以用这种软软的材料捏出各种形状。",
-      "acceptableAliases": [
-        "橡皮泥"
-      ],
+      "acceptableAliases": [],
       "emoji": "🎨",
       "form": "B",
       "segment": 3,
-      "primary": false
+      "primary": true
     },
     {
       "id": "eval-b-s-01",
@@ -3870,12 +3626,10 @@
       "pinyin": "sān míng zhì",
       "targetIndex": 0,
       "vowelContext": "an",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-s-01.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "两片面包中间夹着火腿、鸡蛋和蔬菜。",
-      "acceptableAliases": [
-        "食物"
-      ],
+      "acceptableAliases": [],
       "emoji": "🥪",
       "form": "B",
       "segment": 3,
@@ -3891,7 +3645,7 @@
       "pinyin": "xiǎo luó sī",
       "targetIndex": 2,
       "vowelContext": "i",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-s-02.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "用工具把它拧进木头里，可以把东西固定住。",
       "acceptableAliases": [
@@ -3912,12 +3666,10 @@
       "pinyin": "fěn sī",
       "targetIndex": 1,
       "vowelContext": "i",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-s-03.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "这种细细的透明食物，泡软后可以煮汤或炒着吃。",
-      "acceptableAliases": [
-        "粉条"
-      ],
+      "acceptableAliases": [],
       "emoji": "🍜",
       "form": "B",
       "segment": 3,
@@ -3933,16 +3685,563 @@
       "pinyin": "sōng guǒ",
       "targetIndex": 0,
       "vowelContext": "ong",
-      "imageUrl": null,
+      "imageUrl": "/assets/eval/eval-b-s-04.svg",
       "namingPrompt": "看看图片，这是什么？",
       "hintPrompt": "一种常绿树上掉下来的果实，表面一层一层的，小动物喜欢收集它。",
-      "acceptableAliases": [
-        "果实"
-      ],
+      "acceptableAliases": [],
       "emoji": "🌰",
       "form": "B",
       "segment": 3,
-      "primary": false
+      "primary": true
+    },
+    {
+      "id": "eval-a-b-06",
+      "pack": "quick_screen_v1",
+      "targetSound": "b",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "杯子",
+      "pinyin": "bēi zi",
+      "targetIndex": 0,
+      "vowelContext": "ei",
+      "imageUrl": "/assets/eval/eval-a-b-06.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "喝水时常用的容器，有的还有把手。",
+      "acceptableAliases": [],
+      "emoji": "🥤",
+      "form": "A",
+      "segment": 1
+    },
+    {
+      "id": "eval-a-p-06",
+      "pack": "quick_screen_v1",
+      "targetSound": "p",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "苹果",
+      "pinyin": "píng guǒ",
+      "targetIndex": 0,
+      "vowelContext": "ing",
+      "imageUrl": "/assets/eval/eval-a-p-06.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "一种圆圆的水果，咬一口脆脆甜甜的。",
+      "acceptableAliases": [],
+      "emoji": "🍎",
+      "form": "A",
+      "segment": 1
+    },
+    {
+      "id": "eval-a-m-06",
+      "pack": "quick_screen_v1",
+      "targetSound": "m",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "蜜蜂",
+      "pinyin": "mì fēng",
+      "targetIndex": 0,
+      "vowelContext": "i",
+      "imageUrl": "/assets/eval/eval-a-m-06.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "会飞来飞去采花蜜，屁股后面有刺。",
+      "acceptableAliases": [],
+      "emoji": "🐝",
+      "form": "A",
+      "segment": 1
+    },
+    {
+      "id": "eval-a-f-06",
+      "pack": "quick_screen_v1",
+      "targetSound": "f",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "房子",
+      "pinyin": "fáng zi",
+      "targetIndex": 0,
+      "vowelContext": "ang",
+      "imageUrl": "/assets/eval/eval-a-f-06.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "人们住在里面，有屋顶、门和窗户。",
+      "acceptableAliases": [],
+      "emoji": "🏠",
+      "form": "A",
+      "segment": 1
+    },
+    {
+      "id": "eval-a-d-06",
+      "pack": "quick_screen_v1",
+      "targetSound": "d",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "蛋糕",
+      "pinyin": "dàn gāo",
+      "targetIndex": 0,
+      "vowelContext": "an",
+      "imageUrl": "/assets/eval/eval-a-d-06.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "过生日时常常插上蜡烛一起分享。",
+      "acceptableAliases": [],
+      "emoji": "🎂",
+      "form": "A",
+      "segment": 1
+    },
+    {
+      "id": "eval-a-t-06",
+      "pack": "quick_screen_v1",
+      "targetSound": "t",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "兔子",
+      "pinyin": "tù zi",
+      "targetIndex": 0,
+      "vowelContext": "u",
+      "imageUrl": "/assets/eval/eval-a-t-06.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "耳朵长长的，跳起来很快，爱吃胡萝卜。",
+      "acceptableAliases": [],
+      "emoji": "🐰",
+      "form": "A",
+      "segment": 1
+    },
+    {
+      "id": "eval-a-n-06",
+      "pack": "quick_screen_v1",
+      "targetSound": "n",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "南瓜",
+      "pinyin": "nán guā",
+      "targetIndex": 0,
+      "vowelContext": "an",
+      "imageUrl": "/assets/eval/eval-a-n-06.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "秋天常见的橙色瓜，可以煮粥或做灯。",
+      "acceptableAliases": [],
+      "emoji": "🎃",
+      "form": "A",
+      "segment": 1
+    },
+    {
+      "id": "eval-a-l-06",
+      "pack": "quick_screen_v1",
+      "targetSound": "l",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "老虎",
+      "pinyin": "lǎo hǔ",
+      "targetIndex": 0,
+      "vowelContext": "ao",
+      "imageUrl": "/assets/eval/eval-a-l-06.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "身上有黑色条纹的大猫，是森林里的猛兽。",
+      "acceptableAliases": [],
+      "emoji": "🐯",
+      "form": "A",
+      "segment": 1
+    },
+    {
+      "id": "eval-a-g-06",
+      "pack": "quick_screen_v1",
+      "targetSound": "g",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "鸽子",
+      "pinyin": "gē zi",
+      "targetIndex": 0,
+      "vowelContext": "e",
+      "imageUrl": "/assets/eval/eval-a-g-06.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "一种常见的鸟，会咕咕叫，常在广场上走。",
+      "acceptableAliases": [],
+      "emoji": "🕊️",
+      "form": "A",
+      "segment": 1
+    },
+    {
+      "id": "eval-a-k-06",
+      "pack": "quick_screen_v1",
+      "targetSound": "k",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "裤子",
+      "pinyin": "kù zi",
+      "targetIndex": 0,
+      "vowelContext": "u",
+      "imageUrl": "/assets/eval/eval-a-k-06.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "穿在腿上的衣服，有两条裤腿。",
+      "acceptableAliases": [],
+      "emoji": "👖",
+      "form": "A",
+      "segment": 1
+    },
+    {
+      "id": "eval-a-h-06",
+      "pack": "quick_screen_v1",
+      "targetSound": "h",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "猴子",
+      "pinyin": "hóu zi",
+      "targetIndex": 0,
+      "vowelContext": "ou",
+      "imageUrl": "/assets/eval/eval-a-h-06.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "喜欢爬树，爱吃香蕉，尾巴常常卷起来。",
+      "acceptableAliases": [],
+      "emoji": "🐵",
+      "form": "A",
+      "segment": 1
+    },
+    {
+      "id": "eval-a-j-06",
+      "pack": "quick_screen_v1",
+      "targetSound": "j",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "积木",
+      "pinyin": "jī mù",
+      "targetIndex": 0,
+      "vowelContext": "i",
+      "imageUrl": "/assets/eval/eval-a-j-06.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "一块一块的，可以搭成房子或小汽车。",
+      "acceptableAliases": [],
+      "emoji": "🧱",
+      "form": "A",
+      "segment": 1
+    },
+    {
+      "id": "eval-a-q-06",
+      "pack": "quick_screen_v1",
+      "targetSound": "q",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "裙子",
+      "pinyin": "qún zi",
+      "targetIndex": 0,
+      "vowelContext": "un",
+      "imageUrl": "/assets/eval/eval-a-q-06.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "一种下装，没有分开的两条裤腿。",
+      "acceptableAliases": [],
+      "emoji": "👗",
+      "form": "A",
+      "segment": 1
+    },
+    {
+      "id": "eval-a-x-06",
+      "pack": "quick_screen_v1",
+      "targetSound": "x",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "向日葵",
+      "pinyin": "xiàng rì kuí",
+      "targetIndex": 0,
+      "vowelContext": "iang",
+      "imageUrl": "/assets/eval/eval-a-x-06.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "花盘圆圆的，总是朝着太阳转。",
+      "acceptableAliases": [],
+      "emoji": "🌻",
+      "form": "A",
+      "segment": 1
+    },
+    {
+      "id": "eval-a-zh-06",
+      "pack": "quick_screen_v1",
+      "targetSound": "zh",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "竹子",
+      "pinyin": "zhú zi",
+      "targetIndex": 0,
+      "vowelContext": "u",
+      "imageUrl": "/assets/eval/eval-a-zh-06.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "一节一节的绿色植物，熊猫最爱吃。",
+      "acceptableAliases": [],
+      "emoji": "🎋",
+      "form": "A",
+      "segment": 1
+    },
+    {
+      "id": "eval-a-ch-06",
+      "pack": "quick_screen_v1",
+      "targetSound": "ch",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "橙子",
+      "pinyin": "chéng zi",
+      "targetIndex": 0,
+      "vowelContext": "eng",
+      "imageUrl": "/assets/eval/eval-a-ch-06.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "橙色的水果，剥开皮可以一瓣一瓣吃。",
+      "acceptableAliases": [],
+      "emoji": "🍊",
+      "form": "A",
+      "segment": 1
+    },
+    {
+      "id": "eval-a-sh-06",
+      "pack": "quick_screen_v1",
+      "targetSound": "sh",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "手套",
+      "pinyin": "shǒu tào",
+      "targetIndex": 0,
+      "vowelContext": "ou",
+      "imageUrl": "/assets/eval/eval-a-sh-06.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "天冷时戴在手上，让手保持暖和。",
+      "acceptableAliases": [],
+      "emoji": "🧤",
+      "form": "A",
+      "segment": 1
+    },
+    {
+      "id": "eval-a-r-06",
+      "pack": "quick_screen_v1",
+      "targetSound": "r",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "热水",
+      "pinyin": "rè shuǐ",
+      "targetIndex": 0,
+      "vowelContext": "e",
+      "imageUrl": "/assets/eval/eval-a-r-06.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "刚烧开或加热过的水，冒着热气。",
+      "acceptableAliases": [],
+      "emoji": "♨️",
+      "form": "A",
+      "segment": 1
+    },
+    {
+      "id": "eval-a-z-06",
+      "pack": "quick_screen_v1",
+      "targetSound": "z",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "嘴巴",
+      "pinyin": "zuǐ ba",
+      "targetIndex": 0,
+      "vowelContext": "ui",
+      "imageUrl": "/assets/eval/eval-a-z-06.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "脸上用来吃饭和说话的地方。",
+      "acceptableAliases": [],
+      "emoji": "👄",
+      "form": "A",
+      "segment": 1
+    },
+    {
+      "id": "eval-a-c-06",
+      "pack": "quick_screen_v1",
+      "targetSound": "c",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "草莓",
+      "pinyin": "cǎo méi",
+      "targetIndex": 0,
+      "vowelContext": "ao",
+      "imageUrl": "/assets/eval/eval-a-c-06.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "红色的水果，表面有许多小点点。",
+      "acceptableAliases": [],
+      "emoji": "🍓",
+      "form": "A",
+      "segment": 1
+    },
+    {
+      "id": "eval-a-s-06",
+      "pack": "quick_screen_v1",
+      "targetSound": "s",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "伞",
+      "pinyin": "sǎn",
+      "targetIndex": 0,
+      "vowelContext": "an",
+      "imageUrl": "/assets/eval/eval-a-s-06.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "下雨时撑开，可以挡住雨水。",
+      "acceptableAliases": [],
+      "emoji": "☂️",
+      "form": "A",
+      "segment": 1
+    },
+    {
+      "id": "eval-b-b-05",
+      "pack": "retest_v1",
+      "targetSound": "b",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "饼干",
+      "pinyin": "bǐng gān",
+      "targetIndex": 0,
+      "vowelContext": "ing",
+      "imageUrl": "/assets/eval/eval-b-b-05.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "烤得脆脆的小点心，常常一片一片吃。",
+      "acceptableAliases": [],
+      "emoji": "🍪",
+      "form": "B",
+      "segment": 1,
+      "primary": true
+    },
+    {
+      "id": "eval-b-p-05",
+      "pack": "retest_v1",
+      "targetSound": "p",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "拼图",
+      "pinyin": "pīn tú",
+      "targetIndex": 0,
+      "vowelContext": "in",
+      "imageUrl": "/assets/eval/eval-b-p-05.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "把许多小块拼在一起，就能变成一幅完整的画。",
+      "acceptableAliases": [],
+      "emoji": "🧩",
+      "form": "B",
+      "segment": 1,
+      "primary": true
+    },
+    {
+      "id": "eval-b-m-05",
+      "pack": "retest_v1",
+      "targetSound": "m",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "猫",
+      "pinyin": "māo",
+      "targetIndex": 0,
+      "vowelContext": "ao",
+      "imageUrl": "/assets/eval/eval-b-m-05.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "会喵喵叫，喜欢抓老鼠，是常见的宠物。",
+      "acceptableAliases": [],
+      "emoji": "🐱",
+      "form": "B",
+      "segment": 1,
+      "primary": true
+    },
+    {
+      "id": "eval-b-f-05",
+      "pack": "retest_v1",
+      "targetSound": "f",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "枫叶",
+      "pinyin": "fēng yè",
+      "targetIndex": 0,
+      "vowelContext": "eng",
+      "imageUrl": "/assets/eval/eval-b-f-05.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "秋天变红的叶子，形状像张开的手掌。",
+      "acceptableAliases": [],
+      "emoji": "🍁",
+      "form": "B",
+      "segment": 1,
+      "primary": true
+    },
+    {
+      "id": "eval-b-d-05",
+      "pack": "retest_v1",
+      "targetSound": "d",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "豆腐",
+      "pinyin": "dòu fu",
+      "targetIndex": 0,
+      "vowelContext": "ou",
+      "imageUrl": "/assets/eval/eval-b-d-05.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "白白嫩嫩的食物，用豆子做成。",
+      "acceptableAliases": [],
+      "emoji": "⬜",
+      "form": "B",
+      "segment": 1,
+      "primary": true
+    },
+    {
+      "id": "eval-b-t-05",
+      "pack": "retest_v1",
+      "targetSound": "t",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "太阳",
+      "pinyin": "tài yáng",
+      "targetIndex": 0,
+      "vowelContext": "ai",
+      "imageUrl": "/assets/eval/eval-b-t-05.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "白天挂在天上，给我们光和热。",
+      "acceptableAliases": [],
+      "emoji": "☀️",
+      "form": "B",
+      "segment": 1,
+      "primary": true
+    },
+    {
+      "id": "eval-b-n-05",
+      "pack": "retest_v1",
+      "targetSound": "n",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "鸟",
+      "pinyin": "niǎo",
+      "targetIndex": 0,
+      "vowelContext": "iao",
+      "imageUrl": "/assets/eval/eval-b-n-05.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "有翅膀，会飞，还会站在树枝上唱歌。",
+      "acceptableAliases": [],
+      "emoji": "🐦",
+      "form": "B",
+      "segment": 1,
+      "primary": true
+    },
+    {
+      "id": "eval-b-l-05",
+      "pack": "retest_v1",
+      "targetSound": "l",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "鹿",
+      "pinyin": "lù",
+      "targetIndex": 0,
+      "vowelContext": "u",
+      "imageUrl": "/assets/eval/eval-b-l-05.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "头上有角，跑得很快，住在树林里。",
+      "acceptableAliases": [],
+      "emoji": "🦌",
+      "form": "B",
+      "segment": 1,
+      "primary": true
+    },
+    {
+      "id": "eval-b-g-05",
+      "pack": "retest_v1",
+      "targetSound": "g",
+      "targetKind": "initial",
+      "position": "initial",
+      "text": "骨头",
+      "pinyin": "gǔ tou",
+      "targetIndex": 0,
+      "vowelContext": "u",
+      "imageUrl": "/assets/eval/eval-b-g-05.svg",
+      "namingPrompt": "看看图片，这是什么？",
+      "hintPrompt": "小狗最爱啃的东西，硬硬的。",
+      "acceptableAliases": [],
+      "emoji": "🦴",
+      "form": "B",
+      "segment": 1,
+      "primary": true
     }
   ],
   "minimalPairs": {

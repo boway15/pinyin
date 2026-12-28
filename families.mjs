@@ -367,17 +367,22 @@ export function createFamilies({ db, dataDir, setting, saveSetting }) {
     } catch { fail(400, '请求内容格式不正确'); }
   }
 
+  function login(req, accountInput, password) {
+    const account = String(accountInput || '').trim().toLowerCase();
+    rateLimit(`login-ip:${clientIp(req)}`, 30);
+    rateLimit(`login-account:${account}`, 10);
+    const f = db.prepare('SELECT * FROM families WHERE account = ?').get(account);
+    if (!verifyPassword(String(password || ''), f) || f.disabled) fail(401, '账号或密码不对');
+    limits.delete(`login-account:${account}`);
+    return f;
+  }
+
   async function handlePublic(req, res, url, { json, readBody }) {
     const p = url.pathname;
     if (req.method !== 'POST') return false;
     if (p === '/api/auth/login') {
       const body = await readJson(req, readBody);
-      const account = String(body.account || '').trim().toLowerCase();
-      rateLimit(`login-ip:${clientIp(req)}`, 30);
-      rateLimit(`login-account:${account}`, 10);
-      const f = db.prepare('SELECT * FROM families WHERE account = ?').get(account);
-      if (!verifyPassword(String(body.password || ''), f) || f.disabled) fail(401, '账号或密码不对');
-      limits.delete(`login-account:${account}`);
+      const f = login(req, body.account, body.password);
       issue(req, res, f.id, { ok: true }, 'account', body.returnToken === true);
       return true;
     }
@@ -443,6 +448,7 @@ export function createFamilies({ db, dataDir, setting, saveSetting }) {
       if (f.password_hash && !verifyPassword(String(body.currentPassword || ''), f)) fail(401, '当前密码不对');
       setPassword(c.familyId, body.account || f.account, body.password);
       db.prepare('DELETE FROM auth_tokens WHERE family_id = ?').run(c.familyId);
+      hooks.passwordChanged?.(c.familyId);
       if (c.isAdmin && body.enableMultiFamily === true) saveSetting('multi_family', '1');
       issue(req, res, c.familyId, { ok: true });
       return true;
@@ -571,7 +577,7 @@ export function createFamilies({ db, dataDir, setting, saveSetting }) {
     resolve, ctx, maybeCtx, childId, familyId, family, getChild, childrenOf,
     multi, pinEnabled, issue, revoke, cookie, addCookie, rateLimit, clientIp,
     getProgress, setProgress, ownsSession, ownsAttempt, handlePublic, handle,
-    hooks, ensureSetupCode, readJson,
+    hooks, ensureSetupCode, readJson, login,
     needsSetup: () => Boolean(ensureSetupCode()),
   };
 }

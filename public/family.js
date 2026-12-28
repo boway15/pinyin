@@ -172,7 +172,7 @@ async function familyPrepareSwitch(discard = false) {
   } else {
     await familyFlush();
   }
-  await Promise.all([hospitalSaveQueue.catch(() => {}), sessionStatusQueue.catch(() => {})]);
+  await sessionStatusQueue.catch(() => {});
 }
 
 async function familySwitchChild(id, destination = 'family') {
@@ -214,7 +214,7 @@ async function familyLogout() {
 function familyPrivacyText() {
   const days = familyState?.privacy?.retentionDays || 90;
   return `<div class="family-privacy">
-    <p>本应用用于儿童普通话发音练习和初步筛查，<strong>自动评测结果不是医学诊断</strong>。如有需要，请咨询言语治疗师或医生。</p>
+    <p>兔兔构音面向说话不够清楚、需要构音练习的小朋友，帮助家庭一起练构音、学拼音，让发音更清晰。本应用也提供初步筛查，<strong>自动评测结果不是医学诊断</strong>。如有需要，请咨询言语治疗师或医生。</p>
     <ul>
       <li>我们会保存孩子的昵称、可选的出生年月和方言、练习进度、录音及评测结果。建议使用昵称，不必填写真实姓名。</li>
       <li>录音默认保存在本应用的服务器上。只有监护人另行同意后，才会将录音发送给管理员配置的第三方语音评测服务。</li>
@@ -347,7 +347,7 @@ async function renderFamilyLogin(message = '', mode = '') {
   if (s.pinEnabled && mode !== 'pin') links.push('<button class="text-btn" data-auth="pin">使用原家庭口令</button>');
   if (!s.multiFamily && mode === 'pin') links.push('<button class="text-btn" data-auth="login">使用家庭账号登录</button>');
   setView('login', `<section class="center-page"><div class="panel login family-login">
-    <div class="mascot">🐰</div><h1>一起练构音，学拼音</h1>
+    <div class="mascot">🐰</div><h1>兔兔构音</h1><p class="brand-slogan">练构音，学拼音，说话清晰</p>
     ${content}<div class="family-actions center">${links.join('')}</div>
   </div></section>`);
   app.querySelectorAll('[data-auth]').forEach((b) => { b.onclick = () => renderFamilyLogin('', b.dataset.auth); });

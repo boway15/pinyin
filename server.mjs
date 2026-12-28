@@ -17,6 +17,7 @@ import { createFamilies, fail, DEFAULT_FAMILY, HttpError } from './families.mjs'
 import { loadEvaluationContent } from './eval-content.mjs';
 import { createEvaluation } from './evaluation.mjs';
 import { toWav } from './audio.mjs';
+import { createWechat } from './wechat.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const dataDir = process.env.DATA_DIR || path.join(root, 'data');
@@ -201,6 +202,7 @@ library.syllablePractice = Object.fromEntries(
 );
 
 const families = createFamilies({ db, dataDir, setting, saveSetting });
+const wechat = createWechat({ db, families });
 let evaluation = null;
 const history = createHistory({
   db, wordById: (id) => itemIndex.get(id), soundById: (id) => library.sounds.find((s) => s.id === id), guides: library.guides,
@@ -607,6 +609,7 @@ function extFromType(type) {
   if (!type) return 'webm';
   if (type.includes('mp4') || type.includes('m4a') || type.includes('aac')) return 'm4a';
   if (type.includes('ogg')) return 'ogg';
+  if (type.includes('mpeg') || type.includes('mp3')) return 'mp3';
   if (type.includes('wav')) return 'wav';
   return 'webm';
 }
@@ -653,6 +656,7 @@ async function handleRequest(req, res) {
     }
 
     if (await families.handlePublic(req, res, url, { json, readBody })) return;
+    if (await wechat.handlePublic(req, res, url, { json, readBody })) return;
     if (evaluation && await evaluation.handlePublic(req, res, url, {
       json, readBody,
       sendFile(request, response, file) {
@@ -721,6 +725,7 @@ async function handleRequest(req, res) {
     }
 
     if (isPrivate && await families.handle(req, res, url, { json, readBody })) return;
+    if (isPrivate && await wechat.handle(req, res, url, { json, readBody })) return;
     if (isPrivate && evaluation && await evaluation.handle(req, res, url, { json, readBody })) return;
 
     if (isPrivate && !families.childId() && !url.pathname.startsWith('/media/') && url.pathname !== '/api/library') {
@@ -1123,7 +1128,7 @@ async function handleRequest(req, res) {
             consentWarning = '今天的云端评测次数已用完，已使用本地识别。';
           }
         }
-        const result = withPronunciationFeedback(await assessRecording(wav, word, soundById(word.sound), library.guides[word.sound], config));
+        const result = withPronunciationFeedback(await assessRecording(wav, word, soundById(word.sound), library.guides[word.sound], config), word, soundById(word.sound));
         if (consentWarning) result.warning = [consentWarning, result.warning].filter(Boolean).join(' ');
         const current = db.prepare('SELECT audio_file FROM attempts WHERE id = ?').get(attemptId);
         if (!current || current.audio_file !== attempt.audio_file) {

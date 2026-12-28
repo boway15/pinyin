@@ -1,0 +1,24 @@
+<view class="page" wx:if="{{sound}}">
+  <view class="card">
+    <view class="head">
+      <text class="letter">{{sound.id}}</text>
+      <text class="tip">{{sound.tip}}</text>
+    </view>
+    <view class="step" wx:for="{{sound.steps}}" wx:key="*this">{{index + 1}}. {{item}}</view>
+    <view class="muted">家长参考：{{sound.parent}}</view>
+  </view>
+
+  <view class="card word" wx:for="{{sound.words}}" wx:key="text">
+    <view class="info" data-index="{{index}}" bindtap="openWord">
+      <text class="emoji">{{item.emoji}}</text>
+      <view>
+        <view class="pinyin"><text wx:for="{{item.syllables}}" wx:for-item="s" wx:key="index" class="{{s.on ? 'target' : ''}}">{{s.text}} </text></view>
+        <view class="text"><text wx:for="{{item.chars}}" wx:for-item="c" wx:key="index" class="{{c.on ? 'target' : ''}}">{{c.text}}</text></view>
+      </view>
+    </view>
+    <view wx:if="{{item.audio}}" class="play" hover-class="play-hover" role="button" aria-label="听{{item.text}}"
+      data-index="{{index}}" bindtap="playWord">{{playing === item.text ? '停止' : '听'}}</view>
+    <view class="play practice" hover-class="play-hover" role="button" aria-label="练{{item.text}}"
+      data-index="{{index}}" bindtap="openWord">练</view>
+  </view>
+</view>

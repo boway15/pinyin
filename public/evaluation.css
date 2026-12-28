@@ -68,13 +68,15 @@
 .ev-home-card .ev-stage-plans, .ev-intro .ev-stage-plans { justify-content: center; }
 .ev-stage-plan { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; background: #f0e5cc; border-radius: 14px; font-size: 15px; }
 .ev-stage-plan strong { font-size: 20px; color: var(--green-dark); }
-.ev-home { max-width: 620px; margin: 0 auto 24px; }
-.ev-home-card { text-align: center; padding: 28px 18px; background: linear-gradient(160deg, #fcf6e8 0%, #eeedcf 100%); border-radius: 30px; }
-.ev-home-card h2 { margin-top: 10px; font-size: 26px; }
-.ev-home-card p { color: var(--muted); }
-.ev-home-secondary { text-align: center; }
+.ev-home { max-width: 720px; margin: 0 auto 14px; }
+.ev-home-card { text-align: left; padding: 16px; background: #fcf6e8; border-radius: 28px; }
+.ev-home-card h2 { margin: 8px 0 8px; font-size: 24px; }
+.ev-home-card p { color: var(--muted); margin-bottom: 10px; }
+.ev-home-card .ev-progress { margin: 8px 0 8px; }
+.ev-home-card .home-hero-copy span:last-child { color: #f3ebcf; }
+.ev-home-secondary { text-align: left; }
 .ev-home-secondary h2 { font-size: 19px; }
-.ev-home-retest { text-align: center; }
+.ev-home-retest { text-align: left; }
 .ev-parent { margin-bottom: 18px; }
 .ev-parent-actions { display: grid; grid-template-columns: 1fr; gap: 10px; }
 .ev-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }

@@ -1,0 +1,67 @@
+page {
+  --surface: #fcf6e8;
+  --ink: #51432f;
+  --muted: #75664e;
+  --line: #e3d6bb;
+  --green: #596d38;
+  --orange: #a65332;
+  background: #f5eedc;
+  color: var(--ink);
+  font-size: 32rpx;
+  line-height: 1.6;
+}
+
+.page {
+  padding: 32rpx 32rpx calc(48rpx + env(safe-area-inset-bottom));
+}
+
+.card {
+  background: var(--surface);
+  border: 2rpx solid var(--line);
+  border-radius: 24rpx;
+  padding: 28rpx;
+  margin-bottom: 28rpx;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 28rpx;
+}
+
+.target {
+  color: var(--orange);
+  font-weight: 600;
+}
+
+button.btn {
+  width: 100%;
+  min-height: 96rpx;
+  margin: 0 0 20rpx;
+  padding: 20rpx;
+  border-radius: 48rpx;
+  background: var(--surface);
+  border: 2rpx solid var(--green);
+  color: var(--green);
+  font-size: 32rpx;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+button.btn::after {
+  border: none;
+}
+
+button.btn.primary {
+  background: var(--green);
+  color: #fff;
+}
+
+button.btn.recording {
+  background: var(--orange);
+  border-color: var(--orange);
+  color: #fff;
+}
+
+button.btn[disabled] {
+  opacity: 0.45;
+}

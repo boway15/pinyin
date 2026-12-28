@@ -22849,6 +22849,146 @@
       "mark": "圈",
       "targetIndex": 2,
       "emoji": ""
+    },
+    {
+      "id": "w-b-mini-mianbao",
+      "text": "面包",
+      "pinyin": "miàn bāo",
+      "sound": "b",
+      "level": "word",
+      "mark": "包",
+      "targetIndex": 1,
+      "emoji": "🍞"
+    },
+    {
+      "id": "w-f-mini-fengmi",
+      "text": "蜂蜜",
+      "pinyin": "fēng mì",
+      "sound": "f",
+      "level": "word",
+      "mark": "蜂",
+      "targetIndex": 0,
+      "emoji": "🍯"
+    },
+    {
+      "id": "w-f-mini-fengche",
+      "text": "风车",
+      "pinyin": "fēng chē",
+      "sound": "f",
+      "level": "word",
+      "mark": "风",
+      "targetIndex": 0,
+      "emoji": "🎐"
+    },
+    {
+      "id": "w-d-mini-dianhua",
+      "text": "电话",
+      "pinyin": "diàn huà",
+      "sound": "d",
+      "level": "word",
+      "mark": "电",
+      "targetIndex": 0,
+      "emoji": "☎️"
+    },
+    {
+      "id": "w-d-mini-hudie",
+      "text": "蝴蝶",
+      "pinyin": "hú dié",
+      "sound": "d",
+      "level": "word",
+      "mark": "蝶",
+      "targetIndex": 1,
+      "emoji": "🦋"
+    },
+    {
+      "id": "w-l-mini-yueliang",
+      "text": "月亮",
+      "pinyin": "yuè liang",
+      "sound": "l",
+      "level": "word",
+      "mark": "亮",
+      "targetIndex": 1,
+      "emoji": "🌙"
+    },
+    {
+      "id": "w-k-mini-kele",
+      "text": "可乐",
+      "pinyin": "kě lè",
+      "sound": "k",
+      "level": "word",
+      "mark": "可",
+      "targetIndex": 0,
+      "emoji": "🥤"
+    },
+    {
+      "id": "w-h-mini-laohu",
+      "text": "老虎",
+      "pinyin": "lǎo hǔ",
+      "sound": "h",
+      "level": "word",
+      "mark": "虎",
+      "targetIndex": 1,
+      "emoji": "🐯"
+    },
+    {
+      "id": "w-zh-mini-guozhi",
+      "text": "果汁",
+      "pinyin": "guǒ zhī",
+      "sound": "zh",
+      "level": "word",
+      "mark": "汁",
+      "targetIndex": 1,
+      "emoji": "🧃"
+    },
+    {
+      "id": "w-r-mini-ruantang",
+      "text": "软糖",
+      "pinyin": "ruǎn táng",
+      "sound": "r",
+      "level": "word",
+      "mark": "软",
+      "targetIndex": 0,
+      "emoji": "🍬"
+    },
+    {
+      "id": "w-z-mini-xizao",
+      "text": "洗澡",
+      "pinyin": "xǐ zǎo",
+      "sound": "z",
+      "level": "word",
+      "mark": "澡",
+      "targetIndex": 1,
+      "emoji": "🛁"
+    },
+    {
+      "id": "w-z-mini-zaofan",
+      "text": "早饭",
+      "pinyin": "zǎo fàn",
+      "sound": "z",
+      "level": "word",
+      "mark": "早",
+      "targetIndex": 0,
+      "emoji": "🥣"
+    },
+    {
+      "id": "w-c-mini-shucai",
+      "text": "蔬菜",
+      "pinyin": "shū cài",
+      "sound": "c",
+      "level": "word",
+      "mark": "菜",
+      "targetIndex": 1,
+      "emoji": "🥦"
+    },
+    {
+      "id": "w-s-mini-saodi",
+      "text": "扫地",
+      "pinyin": "sǎo dì",
+      "sound": "s",
+      "level": "word",
+      "mark": "扫",
+      "targetIndex": 0,
+      "emoji": "🧹"
     }
   ],
   "syllables": [

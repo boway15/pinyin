@@ -1,0 +1,20 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/sound/sound",
+    "pages/practice/practice",
+    "pages/history/history",
+    "pages/login/login",
+    "pages/about/about"
+  ],
+  "window": {
+    "navigationBarTitleText": "兔兔构音",
+    "navigationBarBackgroundColor": "#f5eedc",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f5eedc"
+  },
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents",
+  "__usePrivacyCheck__": true,
+  "sitemapLocation": "sitemap.json"
+}

@@ -1,0 +1,19 @@
+<view class="page">
+  <view wx:if="{{state === 'loading'}}" class="muted">正在登录…</view>
+
+  <view wx:elif="{{state === 'error'}}">
+    <view class="message">{{message}}</view>
+    <button class="btn" bindtap="check">再试一次</button>
+  </view>
+
+  <view wx:else>
+    <view class="card">
+      <view>第一次使用时，请输入网页版的家庭账号。以后打开会自动登录。</view>
+    </view>
+    <input class="input" placeholder="家庭账号" value="{{account}}" maxlength="32" bindinput="onAccount" />
+    <input class="input" placeholder="密码" password value="{{password}}" maxlength="128" confirm-type="done" bindinput="onPassword" bindconfirm="submit" />
+    <view wx:if="{{message}}" class="message">{{message}}</view>
+    <button class="btn primary" loading="{{saving}}" disabled="{{saving}}" bindtap="submit">绑定并登录</button>
+    <view class="muted">没有账号时，请联系管理员。不登录也可以看图、听示范和在手机上录音对比。</view>
+  </view>
+</view>
