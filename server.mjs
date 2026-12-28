@@ -12,6 +12,7 @@ import { assessRecording, withPronunciationFeedback } from './assessment.mjs';
 import { createHistory } from './history.mjs';
 import { buildCurriculum } from './curriculum.mjs';
 import { buildHospital } from './hospital.mjs';
+import { addPictures } from './pictures.mjs';
 import { localRecognitionAvailable, preloadRecognition } from './recognition.mjs';
 import { createFamilies, fail, DEFAULT_FAMILY, HttpError } from './families.mjs';
 import { loadEvaluationContent } from './eval-content.mjs';
@@ -149,6 +150,8 @@ for (const syllable of library.syllables) {
   if (syllable.id === 'syl-o-o') syllable.ttsText = '噢';
   if (syllable.id === 'syl-ei-dei') syllable.ttsText = homophones.get('děi') || syllable.speak;
 }
+// Lesson sentences copy the picture of their word, so this runs first.
+addPictures([...library.words, ...library.syllables], library.words);
 const curriculum = buildCurriculum(library, isolatedSpeech);
 library.lessons = curriculum.lessons;
 library.discrimination = curriculum.discrimination;
@@ -158,6 +161,7 @@ const hospital = buildHospital(path.join(root, 'content', 'hospital.json'), libr
   [...library.words, ...library.syllables, ...guideItems, ...library.lessonItems]);
 library.hospital = hospital.sheets;
 library.hospitalItems = hospital.items;
+addPictures([...library.lessonItems, ...library.hospitalItems], library.words);
 guideItems.push(...hospital.guideItems);
 
 const itemIndex = new Map([...library.words, ...library.syllables, ...guideItems].map((item) => [item.id, item]));

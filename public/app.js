@@ -29,28 +29,6 @@ const soundPictures = {
   uo: '🔥', uai: '😊', uan: '🍪', uang: '🌼', ueng: '🐝', van: '🌳',
 };
 
-const wordPictures = {
-  '爸爸': '👨', '杯子': '🥛', '苹果': '🍎', '葡萄': '🍇', '妈妈': '👩', '毛巾': '🧺',
-  '飞机': '✈️', '风扇': '🍃', '大象': '🐘', '蛋糕': '🎂', '太阳': '🌞', '兔子': '🐰',
-  '南瓜': '🎃', '小鸟': '🐤', '老虎': '🐯', '萝卜': '🥕', '哥哥': '👦', '鸽子': '🕊️',
-  '卡车': '🚚', '裤子': '🩳', '花朵': '🌸', '火车': '🚂', '鸡蛋': '🥚', '橘子': '🍊',
-  '铅笔': '✏️', '汽车': '🚗', '星星': '⭐', '鞋子': '👞', '足球': '⚽', '嘴巴': '👄',
-  '草莓': '🍓', '草地': '🌱', '雨伞': '☂️', '松鼠': '🐿️', '竹子': '🎋', '蜘蛛': '🕷️',
-  '虫子': '🐛', '唱歌': '🎤', '书包': '🎒', '狮子': '🦁', '热水': '♨️', '生日': '🎂',
-  '喇叭': '📯', '沙发': '🛋️', '菠萝': '🍍', '摩托': '🏍️', '天鹅': '🦢', '荷花': '🪷',
-  '衣服': '👕', '米饭': '🍚', '图书': '📚', '乌龟': '🐢', '小鱼': '🐠', '绿色': '🍃',
-  '白菜': '🥬', '奶奶': '👵', '妹妹': '👧', '黑色': '🖤', '水果': '🍉', '吹风': '🍃',
-  '帽子': '👒', '小狗': '🐶', '猴子': '🐵', '牛奶': '🥛', '游泳': '🏊', '蝴蝶': '🦋',
-  '月亮': '🌙', '雪人': '⛄', '耳朵': '👂', '儿子': '👦', '盘子': '🍽️', '山羊': '🐐',
-  '大门': '🚪', '本子': '📒', '今天': '🌞', '拼音': '📖', '春天': '🌷', '轮子': '🛞',
-  '白云': '☁️', '裙子': '👗', '房子': '🏠', '糖果': '🍬', '风筝': '🪁', '台灯': '🏮',
-  '老鹰': '🦅', '蜻蜓': '🌿', '恐龙': '🦖', '闹钟': '⏰', '鸭子': '🦆', '牙齿': '🦷',
-  '香蕉': '🍌', '小猫': '🐱', '天空': '🌞', '面包': '🍞', '小羊': '🐑', '豆浆': '🥛',
-  '熊猫': '🐼', '勇敢': '🦁', '花草': '🌼', '刷牙': '🪥', '筷子': '🥢', '乖乖': '😊',
-  '小船': '🛶', '关门': '🚪', '黄色': '🌼', '窗户': '🪟', '嗡嗡': '🐝', '圆圈': '⭕',
-  '公园': '🌳',
-};
-
 // Demos are synthesized at about 0.6x natural speed, so "slow" plays them unchanged and "fast" is close to natural speech.
 const DEMO_SPEEDS = { slower: 0.85, slow: 1, standard: 1.3, fast: 1.6 };
 
@@ -178,14 +156,17 @@ function toast(message) {
 }
 
 let items = new Map();
+let textPictures = new Map();
 let charPictures = new Map();
 async function loadLibrary() {
   state.library = await api('/api/library');
   items = new Map([...state.library.words, ...state.library.syllables, ...(state.library.lessonItems || []), ...(state.library.hospitalItems || [])].map((w) => [w.id, w]));
+  textPictures = new Map();
   charPictures = new Map();
   for (const w of state.library.words) {
-    const picture = w.emoji || wordPictures[w.text];
-    if (picture && w.mark && !charPictures.has(w.mark)) charPictures.set(w.mark, picture);
+    if (!w.emoji) continue;
+    if (!textPictures.has(w.text)) textPictures.set(w.text, w.emoji);
+    if (w.mark && !charPictures.has(w.mark)) charPictures.set(w.mark, w.emoji);
   }
   const valid = new Set(state.library.sounds.map((s) => s.id));
   for (const id of [...state.selected]) if (!valid.has(id)) state.selected.delete(id);
@@ -196,7 +177,7 @@ function soundLabel(sound) {
 }
 function pictureFor(word) {
   if (word.emoji) return word.emoji;
-  if (wordPictures[word.text]) return wordPictures[word.text];
+  if (textPictures.has(word.text)) return textPictures.get(word.text);
   if (word.level === 'syllable') {
     return charPictures.get(word.speak) || soundPictures[word.sound] || '🌼';
   }
