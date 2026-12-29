@@ -33,19 +33,19 @@ const soundPictures = {
 const DEMO_SPEEDS = { slower: 0.85, slow: 1, standard: 1.3, fast: 1.6 };
 
 function loadPrefs() {
-  const defaults = { selected: [], level: 'word', showPinyin: true, autoPlayDemo: true, limit: 8, sheetLimit: 8, autoAssess: true, teachParts: true, demoSpeed: 'slow', demoMode: 'adaptive', autoStopRecord: true, autoRecord: true, autoNext: true };
+  const defaults = { selected: [], level: 'word', showPinyin: true, autoPlayDemo: true, limit: 8, sheetLimit: 8, soundQuota: 32, autoAssess: true, teachParts: true, demoSpeed: 'slow', demoMode: 'adaptive', autoStopRecord: true, autoRecord: true, autoNext: true, coach: true };
   try {
     const saved = childStorage.getItem(PREFS_KEY);
     const raw = JSON.parse(saved || '{}');
+    const sizes = migratePracticePrefs(raw);
     return {
       selected: Array.isArray(raw.selected) ? raw.selected : [],
       level: saved && raw.level === 'syllable' ? 'syllable' : 'word',
       showPinyin: raw.showPinyin !== false,
       autoPlayDemo: raw.autoPlayDemo !== false,
-      limit: raw.shortRoundsVersion === 1 && [0, 5, 8, 10, 15, 16, 20].includes(raw.limit)
-        ? raw.limit
-        : raw.allWordsVersion === 1 && [5, 8, 10, 15, 16, 20].includes(raw.limit) ? raw.limit : 8,
-      sheetLimit: raw.sheetLimit === 16 ? 16 : 8,
+      limit: sizes.limit,
+      sheetLimit: sizes.sheetLimit,
+      soundQuota: sizes.soundQuota,
       autoAssess: raw.autoAssess !== false,
       teachParts: raw.teachParts !== false,
       demoSpeed: Object.keys(DEMO_SPEEDS).includes(raw.demoSpeed) ? raw.demoSpeed : 'slow',
@@ -54,6 +54,7 @@ function loadPrefs() {
       autoRecord: raw.autoRecord !== false,
       autoNext: raw.autoNext !== false,
       rewardSound: raw.rewardSound !== false,
+      coach: raw.coach !== false,
     };
   } catch {
     return defaults;
@@ -90,10 +91,11 @@ function savePrefs() {
   try {
     childStorage.setItem(PREFS_KEY, JSON.stringify({
       selected: [...state.selected], level: state.level, showPinyin: state.showPinyin,
-      autoPlayDemo: state.autoPlayDemo, limit: state.limit, sheetLimit: soundSheetLimit(), allWordsVersion: 1, shortRoundsVersion: 1,
+      autoPlayDemo: state.autoPlayDemo, limit: practiceGroupSize(), sheetLimit: practiceGroupSize(), soundQuota: practiceSoundQuota(), practiceQuotaVersion: 1,
       autoAssess: state.autoAssess, teachParts: state.teachParts, demoSpeed: state.demoSpeed,
       demoMode: state.demoMode, autoStopRecord: state.autoStopRecord, autoRecord: state.autoRecord !== false, autoNext: state.autoNext,
       rewardSound: state.rewardSound !== false,
+      coach: state.coach !== false,
     }));
   } catch { /* Storage may be unavailable. */ }
 }
@@ -160,7 +162,12 @@ let textPictures = new Map();
 let charPictures = new Map();
 async function loadLibrary() {
   state.library = await api('/api/library');
-  items = new Map([...state.library.words, ...state.library.syllables, ...(state.library.lessonItems || []), ...(state.library.hospitalItems || [])].map((w) => [w.id, w]));
+  const guideCards = Object.entries(state.library.guides || {}).flatMap(([sound, guide]) => {
+    const id = guide?.audioId || `guide-${sound}`;
+    if (!guide?.char) return [];
+    return [{ id, text: guide.char, speak: guide.char, pinyin: guide.pinyin || '', sound, level: 'syllable', targetIndex: 0 }];
+  });
+  items = new Map([...state.library.words, ...state.library.syllables, ...(state.library.lessonItems || []), ...(state.library.hospitalItems || []), ...guideCards].map((w) => [w.id, w]));
   textPictures = new Map();
   charPictures = new Map();
   for (const w of state.library.words) {
@@ -367,11 +374,12 @@ function demoPlaybackRate(id) {
 
 async function playDemo(id, options = {}) {
   if (state.view === 'practice' && (state.recording || state.requestingMic || state.uploading || savingMark)) return;
+  if (!options.coach && typeof stopCoach === 'function') stopCoach();
   stopAudio();
   const token = audioToken;
   const viewToken = state.viewToken;
   try {
-    const word = items.get(id);
+    const word = items.get(id) || (currentWord()?.id === id ? currentWord() : null);
     const inPractice = state.view === 'practice' && !document.querySelector('dialog[open]');
     const detailed = inPractice && Boolean(options.detailed || needsDetailedDemo());
     const teaching = inPractice && detailed && state.teachParts && word?.partAudioId;
@@ -391,7 +399,8 @@ async function playDemo(id, options = {}) {
       if (!state.recording) {
         setStageStatus(currentAttempt() ? '可以再说一次，或者继续下一个。' : '轮到你啦，大声说一说！');
       }
-      if (word && word.id === currentWord()?.id) scheduleAutoRecord(true);
+      if (!options.coach && word && word.id === currentWord()?.id) scheduleAutoRecord(true);
+      if (options.onDone) options.onDone();
     } : null;
     if (teaching && !parentDemo) {
       // Introduce a sound with the whole word, its key syllable, and the whole word again.
@@ -678,17 +687,31 @@ function recommendedSounds(limit = 6) {
   };
   const pool = state.library.sounds.filter((s) => s.kind === state.homeKind).map((s) => s.id);
   const common = [...(commonlyMissedSounds[state.homeKind] || []), ...pool];
-  const ids = [...own, ...homePlanTargets, ...common.filter((id) => !mastered(id)), ...common];
+  const ids = [...homePlanTargets, ...own, ...common.filter((id) => !mastered(id)), ...common];
   return [...new Set(ids)].filter((id) => getSound(id)).slice(0, limit);
 }
 function homeSoundPeekHtml() {
-  const ids = recommendedSounds();
+  const missed = new Map();
+  for (const id of learningProgress.review) {
+    const sound = items.get(id)?.sound;
+    if (sound) missed.set(sound, (missed.get(sound) || 0) + 1);
+  }
+  const own = [...missed].sort((a, b) => b[1] - a[1]).map(([id]) => id);
+  const mastered = (id) => {
+    const progress = learningProgress.sounds[id];
+    return progress?.total > 0 && progress.mastered >= progress.total;
+  };
+  const pool = state.library.sounds.filter((s) => s.kind === state.homeKind).map((s) => s.id);
+  const common = [...(commonlyMissedSounds[state.homeKind] || []), ...pool];
+  const ids = [...homePlanTargets, ...own, ...common.filter((id) => !mastered(id)), ...common];
+  const sounds = [...new Set(ids)].filter((id) => getSound(id)).slice(0, 6);
   return `<div class="home-sounds-head">
-      <h2>想练哪个音</h2>
+      <h2>看看这个音</h2>
       <button type="button" class="text-btn" id="pick-sound-more">全部</button>
     </div>
+    <p class="note">想看某个音怎么发，就点这个音。点一个字只练这一个。</p>
     <div class="home-sound-row">
-      ${ids.map((id, i) => {
+      ${sounds.map((id, i) => {
         const sound = getSound(id);
         return `<button type="button" class="sound tone-${i % 4}" data-sound="${esc(id)}" aria-label="练习 ${esc(soundLabel(sound))}">
           <span class="sound-picture" aria-hidden="true">${soundPictures[id] || '🌼'}</span>
@@ -697,21 +720,61 @@ function homeSoundPeekHtml() {
       }).join('')}
     </div>`;
 }
+function shouldPlayPracticeDemo() {
+  const plan = state.sessionPlan;
+  if (plan?.type === 'card-main' && Number(plan.stage) >= 2) return false;
+  return state.autoPlayDemo;
+}
+
+async function saveCardMainProgress(wordId) {
+  const plan = state.sessionPlan;
+  if (plan?.type !== 'card-main' || !wordId) return;
+  try {
+    await post('/api/card-main/progress', { sound: plan.soundId, wordId });
+    plan.doneIds = plan.doneIds || [];
+    if (!plan.doneIds.includes(wordId)) plan.doneIds.push(wordId);
+  } catch (error) {
+    toast(error.message || '主练进度保存失败');
+  }
+}
+
+async function startCardMain() {
+  try {
+    const data = await api('/api/daily');
+    const main = data.cardMain;
+    const current = main?.sounds?.find((item) => item.done < item.total);
+    if (!current) return renderHome();
+    const pending = (current.wordIds || []).filter((id) => !(current.doneIds || []).includes(id));
+    const group = pending.slice(0, 16);
+    if (!group.length) return renderHome();
+    const metaDone = current.done;
+    return startSession([current.sound], [], group, 'word', false, false, {
+      type: 'card-main',
+      soundId: current.sound,
+      sounds: data.plan?.targets || [],
+      wordIds: current.wordIds,
+      doneIds: [...(current.doneIds || [])],
+      groupIndex: Math.floor(metaDone / 16) + 1,
+      groupCount: Math.max(1, Math.ceil(current.total / 16)),
+      stage: current.stage,
+    });
+  } catch (error) {
+    toast(error.message);
+  }
+}
 function bindHomePractice() {
   const selected = [...state.selected];
   on('#continue', () => {
-    if (selected.length === 1) {
-      const main = soundSheetMainAction(selected[0]);
-      startSoundSheet(selected[0], main.scope, main.wordId);
-      return;
-    }
-    startSession(selected);
+    if (selected.length) renderSound(selected[0]);
   });
   const openPicker = () => {
     soundOrigin = 'sounds';
     renderSoundPicker();
   };
   on('#pick-sound', openPicker);
+}
+function homePickSoundTile() {
+  return homeTileHtml('pick-sound', '🌼', '选一个音', '声母和韵母', 2);
 }
 function paintHomeSounds() {
   const root = document.querySelector('#home-sounds');
@@ -728,17 +791,25 @@ function paintHomeSounds() {
 function paintHomePractice(data = {}) {
   if (state.view !== 'home') return;
   const selected = [...state.selected];
-  const hasPlan = Boolean(data.plan);
   const primary = document.querySelector('#home-primary');
   const more = document.querySelector('#home-more');
   if (!primary || !more) return;
+  if (data.pending) {
+    primary.innerHTML = '';
+    more.innerHTML = '';
+    paintHomeSounds();
+    return;
+  }
+  const hasPlan = Boolean(data.plan);
   homePlanTargets = data.plan?.targets || [];
   if (hasPlan) {
     primary.innerHTML = '';
-    more.innerHTML = `${homeContinueTileHtml(selected)}${homeTileHtml('pick-sound', '🌼', '选一个音', '声母和韵母', 2)}`;
+    more.innerHTML = '';
+    const review = document.querySelector('#daily-review-slot');
+    if (review) review.innerHTML = '';
   } else if (selected.length) {
     primary.innerHTML = homeHeroHtml(selected);
-    more.innerHTML = homeTileHtml('pick-sound', '🌼', '选一个音', '声母和韵母', 2);
+    more.innerHTML = homePickSoundTile();
   } else {
     primary.innerHTML = homeHeroHtml(selected);
     more.innerHTML = '';
@@ -770,13 +841,19 @@ function renderHome() {
       <div class="home-tiles">
         <div id="daily-review-slot">${dailyReviewHtml()}</div>
         <nav id="home-more" aria-label="其他练习"></nav>
+        <button type="button" class="home-tile tone-3" id="open-assist">
+          <span class="home-tile-picture" aria-hidden="true">🪞</span>
+          <strong>发音辅助</strong>
+          <span>妙招和口部练习</span>
+        </button>
       </div>
       <section class="home-sounds" id="home-sounds" aria-label="想练哪个音"></section>
       <div class="home-tiles home-parent-tiles" id="home-parent"></div>
     </section>`);
   on('#parent', openParentGate);
   bindDailyReview();
-  paintHomePractice();
+  paintHomePractice({ pending: true });
+  on('#open-assist', () => renderAssist({ tab: 'tricks' }));
   bindEvaluationHome();
   refreshLearningProgress();
 }
@@ -819,29 +896,20 @@ async function startSession(soundIds, exclude = [], wordIds = [], level = state.
     let plan = { ...options, type: options.type || (review ? 'review' : 'custom'), sounds: soundIds, level };
     let requestIds = wordIds;
     const progressKey = practiceProgressKey(soundIds, level);
-    if (!review && !options.type && state.limit > 0 && (!wordIds.length || options.sequential)) {
-      const full = fullPracticeList(soundIds, level);
-      if (full.length) {
-        let start = restart ? 0 : savedPracticeIndex(progressKey, full);
-        if (options.sequential && wordIds.length) {
-          const chosen = full.findIndex((w) => w.id === wordIds[0]);
-          start = Math.max(0, chosen);
-        }
-        const end = Math.min(full.length, start + state.limit);
-        requestIds = full.slice(start, end).map((w) => w.id);
+    if (!review && !options.type) {
+      const continuing = Array.isArray(options.taskWordIds) && options.taskWordIds.length > 0;
+      const taskWordIds = continuing
+        ? options.taskWordIds
+        : buildPracticeTask(soundIds.map((id) => practicePoolForSound(id, level)), practiceSoundQuota()).map((word) => word.id);
+      if (taskWordIds.length) {
+        const group = slicePracticeGroup(taskWordIds, continuing ? options.groupOffset : 0, practiceGroupSize());
+        requestIds = group.words;
         plan = {
-          type: 'round', sounds: soundIds, level,
-          nextWordId: end < full.length ? full[end].id : null,
-          remaining: Math.max(0, full.length - end),
+          type: 'round', sounds: soundIds, level, taskWordIds,
+          groupOffset: group.nextOffset,
+          nextWordId: group.done ? null : taskWordIds[group.nextOffset],
+          remaining: group.remaining,
         };
-        // A word chosen near the end still starts a full round by wrapping around.
-        if (options.wrap && wordIds.length && end === full.length && requestIds.length < Math.min(state.limit, full.length) && start > 0) {
-          const needed = Math.min(state.limit, full.length) - requestIds.length;
-          const wrapped = Math.min(needed, start);
-          requestIds.push(...full.slice(0, wrapped).map((w) => w.id));
-          plan.nextWordId = full[wrapped]?.id || null;
-          plan.remaining = 0;
-        }
       }
     } else if (review && !['daily', 'listening'].includes(options.type) && state.limit > 0 && wordIds.length > state.limit) {
       requestIds = wordIds.slice(0, state.limit);
@@ -850,7 +918,7 @@ async function startSession(soundIds, exclude = [], wordIds = [], level = state.
       if (selected.size) soundIds = [...selected];
     }
     const session = await post('/api/sessions', {
-      sounds: soundIds, level, limit: Number.isInteger(options.limit) ? options.limit : state.limit, exclude, wordIds: requestIds,
+      sounds: soundIds, level, limit: Number.isInteger(options.limit) ? options.limit : (requestIds.length || practiceGroupSize()), exclude, wordIds: requestIds,
     });
     if (token !== state.viewToken) return;
     if (!review) state.selected = new Set(soundIds);
@@ -866,6 +934,7 @@ async function startSession(soundIds, exclude = [], wordIds = [], level = state.
     }
     state.attemptsByIndex = {};
     state.marksByIndex = {};
+    state.observationsByIndex = {};
     state.markIds = {};
     state.previouslyDifficult = new Set();
     state.earlyDone = false;
@@ -875,7 +944,8 @@ async function startSession(soundIds, exclude = [], wordIds = [], level = state.
     state.reviewIndexes = new Set(review ? session.words.map((_, i) => i) : []);
     setView('practice', '');
     renderCard();
-    if (state.autoPlayDemo) playDemo(currentWord().id);
+    if (typeof prefetchCoach === 'function') prefetchCoach(currentWord());
+    if (shouldPlayPracticeDemo()) playDemo(currentWord().id);
     else {
       prepareCurrentDemo();
       scheduleAutoRecord(false);
@@ -922,11 +992,12 @@ function renderCard(message) {
   app.innerHTML = `
     <section class="stage drill ${attempt ? 'has-attempt' : ''}">
       <header class="topbar">
-        <button class="round-btn" id="back" aria-label="${isSoundSheetPlan() ? '返回练习清单' : '返回词语列表'}" ${state.uploading ? 'disabled' : ''}>${icon('back')}</button>
+        <button class="round-btn" id="back" aria-label="${isSoundSheetPlan() ? '返回练习清单' : state.sessionPlan?.type === 'card-main' ? '返回首页' : '返回词语列表'}" ${state.uploading ? 'disabled' : ''}>${icon('back')}</button>
         <div class="drill-progress" role="progressbar" aria-label="练习进度" aria-valuemin="1" aria-valuemax="${total}" aria-valuenow="${state.index + 1}">
           <span style="width:${Math.round((state.index + 1) / total * 100)}%"></span>
         </div>
         <span class="drill-count">${state.index + 1} / ${total}</span>
+        ${state.sessionPlan?.type === 'card-main' ? `<span class="drill-count">第 ${state.sessionPlan.groupIndex} 组 · 共 ${state.sessionPlan.groupCount} 组</span>` : ''}
         ${sessionFlowerCount() ? `<span class="flower-count" aria-label="获得 ${sessionFlowerCount()} 朵小红花">${redFlowerSvg()}${sessionFlowerCount()}</span>` : ''}
         <button class="quiet" id="practice-parent" ${disabled}>${icon('lock')}家长</button>
       </header>
@@ -947,6 +1018,7 @@ function renderCard(message) {
           </div>
           <div class="drill-feedback">
             ${attempt && !state.recording ? `<div id="assessment" aria-live="polite">${assessmentHtml(attempt)}</div>` : ''}
+            ${typeof coachPanelHtml === 'function' ? coachPanelHtml() : ''}
             <p class="stage-status" id="stage-status" role="status">${esc(message || status)}</p>
             ${state.recording ? '<div class="voice-meter" aria-hidden="true"><span id="voice-level"></span></div>' : ''}
             <div id="auto-next" class="auto-next" role="status" hidden></div>
@@ -985,6 +1057,8 @@ function renderCard(message) {
   on('#play-detail', () => { discardAutoRecording(); playDemo(word.id, { detailed: true }); });
   on('#open-guide', () => { discardAutoRecording(); openGuide(word.sound); });
   on('#retry-assess', () => assessAttempt(attempt));
+  on('#practice-listen-demo', () => { discardAutoRecording(); playDemo(word.id); });
+  on('#practice-manual-next', () => { discardAutoRecording(); nextCard(); });
   on('#practice-next', () => {
     discardAutoRecording();
     startRecommendedPractice(attempt?.assessment?.practiceNext);
@@ -999,7 +1073,8 @@ function renderCard(message) {
   on('#previous-card', () => { if (state.index > 0) { discardAutoRecording(); goToCard(state.index - 1); } });
   on('#next-card', () => { discardAutoRecording(); nextCard(); });
   on('#back', leavePractice);
-  on('#practice-parent', () => { discardAutoRecording(); openPracticeParent(); });
+  on('#practice-parent', () => { discardAutoRecording(); if (typeof stopCoach === 'function') stopCoach(); openPracticeParent(); });
+  if (typeof bindCoachPanel === 'function') bindCoachPanel();
   updateAutoAdvanceUI();
   updatePlaying();
   if (scroll && renderedCardToken === state.viewToken) window.scrollTo(0, scroll);
@@ -1020,12 +1095,13 @@ function highlightPinyin(word) {
   return String(word.pinyin || '').split(' ').map((p, i) => i === index ? `<em>${esc(p)}</em>` : esc(p)).join(' ');
 }
 
-function goToCard(index, autoPlay = state.autoPlayDemo, autoRecord = true) {
+function goToCard(index, autoPlay = shouldPlayPracticeDemo(), autoRecord = true) {
   if (state.recording || state.uploading || state.requestingMic || savingMark) return;
   if (!state.session?.words[index]) return;
   stopAudio();
   clearRewardVisual();
   releaseMicStream();
+  if (typeof stopCoach === 'function') stopCoach();
   state.viewToken += 1;
   state.index = index;
   renderCard();
@@ -1049,6 +1125,7 @@ function nextCard() {
 
 async function toggleRecord(event) {
   if (state.uploading || state.requestingMic || savingMark) return;
+  if (typeof stopCoach === 'function') stopCoach();
   if (state.recording) {
     finishRecording();
     return;
@@ -1072,6 +1149,15 @@ async function toggleRecord(event) {
       state.attemptsByIndex[cardIndex] = saved;
       saved.blob = blob;
       delete state.marksByIndex[cardIndex];
+      await saveCardMainProgress(word.id);
+      const pendingObservation = state.observationsByIndex?.[cardIndex];
+      if (pendingObservation) {
+        try {
+          const observed = await post(`/api/attempts/${saved.id}/observation`, { observation: pendingObservation });
+          if (token !== state.viewToken) return;
+          saved.observation = observed.observation;
+        } catch { /* 本地观察仍留给组末总结，评分返回后会再按已保存观察显示。 */ }
+      }
       state.uploading = false;
       renderCard();
       if (state.autoAssess) assessAttempt(saved);
@@ -1130,27 +1216,98 @@ function openParentGate(callback) {
 function openPracticeParent() {
   if (state.recording || state.uploading || state.requestingMic) return;
   stopAudio();
-  const mark = state.marksByIndex[state.index];
+  if (typeof stopCoach === 'function') stopCoach();
+  cancelAutoAdvance();
+  const observation = state.observationsByIndex?.[state.index] || currentAttempt()?.observation || '';
+  const attempt = currentAttempt();
+  const word = currentWord();
+  const sound = word ? getSound(word.sound) : null;
+  const parentNote = attempt?.assessment ? practiceParentMessage(attempt.assessment, word, sound) : '可以回听示范和孩子的录音。';
   const dialog = modal('家长记录', `
-    <p class="note">听孩子读完后，可以记录这次的发音。</p>
+    <p class="note">${esc(parentNote)}</p>
+    <p class="note">这里只记录能不能听懂，不判断具体发音。</p>
     <div class="parent-menu single">
-      <button class="secondary" data-mark="stable">${mark === 'stable' ? '✓ ' : ''}这次读得清楚</button>
-      <button class="secondary" data-mark="unstable">${mark === 'unstable' ? '✓ ' : ''}还需要再练练</button>
+      <button class="secondary" data-observation="understood">${observation === 'understood' ? '✓ ' : ''}我能听懂</button>
+      <button class="secondary" data-observation="unclear">${observation === 'unclear' ? '✓ ' : ''}我听不太清楚</button>
+      <button class="secondary" data-observation="unsure">${observation === 'unsure' ? '✓ ' : ''}我也拿不准</button>
+      <button class="secondary" data-observation="interference">${observation === 'interference' ? '✓ ' : ''}录音有干扰</button>
+      <button class="secondary" data-observation="">先不记录</button>
       <button class="secondary" data-mark="skip">今天先不练</button>
+    </div>
+    <div class="row parent-listen">
+      <button class="secondary" id="parent-demo">听示范</button>
+      <button class="secondary" id="parent-current" ${attempt?.audioUrl ? '' : 'disabled'}>听本次</button>
+      <button class="secondary" id="parent-previous" hidden>听上次</button>
+      <button class="text-btn" id="parent-stop-audio">停止</button>
     </div>
     <div class="dialog-footer">
       <button class="secondary" id="prev-card" ${state.index === 0 ? 'disabled' : ''}>上一张</button>
       <button class="secondary" id="parent-next">${state.index + 1 >= state.session.words.length ? '完成' : '下一张'}</button>
     </div>
     <p class="note" id="mark-note"></p>`);
-  dialog.querySelectorAll('[data-mark]').forEach((b) => {
-    b.onclick = () => saveMark(b.dataset.mark, dialog);
+  dialog.querySelectorAll('[data-observation]').forEach((b) => {
+    b.onclick = () => saveObservation(b.dataset.observation || null, dialog);
   });
+  dialog.querySelector('[data-mark="skip"]').onclick = () => saveMark('skip', dialog);
+  dialog.querySelector('#parent-demo').onclick = () => { if (word) playDemo(word.id); };
+  dialog.querySelector('#parent-current').onclick = () => {
+    if (attempt?.audioUrl) playAudioUrl(attempt.audioUrl, 'child').catch(() => {});
+  };
+  dialog.querySelector('#parent-stop-audio').onclick = () => stopAudio();
   dialog.querySelector('#prev-card').onclick = () => {
     dialog.close();
     if (state.index > 0) goToCard(state.index - 1);
   };
   dialog.querySelector('#parent-next').onclick = () => { dialog.close(); nextCard(); };
+  findPreviousRecording(word, attempt).then((previous) => {
+    const button = dialog.querySelector('#parent-previous');
+    if (!button || !previous?.audioUrl) return;
+    button.hidden = false;
+    button.onclick = () => playAudioUrl(previous.audioUrl, 'child').catch(() => {});
+  }).catch(() => {});
+}
+
+async function findPreviousRecording(word, attempt) {
+  if (!word) return null;
+  const history = await api('/api/history');
+  const currentId = attempt?.id;
+  const same = (history.items || []).filter((item) => item.word_id === word.id && item.audioUrl && item.id !== currentId
+    && item.word?.sound === word.sound
+    && (item.word?.targetIndex ?? item.word?.mark) === (word.targetIndex ?? word.mark)
+    && (item.word?.level || 'word') === (word.level || 'word'));
+  const currentDay = attempt?.createdAt ? String(attempt.createdAt).slice(0, 10) : '';
+  return same.find((item) => String(item.created_at || '').slice(0, 10) !== currentDay) || same[0] || null;
+}
+
+async function saveObservation(observation, dialog) {
+  if (savingMark || state.recording || state.uploading || state.requestingMic) return;
+  cancelAutoAdvance();
+  const attempt = currentAttempt();
+  const index = state.index;
+  if (!attempt?.id) {
+    state.observationsByIndex ||= {};
+    if (observation) state.observationsByIndex[index] = observation;
+    else delete state.observationsByIndex[index];
+    if (dialog) dialog.close();
+    return;
+  }
+  savingMark = true;
+  try {
+    const saved = await post(`/api/attempts/${attempt.id}/observation`, { observation });
+    state.observationsByIndex ||= {};
+    if (saved.observation) state.observationsByIndex[index] = saved.observation;
+    else delete state.observationsByIndex[index];
+    attempt.observation = saved.observation;
+    if (attempt.assessment && saved.decision) attempt.assessment = { ...attempt.assessment, decision: saved.decision };
+    if (dialog) dialog.close();
+    renderCard();
+  } catch (error) {
+    const note = dialog?.querySelector('#mark-note');
+    if (note) note.textContent = error.message;
+    else toast(error.message || '保存失败，请再试一次。');
+  } finally {
+    savingMark = false;
+  }
 }
 
 let savingMark = false;
@@ -1172,6 +1329,8 @@ async function saveMark(mark, dialog) {
       const saved = await post('/api/attempts/direct-mark', { sessionId: session.id, wordId: word.id, mark });
       if (state.session === session) state.markIds[index] = saved.id;
     }
+    if (token !== state.viewToken) return;
+    await saveCardMainProgress(word.id);
     if (token !== state.viewToken) return;
     state.marksByIndex[index] = mark;
     if (mark === 'unstable') {
@@ -1196,7 +1355,14 @@ async function saveMark(mark, dialog) {
 }
 
 function renderDone(refresh = false, finalFeedback = null) {
+  if (refresh !== true && typeof finishCoachDrillIfNeeded === 'function' && finishCoachDrillIfNeeded()) return;
   const updating = refresh === true && state.view === 'done';
+  if (state.sessionPlan?.type === 'sheet-word') {
+    const early = Boolean(state.earlyDone);
+    if (!updating) saveSessionStatus(state.session, early ? 'early' : 'completed');
+    renderSound(state.sessionPlan.soundId);
+    return;
+  }
   const early = Boolean(state.earlyDone);
   if (!updating) saveSessionStatus(state.session, early ? 'early' : 'completed');
   if (state.trackProgress && !early) {
@@ -1212,8 +1378,8 @@ function renderDone(refresh = false, finalFeedback = null) {
   const count = state.session.words.filter((_, i) => cardWasPracticed(i)).length;
   const previous = state.session.words.map((w) => w.id);
   const review = state.session.words.filter((_, i) => cardNeedsReview(i));
-  const good = state.session.words.filter((_, i) => cardIsGood(i)).length;
   const flowers = sessionFlowerCount();
+  const undecided = state.session.words.filter((_, i) => ['uncertain', 'retry'].includes(cardDecisionState(i))).length;
   const html = `
     <section class="center-page summary-page">
       <div class="done-card summary-card">
@@ -1226,8 +1392,8 @@ function renderDone(refresh = false, finalFeedback = null) {
         </div>
         <div class="summary-stats">
           <div><strong>${flowers}</strong><span>小红花</span></div>
-          <div><strong>${good}</strong><span>读得清楚</span></div>
-          <div><strong>${review.length}</strong><span>需要再练</span></div>
+          <div><strong>${count}</strong><span>练过的词</span></div>
+          <div><strong>${undecided}</strong><span>暂不判断</span></div>
         </div>
         ${roundChoice}
         ${doneHistoryHtml()}
@@ -1235,7 +1401,7 @@ function renderDone(refresh = false, finalFeedback = null) {
         ${practiceSummaryHtml()}
         <div class="done-actions">
           ${early ? `<button class="${review.length ? 'secondary' : 'primary'}" id="continue-practice">${icon('play')}继续这次练习</button>` : ''}
-          ${roundChoice ? '' : `<button class="${review.length || early ? 'secondary' : 'primary'}" id="again">${icon('play')}再玩一组</button>`}
+          ${roundChoice || state.sessionPlan?.type === 'card-main' ? '' : `<button class="${review.length || early ? 'secondary' : 'primary'}" id="again">${icon('play')}再玩一组</button>`}
           ${practiceReturnSound() ? `<button class="secondary" id="done-words">${isSoundSheetPlan() ? '返回练习清单' : '看看其他词语'}</button>` : ''}
           <button class="secondary" id="done">${icon('home')}回到首页</button>
         </div>
@@ -1305,7 +1471,7 @@ function renderDone(refresh = false, finalFeedback = null) {
 
 function practiceReturnSound() {
   const plan = state.sessionPlan;
-  if (plan?.type === 'daily') return null;
+  if (plan?.type === 'daily' || plan?.type === 'card-main') return null;
   if (plan?.soundId) return plan.soundId;
   if (plan?.sounds?.length === 1) return plan.sounds[0];
   if (plan?.sounds?.length > 1) return null;
@@ -1335,13 +1501,7 @@ function renderParent() {
         ${icon('next')}
       </button>
       <div class="panel settings-list">
-        <h2>练习设置</h2>
-        <label class="setting"><span>练习内容</span>
-          <select id="level"><option value="word">词语和图画</option><option value="syllable">单字和音节</option></select>
-        </label>
-        <label class="setting"><span>每组数量</span>
-          <select id="limit"><option value="0">全部词语</option><option value="5">5 张</option><option value="8">8 张（推荐）</option><option value="10">10 张</option><option value="15">15 张</option><option value="16">16 张</option><option value="20">20 张</option></select>
-        </label>
+        <h2>使用设置</h2>
         <label class="setting"><span>显示拼音</span><input type="checkbox" id="pinyin" ${state.showPinyin ? 'checked' : ''}></label>
         <label class="setting"><span>自动播放示范音</span><input type="checkbox" id="auto-demo" ${state.autoPlayDemo ? 'checked' : ''}></label>
         <label class="setting"><span>示范音速度</span>
@@ -1356,19 +1516,9 @@ function renderParent() {
         <label class="setting"><span>读得清楚后自动进入下一个</span><input type="checkbox" id="auto-next-setting" ${state.autoNext ? 'checked' : ''}></label>
         <label class="setting"><span>播放鼓励语音</span><input type="checkbox" id="reward-sound" ${state.rewardSound !== false ? 'checked' : ''}></label>
         <label class="setting"><span>录音后自动评分</span><input type="checkbox" id="auto-assess" ${state.autoAssess ? 'checked' : ''}></label>
+        <label class="setting"><span>读不清楚时，兔兔带着再练</span><input type="checkbox" id="coach-setting" ${state.coach !== false ? 'checked' : ''}></label>
         <p class="note">示范音速度默认为「慢」，适合刚开始跟读；熟练后可以选「标准」或「快」。智能示范会在每个音的第一个词，以及需要纠正的词上详细示范；其他词只播放一遍。详细示范会先读整个词，再读重点字，最后再读整个词。自动进入下一个需要开启自动评分。</p>
       </div>
-      <details class="panel multi">
-        <summary>组合练习多个音</summary>
-        <p class="note">选择一个或多个声母、韵母，然后开始练习。</p>
-        ${['initial', 'final'].map((kind) => `<h3>${kind === 'initial' ? '声母' : '韵母'}</h3>
-          <div class="multi-grid">${state.library.sounds.filter((s) => s.kind === kind).map((s) =>
-            `<button class="multi-sound ${state.selected.has(s.id) ? 'active' : ''}" data-multi="${s.id}" aria-pressed="${state.selected.has(s.id)}">${esc(s.label)}</button>`).join('')}</div>`).join('')}
-        <div class="row end">
-          <button class="secondary" id="clear-selected">清空</button>
-          <button class="primary" id="start-multi" ${state.selected.size ? '' : 'disabled'}>开始组合练习</button>
-        </div>
-      </details>
       <div class="parent-menu">
         <button class="secondary" id="demos">示范音管理</button>
         <button class="secondary" id="history">练习记录</button>
@@ -1382,8 +1532,6 @@ function renderParent() {
   bindFamilyParent();
   if (familyChild() || !familyState) bindEvaluationParent();
   on('#family-settings', () => renderFamily());
-  $('#level').value = state.level;
-  $('#limit').value = String(state.limit);
   $('#demo-speed').value = state.demoSpeed;
   $('#demo-mode').value = state.demoMode;
   on('#demo-mode', (e) => { state.demoMode = e.target.value; savePrefs(); }, 'change');
@@ -1401,35 +1549,13 @@ function renderParent() {
   on('#teach-parts', (e) => { state.teachParts = e.target.checked; savePrefs(); }, 'change');
   on('#reward-sound', (e) => { state.rewardSound = e.target.checked; savePrefs(); }, 'change');
   on('#auto-assess', (e) => { state.autoAssess = e.target.checked; savePrefs(); }, 'change');
+  on('#coach-setting', (e) => { state.coach = e.target.checked; savePrefs(); }, 'change');
   on('#assessment-settings', () => renderAssessmentSettings().catch((e) => toast(e.message)));
-  on('#level', (e) => { state.level = e.target.value; savePrefs(); }, 'change');
-  on('#limit', (e) => { state.limit = Number(e.target.value); savePrefs(); }, 'change');
   on('#pinyin', (e) => { state.showPinyin = e.target.checked; savePrefs(); }, 'change');
   on('#auto-demo', (e) => { state.autoPlayDemo = e.target.checked; savePrefs(); }, 'change');
-  app.querySelectorAll('[data-multi]').forEach((b) => {
-    b.onclick = () => {
-      const id = b.dataset.multi;
-      if (state.selected.has(id)) state.selected.delete(id);
-      else state.selected.add(id);
-      b.classList.toggle('active', state.selected.has(id));
-      b.setAttribute('aria-pressed', String(state.selected.has(id)));
-      $('#start-multi').disabled = !state.selected.size;
-      savePrefs();
-    };
-  });
-  on('#clear-selected', () => {
-    state.selected.clear();
-    savePrefs();
-    app.querySelectorAll('[data-multi]').forEach((b) => {
-      b.classList.remove('active');
-      b.setAttribute('aria-pressed', 'false');
-    });
-    $('#start-multi').disabled = true;
-  });
-  on('#start-multi', () => startSession([...state.selected]));
   on('#demos', () => {
     state.demoTab = state.level;
-    state.demoSound = [...state.selected][0] || state.demoSound || 'b';
+    state.demoSound = state.demoSound || 'b';
     renderDemos();
   });
   on('#history', () => renderHistory().catch((e) => toast(e.message)));

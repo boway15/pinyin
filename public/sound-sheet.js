@@ -1,8 +1,6 @@
 // Regular sound practice uses the same sectioned list as hospital worksheets.
-const SOUND_SHEET_SIZES = [8, 16];
-
 function soundSheetLimit() {
-  return SOUND_SHEET_SIZES.includes(state.sheetLimit) ? state.sheetLimit : 8;
+  return practiceGroupSize();
 }
 function soundSheetText(word) {
   return word?.level === 'syllable' ? word.speak : word?.text || '';
@@ -120,54 +118,13 @@ function soundSheetLevel(list) {
   return list.length && list.every((word) => word.level === 'syllable') ? 'syllable' : 'word';
 }
 
-function soundSheetMainAction(soundId) {
-  const sections = soundSheetSections(soundId);
-  let scope = soundSheetLastScope(soundId);
-  if (!sections.some((section) => section.id === scope) || !soundSheetSaved(soundId, scope)?.wordId) {
-    const unfinished = sections.find((section) => {
-      const saved = soundSheetSaved(soundId, section.id);
-      return saved?.wordId || !saved?.completed;
-    });
-    scope = unfinished?.id || sections[0]?.id || 'single';
-  }
-  const list = soundSheetList(soundId, scope);
-  const saved = soundSheetSaved(soundId, scope);
-  const index = soundSheetResumeIndex(soundId, scope);
-  const word = list[index];
-  const resume = Boolean(saved?.wordId && word);
-  const allDone = sections.length > 0 && sections.every((section) => soundSheetSaved(soundId, section.id)?.completed);
-  return {
-    scope,
-    wordId: word?.id,
-    label: resume ? `继续练习：${soundSheetText(word)}` : allDone ? '从头再练' : '从第一个字开始练习',
-    note: resume ? `上次练到：${soundSheetScopeTitle(soundId, scope)}` : '',
-  };
-}
-
-function soundSheetSizeHtml() {
-  const limit = soundSheetLimit();
-  return `<div class="sound-sheet-size" role="group" aria-label="每组数量">
-    <span>每组</span>
-    ${SOUND_SHEET_SIZES.map((size) => `<button type="button" class="secondary ${limit === size ? 'active' : ''}" data-sheet-limit="${size}">${size} 个</button>`).join('')}
-  </div>`;
-}
 function soundSheetOverviewHtml(soundId) {
-  const list = soundSheetList(soundId);
-  const main = soundSheetMainAction(soundId);
-  const hasProgress = soundSheetSections(soundId).some((section) => soundSheetSaved(soundId, section.id));
-  const limit = soundSheetLimit();
   return `<div class="hospital-overview-head">
       <h2>按单字、双字来练</h2>
       <span class="note" data-sheet-count="${esc(soundId)}" data-sheet-scope="all">${soundSheetCountText(soundId)}</span>
     </div>
-    <p class="note">先练单字，再练双字词和三字词。每组 ${limit} 个，一组结束后可以休息，下次接着练。</p>
-    ${soundSheetSizeHtml()}
-    <div class="hospital-meter" aria-hidden="true"><span style="width:${list.length ? Math.round(soundSheetCounts(list).practiced / list.length * 100) : 0}%"></span></div>
-    ${main.note ? `<p class="note hospital-resume-note">${esc(main.note)}</p>` : ''}
-    <div class="hospital-actions">
-      <button class="primary" id="sound-start">${icon('play')}${esc(main.label)}</button>
-      ${hasProgress ? `<button class="secondary" id="sound-restart">${icon('repeat')}从头开始</button>` : ''}
-    </div>`;
+    <p class="note">先看单字，再看双字词和三字词。点一个字或词，就练这一个。</p>
+    <div class="hospital-meter" aria-hidden="true"><span style="width:${soundSheetList(soundId).length ? Math.round(soundSheetCounts(soundSheetList(soundId)).practiced / soundSheetList(soundId).length * 100) : 0}%"></span></div>`;
 }
 function soundSheetHtml(soundId) {
   const sections = soundSheetSections(soundId);
@@ -176,13 +133,12 @@ function soundSheetHtml(soundId) {
     <nav class="hospital-jump" aria-label="跳到练习的某一部分">
       ${sections.map((section, i) => `<button class="secondary" data-sheet-jump="${esc(section.id)}">${i + 1}. ${esc(section.title)}</button>`).join('')}
     </nav>
-    <p class="note">点一个字或词，就从它开始，按每组 ${soundSheetLimit()} 个往下练。</p>
+    <p class="note">点一个字或词，就练这一个。</p>
     ${sections.map((section, i) => {
       const list = section.items;
       return `<div class="panel hospital-section" id="sound-sheet-section-${esc(section.id)}">
         <div class="hospital-section-head">
           <div><h2>${i + 1}. ${esc(section.title)}</h2><span class="note" data-sheet-count="${esc(soundId)}" data-sheet-scope="${esc(section.id)}">${soundSheetCountText(soundId, section.id)}</span></div>
-          <button class="secondary" data-sheet-section="${esc(section.id)}">${soundSheetSaved(soundId, section.id)?.wordId ? '继续这一部分' : '练习这一部分'}</button>
         </div>
         <div class="hospital-grid">${list.map((word, n) => `<button class="word-choice hospital-word tone-${i % 4}" data-word="${esc(word.id)}" data-sheet-word="${esc(word.id)}" data-sheet-word-scope="${esc(section.id)}">
           <span class="hospital-number">${n + 1}</span>
@@ -196,41 +152,14 @@ function soundSheetHtml(soundId) {
     }).join('')}`;
 }
 
-function bindSoundSheetOverview(soundId) {
-  on('#sound-start', () => {
-    const main = soundSheetMainAction(soundId);
-    startSoundSheet(soundId, main.scope, main.wordId);
-  });
-  on('#sound-restart', () => {
-    const first = soundSheetSections(soundId)[0];
-    if (first) startSoundSheet(soundId, first.id, first.items[0]?.id);
-  });
-  document.querySelectorAll('#sound-sheet-overview [data-sheet-limit]').forEach((button) => {
-    button.onclick = () => {
-      const next = Number(button.dataset.sheetLimit);
-      if (!SOUND_SHEET_SIZES.includes(next) || next === soundSheetLimit()) return;
-      state.sheetLimit = next;
-      savePrefs();
-      renderSound(soundId);
-    };
-  });
-}
 function bindSoundSheet(soundId) {
   const page = document.querySelector('.sound-page');
   if (!page) return;
-  bindSoundSheetOverview(soundId);
   page.querySelectorAll('[data-sheet-jump]').forEach((button) => {
     button.onclick = () => document.getElementById(`sound-sheet-section-${button.dataset.sheetJump}`)?.scrollIntoView({ block: 'start' });
   });
-  page.querySelectorAll('[data-sheet-section]').forEach((button) => {
-    button.onclick = () => {
-      const scope = button.dataset.sheetSection;
-      const list = soundSheetList(soundId, scope);
-      startSoundSheet(soundId, scope, list[soundSheetResumeIndex(soundId, scope)]?.id);
-    };
-  });
   page.querySelectorAll('[data-sheet-word]').forEach((button) => {
-    button.onclick = () => startSoundSheet(soundId, button.dataset.sheetWordScope, button.dataset.sheetWord);
+    button.onclick = () => startSoundWord(soundId, button.dataset.sheetWord);
   });
   updateSoundSheetUI();
 }
@@ -243,31 +172,14 @@ function updateSoundSheetUI() {
   const soundId = page.dataset.soundId;
   if (!soundId) return;
   const overview = document.querySelector('#sound-sheet-overview');
-  if (overview) {
-    overview.innerHTML = soundSheetOverviewHtml(soundId);
-    bindSoundSheetOverview(soundId);
-  }
-  const main = soundSheetMainAction(soundId);
-  page.querySelectorAll('[data-sheet-word]').forEach((button) => {
-    button.classList.toggle('hospital-current', button.dataset.sheetWord === main.wordId);
-  });
-  page.querySelectorAll('[data-sheet-section]').forEach((button) => {
-    button.textContent = soundSheetSaved(soundId, button.dataset.sheetSection)?.wordId ? '继续这一部分' : '练习这一部分';
-  });
+  if (overview) overview.innerHTML = soundSheetOverviewHtml(soundId);
 }
 
-function startSoundSheet(soundId, scope = 'all', wordId = null) {
-  const list = soundSheetList(soundId, scope);
-  if (!list.length) return;
-  const start = wordId ? list.findIndex((word) => word.id === wordId) : soundSheetResumeIndex(soundId, scope);
-  if (start < 0) return;
-  const limit = soundSheetLimit();
-  const end = Math.min(list.length, start + limit);
-  const slice = list.slice(start, end);
-  return startSession([soundId], [], slice.map((word) => word.id), soundSheetLevel(slice), false, false, {
-    type: 'sheet', soundId, scope, limit,
-    nextWordId: end < list.length ? list[end].id : null,
-    remaining: list.length - end,
+function startSoundWord(soundId, wordId) {
+  const word = items.get(wordId);
+  if (!word) return;
+  return startSession([soundId], [], [wordId], word.level === 'syllable' ? 'syllable' : 'word', false, false, {
+    type: 'sheet-word', soundId, sounds: [soundId],
   });
 }
 function startSoundSheetReview(soundId, ids) {
@@ -311,18 +223,9 @@ function soundSheetDoneHtml(plan) {
       message = '这一组复习完成啦！可以返回练习清单继续练习。';
       label = '返回练习清单';
     }
-  } else if (plan.nextWordId) {
-    message = `这一组练完了，后面还有 ${plan.remaining} 个。想继续，还是休息一下？`;
-    label = '继续下一组';
   } else {
-    const next = soundSheetNextSection(plan);
-    if (next) {
-      message = `这一部分练完啦！下一部分是「${next.title}」。`;
-      label = '继续下一部分';
-    } else {
-      message = `${soundSheetScopeTitle(plan.soundId, plan.scope)}练完啦！可以休息一下，也可以再练一遍。`;
-      label = '从头再练';
-    }
+    message = '可以返回练习清单，点一个字或词继续练。';
+    label = '返回练习清单';
   }
   return `<div class="round-choice"><p>${esc(message)}</p><div class="round-choice-actions"><button class="primary" id="sheet-next">${icon('play')}${esc(label)}</button><button class="secondary" id="sheet-rest">🐰 休息一下</button></div></div>`;
 }
@@ -331,18 +234,13 @@ function bindSoundSheetDone() {
   if (!plan || !['sheet', 'sheet-review'].includes(plan.type)) return;
   on('#sheet-rest', () => renderSound(plan.soundId));
   on('#sheet-next', () => {
-    if (plan.type === 'sheet-review') {
-      if (plan.remaining?.length) startSoundSheetReview(plan.soundId, plan.remaining);
-      else renderSound(plan.soundId);
-    } else if (plan.nextWordId) {
-      startSoundSheet(plan.soundId, plan.scope, plan.nextWordId);
+    if (plan.type === 'sheet-review' && plan.remaining?.length) {
+      startSoundSheetReview(plan.soundId, plan.remaining);
     } else {
-      const next = soundSheetNextSection(plan);
-      const scope = next ? next.id : plan.scope;
-      startSoundSheet(plan.soundId, scope, soundSheetList(plan.soundId, scope)[0]?.id);
+      renderSound(plan.soundId);
     }
   });
 }
 function isSoundSheetPlan(plan = state.sessionPlan) {
-  return ['sheet', 'sheet-review'].includes(plan?.type);
+  return ['sheet', 'sheet-review', 'sheet-word'].includes(plan?.type);
 }

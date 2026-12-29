@@ -6,13 +6,28 @@ import { fail, nowIso, newId, sha, parse, transaction, INITIALS, DEFAULT_CHILD }
 import { toWav, checkAudio, compressAudio, ffmpegAvailable } from './audio.mjs';
 import { evaluateAudio, providerStatus } from './providers.mjs';
 import { isClearResult } from './assessment.mjs';
+import { applyPracticeDecision, effectiveStatus } from './practice-decision.mjs';
 import { syllablesFor } from './syllables.mjs';
+import { parsePinyin } from './pinyin-parts.mjs';
+import {
+  FINALS, TONES, advanceThresholds, independentAdvance, itemTarget, listeningStatus,
+  parseTarget, recommendAdjustment, summarizeTarget, targetLabel,
+} from './training-progress.mjs';
+import { clockNow, compatiblePlanTargets, cyclePosition, recommendCycleGoals } from './training-cycle.mjs';
+import {
+  ROUTE_VERSION, STAGES as ROUTE_STAGES, normalizeStageInfo, practicePairs, practiceSentences,
+  recommendStartStage, tonePracticeWords, wantsContrast,
+} from './practice-route.mjs';
+import {
+  CARD_GROUP_SIZE, CARD_QUOTA_DEFAULT, CARD_QUOTA_SIZES, buildCardMain, cardGroupMeta, cardStagePool, normalizeCardQuota,
+} from './card-main.mjs';
 
 const { pinyin } = createRequire(import.meta.url)('pinyin-pro');
 const DAY = 86400000;
+const DAILY_SPEAK = 12;
 const ERRORS = new Set(['substitution', 'omission', 'addition', 'distortion']);
 const REVIEW = new Set(['correct', 'substitution', 'omission', 'addition', 'distortion', 'uncertain', 'alias']);
-export const STAGES = ['听辨', '单音与口形', '单字与音节', '词语', '最小对立词', '生活化短句'];
+export const STAGES = ROUTE_STAGES;
 export function soundEvalStatus({ scored = 0, correct = 0, errorCount = 0, stimulableCount = 0 } = {}) {
   if (errorCount) return stimulableCount > 0 && stimulableCount >= Math.ceil(errorCount / 2) ? 'stimulable' : 'needs_work';
   if (correct >= 2 && scored >= 2) return 'stable';
@@ -38,7 +53,7 @@ function initialOf(py) {
   const m = plain(py).match(/^(zh|ch|sh|[bpmfdtnlgkhjqxrzcsyw])/);
   return m ? m[1] : '';
 }
-export function dayOf(value = new Date()) {
+export function dayOf(value = new Date(clockNow())) {
   const d = new Date(value);
   const tz = process.env.APP_TIMEZONE || 'Asia/Shanghai';
   return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
@@ -91,7 +106,8 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
       target_sounds_json TEXT NOT NULL,
       current_stage_json TEXT NOT NULL,
       contrasts_json TEXT NOT NULL DEFAULT '{}',
-      daily_goal INTEGER NOT NULL DEFAULT 6,
+      daily_goal INTEGER NOT NULL DEFAULT 12,
+      card_quota INTEGER NOT NULL DEFAULT 32,
       source_eval_id TEXT,
       updated_at TEXT NOT NULL
     );
@@ -107,6 +123,16 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
       finished_at TEXT
     );
     CREATE INDEX IF NOT EXISTS daily_tasks_child ON daily_tasks(child_id, day);
+    CREATE TABLE IF NOT EXISTS daily_card_tasks (
+      id TEXT PRIMARY KEY,
+      child_id TEXT NOT NULL,
+      plan_id TEXT NOT NULL,
+      day TEXT NOT NULL,
+      data_json TEXT NOT NULL,
+      status TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS daily_card_tasks_child ON daily_card_tasks(child_id, day);
     CREATE TABLE IF NOT EXISTS daily_attempts (
       id TEXT PRIMARY KEY,
       daily_id TEXT NOT NULL,
@@ -124,6 +150,19 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
       created_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS daily_attempts_child ON daily_attempts(child_id);
+    CREATE TABLE IF NOT EXISTS training_cycles (
+      id TEXT PRIMARY KEY,
+      child_id TEXT NOT NULL,
+      status TEXT NOT NULL,
+      started_on TEXT NOT NULL,
+      round_started_on TEXT NOT NULL,
+      baseline_json TEXT,
+      goals_json TEXT NOT NULL,
+      reviews_json TEXT NOT NULL DEFAULT '[]',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS training_cycles_child ON training_cycles(child_id);
     CREATE TABLE IF NOT EXISTS share_links (
       id TEXT PRIMARY KEY,
       token_hash TEXT NOT NULL UNIQUE,
@@ -163,6 +202,10 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
       created_at TEXT NOT NULL
     );
   `);
+  const planColumns = db.prepare('PRAGMA table_info(training_plans)').all().map((column) => column.name);
+  if (!planColumns.includes('card_quota')) {
+    db.exec('ALTER TABLE training_plans ADD COLUMN card_quota INTEGER NOT NULL DEFAULT 32');
+  }
   if (!setting('retention_started_at')) saveSetting('retention_started_at', nowIso());
 
   const one = (sql, ...args) => db.prepare(sql).get(...args);
@@ -295,7 +338,7 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
       const records = rows.filter((r) => r.item_id === item.id);
       const naming = records.filter((r) => r.stage === 'naming');
       const repeats = records.filter((r) => r.stage === 'repeat');
-      const validNaming = [...naming].reverse().find((r) => effective(r).verdict !== 'alias') || naming[naming.length - 1] || null;
+      const validNaming = naming[0] || null;
       return {
         item, state: states[item.id] || 'naming',
         naming: effective(validNaming), repeat: effective(repeats[repeats.length - 1]),
@@ -304,14 +347,20 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
     });
   }
 
+  function catalogSound(id) {
+    return parseTarget(id)?.sound || id;
+  }
+
   function pairsFor(sound, contrast = null) {
-    const list = [...(bank.minimalPairs?.[sound] || [])];
+    const key = catalogSound(sound);
+    const extra = practicePairs(sound);
+    const list = [...(bank.minimalPairs?.[key] || []), ...extra];
     if (contrast) {
-      const exact = list.filter((p) => p.contrast === contrast);
+      const exact = list.filter((p) => p.contrast === catalogSound(contrast));
       if (exact.length) return exact;
       // Reverse pairs can also provide the requested contrast.
-      const reverse = (bank.minimalPairs?.[contrast] || []).filter((p) => p.contrast === sound)
-        .map((p) => ({ contrast, a: p.b, b: p.a }));
+      const reverse = (bank.minimalPairs?.[catalogSound(contrast)] || []).filter((p) => p.contrast === key)
+        .map((p) => ({ contrast: catalogSound(contrast), a: p.b, b: p.a }));
       if (reverse.length) return reverse;
     }
     return list;
@@ -361,8 +410,14 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
     const child = families.getChild(ev.child_id);
     const results = itemResults(ev);
     const sounds = [];
-    for (const sound of INITIALS) {
-      const list = results.filter((r) => r.item.targetSound === sound);
+    const observed = [];
+    for (const result of results) {
+      const target = itemTarget(result.item);
+      if (target && !observed.some((item) => item.id === target.id)) observed.push(target);
+    }
+    for (const target of observed) {
+      const sound = target.id;
+      const list = results.filter((r) => itemTarget(r.item)?.id === target.id);
       if (!list.length) continue;
       const scored = list.filter((r) => r.naming && (r.naming.verdict === 'correct' || ERRORS.has(r.naming.verdict)));
       const correct = scored.filter((r) => r.naming.verdict === 'correct').length;
@@ -379,12 +434,18 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
       }
       const contrast = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
       sounds.push({
-        sound, status, total: list.length, scored: scored.length, correct,
+        sound, kind: target.kind, label: targetLabel(target), status, total: list.length, scored: scored.length, correct,
         accuracy: pct(correct, scored.length), repeatScored: repeated.length, repeatCorrect,
         repeatAccuracy: pct(repeatCorrect, repeated.length), contrast,
         uncertain: list.filter((r) => !r.naming || r.naming.verdict === 'uncertain' || r.naming.verdict === 'alias').length,
       });
     }
+    const screened = new Set(sounds.map((item) => item.sound));
+    const unknown = [
+      ...INITIALS.filter((sound) => !screened.has(sound)).map((sound) => ({ id: sound, label: targetLabel(sound), reason: '未评估' })),
+      ...FINALS.filter((sound) => !screened.has(`final:${sound}`)).map((sound) => ({ id: `final:${sound}`, label: targetLabel(`final:${sound}`), reason: '未评估' })),
+      ...TONES.filter((sound) => !screened.has(`tone:${sound}`)).map((sound) => ({ id: `tone:${sound}`, label: targetLabel(`tone:${sound}`), reason: '未评估' })),
+    ];
     const records = results.flatMap((r) => r.records);
     const pendingReview = pendingReviewCount(records);
     const listening = parse(ev.listening_json, []);
@@ -410,7 +471,7 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
     };
     const therapist = child?.therapistTargets || [];
     const listeningWeak = new Set(Object.values(listeningBySound)
-      .filter((s) => s.answered >= 1 && s.correct < s.answered)
+      .filter((s) => listeningStatus({ answered: s.answered, correct: s.correct }) === 'weak')
       .map((s) => s.sound));
     const candidates = new Set([
       ...therapist,
@@ -432,11 +493,14 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
       const listen = listeningBySound[sound];
       return {
         sound, contrast: s?.contrast || null,
-        stage: listeningWeak.has(sound) ? 1 : undefined,
+        stage: recommendStartStage({ status: s?.status, listeningStatus: listeningWeak.has(sound) ? 'weak' : 'unknown' }),
+        listen: listeningWeak.has(sound),
         reason: therapist.includes(sound) ? '家长或治疗师指定的目标音'
           : listeningWeak.has(sound) && !['stimulable','needs_work'].includes(s?.status)
-            ? `听辨 ${listen.correct}/${listen.answered}，建议先练习分辨这个音`
-            : s?.status === 'stimulable' ? '听过示范后能够读对，适合开始练习' : '自主发音和跟读都需要练习',
+            ? `听辨 ${listen.correct}/${listen.answered}，发音练习时加练分辨这个音`
+            : s?.status === 'stimulable' ? '听过示范后能够读对，适合先减少提示'
+            : s?.status === 'stable' ? '自主命名已经比较稳定，可以从词语开始'
+            : '先练习把这个音发出来',
       };
     });
     const notes = [];
@@ -479,8 +543,13 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
     return {
       disclaimer: DISCLAIMER,
       generatedAt: nowIso(),
-      groups: bank.groups || [],
-      sounds, patterns: patternsOf(results), notes, recommended, listening: listeningSummary,
+      groups: [
+        ...(bank.groups || []),
+        ...(bank.finalGroups || []).map((group) => ({ ...group, sounds: (group.sounds || []).map((sound) => `final:${sound}`) })),
+        ...(bank.toneGroups || []).map((group) => ({ ...group, sounds: (group.sounds || []).map((sound) => `tone:${sound}`) })),
+      ],
+      sounds, unknown, patterns: patternsOf(results), notes, recommended, listening: listeningSummary,
+      coverage: bank.coverage || null,
       summary: {
         total: results.length,
         completed: results.filter((r) => ['done','skipped'].includes(r.state)).length,
@@ -569,27 +638,70 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
   }
 
   function validateSounds(sounds, max = 21) {
-    if (!Array.isArray(sounds) || !sounds.length || sounds.length > max || sounds.some((s) => !INITIALS.includes(s))) {
-      fail(400, `请选择 1～${max} 个声母`);
+    const parsed = Array.isArray(sounds) ? sounds.map(parseTarget) : [];
+    if (!parsed.length || parsed.length > max || parsed.some((item) => !item)) {
+      fail(400, `请选择 1～${max} 个目标音`);
     }
-    return [...new Set(sounds)];
+    return [...new Set(parsed.map((item) => item.id))];
+  }
+
+  function itemsForTargets(pack, targets) {
+    return targets.flatMap((id) => {
+      const target = parseTarget(id);
+      if (!target) return [];
+      return bank.items.filter((item) => item.pack === pack && itemTarget(item)?.id === target.id);
+    });
   }
 
   async function createEval(body) {
     const cid = currentChild();
     requireConsent();
     const type = body.type || 'quick';
-    if (!['quick','deep','retest'].includes(type)) fail(400, '评测类型无效');
-    const targets = body.sounds?.length ? validateSounds(body.sounds, type === 'deep' ? 4 : 21) : [];
-    if (type === 'deep' && !targets.length) fail(400, '请选择需要专项评测的声母');
+    if (!['quick','deep','retest','full','verify'].includes(type)) fail(400, '评测类型无效');
+    const targets = body.sounds?.length ? validateSounds(body.sounds, type === 'deep' || type === 'verify' ? 4 : 61) : [];
+    if (type === 'deep' && !targets.length) fail(400, '请选择需要专项评测的目标音');
     const active = all("SELECT * FROM evaluations WHERE child_id = ? AND status = 'active' AND type = ? ORDER BY created_at DESC", cid, type);
     const existing = active.find((e) => JSON.stringify(parse(e.targets_json, [])) === JSON.stringify(targets));
     if (existing && !body.restart) return sessionView(existing);
     let selected;
     if (type === 'quick') selected = bank.items.filter((i) => i.pack === 'quick_screen_v1');
-    else if (type === 'deep') selected = targets.flatMap((s) => bank.items.filter((i) => i.pack === 'deep_probe_v1' && i.targetSound === s));
-    else if (targets.length) selected = targets.flatMap((s) => bank.items.filter((i) => i.pack === 'retest_v1' && i.targetSound === s));
-    else selected = bank.items.filter((i) => i.pack === 'retest_v1' && i.primary);
+    else if (type === 'full') {
+      selected = [
+        ...bank.items.filter((i) => i.pack === 'quick_screen_v1'),
+        ...bank.items.filter((i) => i.pack === 'full_screen_final_v1'),
+        ...bank.items.filter((i) => i.pack === 'full_screen_tone_v1'),
+      ];
+    } else if (type === 'verify') {
+      const wanted = targets.length ? targets : compatiblePlanTargets(getCycle(cid)?.goals?.map((g) => g.id) || getPlan(cid)?.targets || []);
+      selected = wanted.flatMap((id) => {
+        const target = parseTarget(id);
+        const pack = target?.kind === 'final' ? 'verify_final_v1' : target?.kind === 'tone' ? 'verify_tone_v1' : 'verify_initial_v1';
+        return bank.items.filter((i) => i.pack === pack && itemTarget(i)?.id === id);
+      });
+    } else if (type === 'deep') {
+      selected = targets.flatMap((id) => {
+        const target = parseTarget(id);
+        if (target?.kind === 'initial') return bank.items.filter((i) => i.pack === 'deep_probe_v1' && i.targetSound === target.sound);
+        const pack = target?.kind === 'tone' ? 'verify_tone_v1' : 'verify_final_v1';
+        return bank.items.filter((i) => i.pack === pack && itemTarget(i)?.id === id);
+      });
+    } else if (targets.length) {
+      selected = targets.flatMap((id) => {
+        const target = parseTarget(id);
+        if (target?.kind === 'final') return bank.items.filter((i) => i.pack === 'retest_final_v1' && itemTarget(i)?.id === id);
+        if (target?.kind === 'tone') return bank.items.filter((i) => i.pack === 'retest_tone_v1' && itemTarget(i)?.id === id);
+        return bank.items.filter((i) => i.pack === 'retest_v1' && i.targetSound === target?.sound);
+      });
+    } else {
+      const cycle = getCycle(cid);
+      const goals = compatiblePlanTargets(cycle?.goals?.map((g) => g.id) || []);
+      selected = goals.length ? goals.flatMap((id) => {
+        const target = parseTarget(id);
+        if (target?.kind === 'final') return bank.items.filter((i) => i.pack === 'retest_final_v1' && itemTarget(i)?.id === id);
+        if (target?.kind === 'tone') return bank.items.filter((i) => i.pack === 'retest_tone_v1' && itemTarget(i)?.id === id);
+        return bank.items.filter((i) => i.pack === 'retest_v1' && i.targetSound === target?.sound && i.primary);
+      }) : bank.items.filter((i) => i.pack === 'retest_v1' && i.primary);
+    }
     if (!selected.length) fail(503, '评测题库暂时不可用');
     selected = selected.map((i, index) => ({ ...i, segment: Math.floor(index / 7) + 1 }));
     const status = await providerStatus();
@@ -645,11 +757,38 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
   function getPlan(cid) {
     const row = one('SELECT * FROM training_plans WHERE child_id = ?', cid);
     if (!row) return null;
+    const rawStages = parse(row.current_stage_json, {});
+    const stages = {};
+    let migrated = false;
+    for (const [id, info] of Object.entries(rawStages)) {
+      const next = normalizeStageInfo(info || {});
+      stages[id] = next;
+      if (info?.route !== ROUTE_VERSION || Number(info?.stage) !== next.stage) migrated = true;
+    }
+    if (migrated) {
+      run('UPDATE training_plans SET current_stage_json = ? WHERE id = ?', JSON.stringify(stages), row.id);
+      run("UPDATE daily_tasks SET status = 'replaced' WHERE child_id = ? AND status = 'active'", cid);
+      run("UPDATE daily_card_tasks SET status = 'replaced' WHERE child_id = ? AND status = 'active'", cid);
+    }
     return {
       id: row.id, targets: parse(row.target_sounds_json, []),
-      stages: parse(row.current_stage_json, {}), contrasts: parse(row.contrasts_json, {}),
-      dailyGoal: row.daily_goal, sourceEvalId: row.source_eval_id, updatedAt: row.updated_at,
+      stages, contrasts: parse(row.contrasts_json, {}),
+      dailyGoal: DAILY_SPEAK, cardQuota: normalizeCardQuota(row.card_quota),
+      sourceEvalId: row.source_eval_id, updatedAt: row.updated_at,
     };
+  }
+
+  function librarySound(id) {
+    return parseTarget(id)?.sound || id;
+  }
+
+  function attemptPromptState(row) {
+    const daily = one('SELECT data_json FROM daily_tasks WHERE id = ?', row.daily_id);
+    const task = parse(daily?.data_json, null)?.tasks?.[row.task_index];
+    if (!task) return null;
+    if (row.prompted) return true;
+    if (task.independent) return false;
+    return true;
   }
 
   function mastery(cid, sound, stageInfo) {
@@ -660,33 +799,38 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
     for (const r of rows) {
       if (!['correct','substitution','omission','addition','distortion'].includes(r.verdict)) continue;
       const k = `${r.daily_id}:${r.task_index}`;
-      if (!first.has(k)) first.set(k, r);
+      if (!first.has(k)) first.set(k, { ...r, promptedState: attemptPromptState(r) });
     }
     const list = [...first.values()];
-    const days = [...new Set(list.map((r) => dayOf(r.created_at)))].sort();
-    const words = new Set(list.map((r) => r.text));
-    const correct = list.filter((r) => r.verdict === 'correct').length;
-    const prompted = list.filter((r) => r.prompted).length;
-    let reducedPrompts = true;
-    if (days.length >= 3) {
-      const rate = (d) => {
-        const l = list.filter((r) => dayOf(r.created_at) === d);
-        return l.filter((r) => r.prompted).length / l.length;
-      };
-      reducedPrompts = rate(days[days.length - 1]) <= rate(days[0]);
-    }
-    const accuracy = pct(correct, list.length);
+    const independent = list.filter((r) => r.promptedState === false);
+    const days = [...new Set(independent.map((r) => dayOf(r.created_at)))].sort();
+    const words = new Set(independent.map((r) => r.text));
+    const correct = independent.filter((r) => r.verdict === 'correct').length;
+    const prompted = list.filter((r) => r.promptedState !== false).length;
+    const accuracy = pct(correct, independent.length);
+    const novelSuccess = independent.some((r) => r.verdict === 'correct' && parse(one('SELECT data_json FROM daily_tasks WHERE id = ?', r.daily_id)?.data_json, null)?.tasks?.[r.task_index]?.role === 'novel');
+    const nextDayUnprompted = days.length >= 2 && independent.some((r) => r.verdict === 'correct' && dayOf(r.created_at) === days[days.length - 1]);
+    const advance = independentAdvance({
+      days: days.length, materials: words.size, independentAttempts: independent.length,
+      independentAccuracy: accuracy || 0, promptedAttempts: prompted, novelSuccess, nextDayUnprompted,
+    });
     return {
       stage, label: STAGES[stage - 1], days: days.length, words: words.size,
-      attempts: list.length, accuracy, promptRate: pct(prompted, list.length),
-      ready: days.length >= 3 && words.size >= 4 && accuracy >= 80 && reducedPrompts,
+      attempts: independent.length, accuracy, promptRate: pct(prompted, list.length),
+      independentAccuracy: accuracy, promptedAttempts: prompted,
+      ready: advance.ready, advanceReason: advance.reason, thresholds: advanceThresholds(),
     };
   }
 
   function planView(cid) {
     const plan = getPlan(cid);
     if (!plan) return null;
-    return { ...plan, mastery: Object.fromEntries(plan.targets.map((s) => [s, mastery(cid, s, plan.stages[s])])) };
+    return {
+      ...plan,
+      dailyGoal: DAILY_SPEAK,
+      cardQuota: normalizeCardQuota(plan.cardQuota),
+      mastery: Object.fromEntries(plan.targets.map((s) => [s, mastery(cid, s, plan.stages[s])])),
+    };
   }
 
   function savePlan(body) {
@@ -704,21 +848,238 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
     for (const s of targets) {
       const requested = body.stages?.[s];
       if (requested !== undefined && (!Number.isInteger(requested) || requested < 1 || requested > 6)) fail(400, '练习阶段无效');
-      const previous = old?.stages[s];
-      const stage = requested || previous?.stage || 1;
-      stages[s] = previous && previous.stage === stage ? previous : { stage, key: newId(), startedAt: nowIso() };
-      contrasts[s] = report?.sounds.find((x) => x.sound === s)?.contrast || old?.contrasts[s] || null;
+      const previous = old?.stages[s] ? normalizeStageInfo(old.stages[s]) : null;
+      const recommended = report?.sounds.find((x) => x.sound === s);
+      const stage = requested || previous?.stage || recommendStartStage({ status: recommended?.status }) || 1;
+      const listen = Boolean(previous?.listen || report?.recommended?.find((item) => item.sound === s)?.listen);
+      const contrast = Boolean(previous?.contrast || recommended?.contrast || wantsContrast(s, previous || {}, recommended?.contrast));
+      stages[s] = previous && previous.stage === stage
+        ? { ...previous, listen, contrast }
+        : { stage, key: newId(), startedAt: nowIso(), route: ROUTE_VERSION, listen, contrast };
+      contrasts[s] = recommended?.contrast || old?.contrasts[s] || null;
+    }
+    let cardQuota = old ? normalizeCardQuota(old.cardQuota) : CARD_QUOTA_DEFAULT;
+    if (body.cardQuota !== undefined) {
+      const size = Number(body.cardQuota);
+      if (!CARD_QUOTA_SIZES.includes(size)) fail(400, '每个音每天主练数量无效');
+      cardQuota = size;
     }
     const id = newId();
+    const previous = old ? one("SELECT * FROM daily_tasks WHERE child_id = ? AND day = ? AND plan_id = ? AND status <> 'replaced' ORDER BY created_at DESC, rowid DESC LIMIT 1",
+      cid, dayOf(), old.id) : null;
+    const previousData = previous ? parse(previous.data_json, { tasks: [], listening: [] }) : null;
+    const kept = (previousData?.tasks || []).filter((task) => task.done);
+    const previousCard = one("SELECT * FROM daily_card_tasks WHERE child_id = ? AND day = ? AND status <> 'replaced' ORDER BY created_at DESC, rowid DESC LIMIT 1",
+      cid, dayOf());
+    const previousCardData = previousCard ? parse(previousCard.data_json, null) : null;
     transaction(db, () => {
       run('DELETE FROM training_plans WHERE child_id = ?', cid);
-      run(`INSERT INTO training_plans (id, child_id, target_sounds_json, current_stage_json, contrasts_json, daily_goal, source_eval_id, updated_at)
-        VALUES (?, ?, ?, ?, ?, 6, ?, ?)`, id, cid, JSON.stringify(targets), JSON.stringify(stages), JSON.stringify(contrasts),
-        body.sourceEvalId || null, nowIso());
-      // Keep previous daily records for history, but generate a new task for the changed plan.
-      run("UPDATE daily_tasks SET status = 'replaced' WHERE child_id = ? AND status = 'active'", cid);
+      run(`INSERT INTO training_plans (id, child_id, target_sounds_json, current_stage_json, contrasts_json, daily_goal, card_quota, source_eval_id, updated_at)
+        VALUES (?, ?, ?, ?, ?, 12, ?, ?, ?)`, id, cid, JSON.stringify(targets), JSON.stringify(stages), JSON.stringify(contrasts),
+        cardQuota, body.sourceEvalId || null, nowIso());
+      // Keep finished words from today. Unfinished items are rebuilt for the new plan.
+      run("UPDATE daily_tasks SET status = 'replaced' WHERE child_id = ? AND day = ? AND status <> 'replaced'", cid, dayOf());
+      run("UPDATE daily_card_tasks SET status = 'replaced' WHERE child_id = ? AND day = ? AND status <> 'replaced'", cid, dayOf());
     });
+    ensureCycle(cid, targets, body.sourceEvalId || null);
+    const saved = getPlan(cid);
+    persistCardMain(cid, saved, previousCardData);
+    if (kept.length) {
+      createDaily(cid, saved, null, {
+        tasks: kept,
+        listening: previousData.listening || [],
+        shortages: [],
+      });
+    }
     return planView(cid);
+  }
+
+  function getCycle(cid) {
+    const row = one("SELECT * FROM training_cycles WHERE child_id = ? AND status = 'active' ORDER BY created_at DESC LIMIT 1", cid);
+    if (!row) return null;
+    return {
+      id: row.id, status: row.status, startedOn: row.started_on, roundStartedOn: row.round_started_on,
+      baseline: parse(row.baseline_json, null), goals: parse(row.goals_json, []),
+      reviews: parse(row.reviews_json, []), updatedAt: row.updated_at,
+    };
+  }
+
+  function ensureCycle(cid, targets, sourceEvalId) {
+    const today = dayOf();
+    const goals = targets.map((id, index) => ({
+      id, role: index === 0 ? 'primary' : index === 1 ? 'lift' : 'maintain', label: targetLabel(id),
+    }));
+    const existing = getCycle(cid);
+    if (existing) {
+      run('UPDATE training_cycles SET goals_json = ?, updated_at = ? WHERE id = ?', JSON.stringify(goals), nowIso(), existing.id);
+      return getCycle(cid);
+    }
+    let baseline = null;
+    if (sourceEvalId) {
+      const ev = one('SELECT * FROM evaluations WHERE id = ? AND child_id = ?', sourceEvalId, cid);
+      if (ev) baseline = { evaluationId: ev.id, type: ev.type, finishedAt: ev.finished_at, report: buildReport(ev) };
+    }
+    const id = newId();
+    run(`INSERT INTO training_cycles (id, child_id, status, started_on, round_started_on, baseline_json, goals_json, reviews_json, created_at, updated_at)
+      VALUES (?, ?, 'active', ?, ?, ?, ?, '[]', ?, ?)`,
+      id, cid, today, today, baseline ? JSON.stringify(baseline) : null, JSON.stringify(goals), nowIso(), nowIso());
+    return getCycle(cid);
+  }
+
+  function collectSamples(cid) {
+    const samples = [];
+    for (const ev of all("SELECT * FROM evaluations WHERE child_id = ? AND status = 'completed'", cid)) {
+      for (const result of itemResults(ev)) {
+        const naming = result.records.filter((r) => r.stage === 'naming');
+        const first = naming[0];
+        if (!first) continue;
+        samples.push({
+          ...itemTarget(result.item),
+          targetSound: result.item.targetSound, targetKind: result.item.targetKind || 'initial',
+          text: result.item.text, verdict: first.effective?.verdict, prompted: false,
+          stage: 'naming', day: dayOf(first.createdAt), key: `${ev.id}:${result.item.id}:naming`,
+          reviewed: Boolean(first.review), level: 'word',
+        });
+        for (const extra of naming.slice(1)) {
+          samples.push({
+            targetSound: result.item.targetSound, targetKind: result.item.targetKind || 'initial',
+            text: result.item.text, verdict: extra.effective?.verdict, prompted: true,
+            stage: 'naming', day: dayOf(extra.createdAt), key: `${ev.id}:${result.item.id}:naming`, retry: true,
+          });
+        }
+        if (result.repeat) {
+          samples.push({
+            targetSound: result.item.targetSound, targetKind: result.item.targetKind || 'initial',
+            text: result.item.text, verdict: result.repeat.verdict, prompted: true,
+            stage: 'repeat', day: dayOf(ev.finished_at || ev.created_at), key: `${ev.id}:${result.item.id}:repeat`,
+          });
+        }
+      }
+    }
+    const firstDaily = new Map();
+    for (const row of all('SELECT * FROM daily_attempts WHERE child_id = ? ORDER BY created_at, rowid', cid)) {
+      const key = `${row.daily_id}:${row.task_index}`;
+      const prompted = attemptPromptState(row);
+      const task = parse(one('SELECT data_json FROM daily_tasks WHERE id = ?', row.daily_id)?.data_json, null)?.tasks?.[row.task_index];
+      const sample = {
+        targetSound: parseTarget(row.sound)?.sound || row.sound,
+        targetKind: parseTarget(row.sound)?.kind || 'initial',
+        text: row.text, verdict: row.verdict, prompted, stage: 'daily',
+        day: dayOf(row.created_at), key, level: task?.item?.level || 'word',
+        novel: task?.role === 'novel', delayed: false, stageNo: row.stage,
+      };
+      if (!firstDaily.has(key)) {
+        firstDaily.set(key, true);
+        samples.push(sample);
+      } else samples.push({ ...sample, retry: true });
+    }
+    return samples;
+  }
+
+  function collectListening(cid) {
+    const rows = [];
+    const push = (question) => {
+      const target = parseTarget(question.sound) || parseTarget(`initial:${question.sound}`);
+      rows.push({
+        sound: target?.sound || question.sound,
+        targetId: target?.id || question.sound,
+        done: Boolean(question.done),
+        skipped: Boolean(question.skipped),
+        correct: Boolean(question.correct),
+      });
+    };
+    for (const ev of all("SELECT listening_json FROM evaluations WHERE child_id = ? AND status = 'completed'", cid)) {
+      for (const question of parse(ev.listening_json, [])) push(question);
+    }
+    for (const daily of all('SELECT data_json FROM daily_tasks WHERE child_id = ?', cid)) {
+      for (const question of parse(daily.data_json, {}).listening || []) push(question);
+    }
+    return rows;
+  }
+
+  function markDelayed(samples) {
+    const firstDay = new Map();
+    for (const sample of samples) {
+      if (sample.retry || sample.prompted !== false || !sample.day) continue;
+      const id = itemTarget(sample)?.id;
+      if (!id) continue;
+      if (!firstDay.has(id) || sample.day < firstDay.get(id)) firstDay.set(id, sample.day);
+    }
+    for (const sample of samples) {
+      const id = itemTarget(sample)?.id;
+      sample.delayed = Boolean(id && sample.prompted === false && sample.day && firstDay.get(id) && sample.day > firstDay.get(id));
+    }
+    return samples;
+  }
+
+  function abilityProfile(cid) {
+    const samples = markDelayed(collectSamples(cid));
+    const listening = collectListening(cid);
+    const ids = new Set([
+      ...INITIALS, ...FINALS.map((sound) => `final:${sound}`), ...TONES.map((sound) => `tone:${sound}`),
+    ]);
+    for (const sample of samples) {
+      const target = itemTarget(sample);
+      if (target) ids.add(target.id);
+    }
+    const targets = [...ids].map((id) => summarizeTarget(id, samples, listening)).filter((item) => item.level > 0 || item.evidence.evaluated);
+    const unknown = [...ids].filter((id) => !targets.some((item) => item.target?.id === id)).map((id) => ({ id, label: targetLabel(id) }));
+    return { targets, unknown, lifeSamples: false };
+  }
+
+  function cycleView(cid) {
+    const plan = getPlan(cid);
+    const cycle = getCycle(cid);
+    const today = dayOf();
+    if (!cycle) {
+      return {
+        cycle: null, needsParentConfirm: Boolean(plan),
+        plan, profile: abilityProfile(cid),
+        recommendation: recommendCycleGoals({
+          therapist: families.getChild(cid)?.therapistTargets || [],
+          evidence: abilityProfile(cid).targets.map((item) => ({ id: item.target.id, status: item.level >= 5 ? 'stable' : item.level >= 2 ? 'stimulable' : 'needs_work' })),
+          unknown: abilityProfile(cid).unknown.map((item) => item.id),
+        }),
+      };
+    }
+    const position = cyclePosition(cycle.startedOn, today);
+    const profile = abilityProfile(cid);
+    const suggestions = (cycle.goals || []).map((goal) => {
+      const summary = profile.targets.find((item) => item.target?.id === goal.id) || summarizeTarget(goal.id, []);
+      return { goal, summary, suggestion: recommendAdjustmentSafe(summary, position.daysIntoRound) };
+    });
+    const nextRetestDay = position.round * 14;
+    const baselineSounds = cycle.baseline?.report?.sounds || [];
+    const comparable = (cycle.goals || []).map((goal) => {
+      const before = baselineSounds.find((item) => item.sound === goal.id);
+      const after = profile.targets.find((item) => item.target?.id === goal.id);
+      return {
+        id: goal.id,
+        label: goal.label || targetLabel(goal.id),
+        baselineAccuracy: before?.accuracy ?? null,
+        currentIndependent: after?.evidence?.independentFirst || null,
+      };
+    });
+    return {
+      cycle: { ...cycle, ...position, today },
+      needsParentConfirm: false,
+      plan, profile, suggestions, comparable,
+      retestDue: position.retestDue,
+      daysUntilRetest: position.retestDue ? 0 : Math.max(0, nextRetestDay - position.dayIndex),
+      summaryDue: position.summaryDue,
+      summary: position.summaryDue ? {
+        week: 12,
+        goals: cycle.goals,
+        reviews: cycle.reviews,
+        comparable,
+        note: '12 周只触发周期摘要，不会自动升级或结项。请家长对照基线和本轮独立表现决定巩固、调整或开启下一轮。',
+      } : null,
+      baselineNote: cycle.baseline ? '已保存本轮基线。' : '没有完整基线时，从家长确认当天开始观察，不会补造以前的成绩。',
+    };
+  }
+
+  function recommendAdjustmentSafe(summary, daysIntoRound) {
+    return recommendAdjustment(summary, { daysIntoRound });
   }
 
   function normalizePractice(w, sound) {
@@ -732,13 +1093,20 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
       if (w.level === 'syllable') py = w.pinyin || generated.join(' ');
       else py = generated.join(' ');
     }
+    const target = parseTarget(sound) || { id: sound, kind: 'initial', sound };
+    const key = target.sound;
     let index = Number.isInteger(w.targetIndex) ? w.targetIndex : chars.indexOf(w.mark);
     if (index < 0) {
       const ps = py.split(/\s+/);
-      index = Math.max(0, chars.findIndex((ch, i) => initialOf(ps[i]) === sound));
+      index = Math.max(0, chars.findIndex((ch, i) => {
+        const parsed = parsePinyin(ps[i] || '');
+        if (target.kind === 'final') return parsed.final === key;
+        if (target.kind === 'tone') return String(ps[i] || '').length > 0;
+        return initialOf(ps[i]) === key;
+      }));
     }
     return {
-      id: w.id, text, pinyin: py, sound, targetSound: sound, targetKind: 'initial',
+      id: w.id, text, pinyin: py, sound: target.id, targetSound: key, targetKind: target.kind,
       targetIndex: index, emoji: w.emoji || null, imageUrl: w.imageUrl || null,
       level: w.level || 'word',
     };
@@ -747,46 +1115,128 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
   const evalTexts = new Set((bank.items || []).map((i) => i.text));
   const coreIds = new Set((library.words || []).filter((w) => !String(w.id).startsWith('extra')).map((w) => w.id));
   function practiceWords(sound) {
+    const target = parseTarget(sound);
+    const key = target?.sound || sound;
     const seen = new Set();
+    if (target?.kind === 'tone') {
+      return tonePracticeWords(key)
+        .filter((item) => !evalTexts.has(item.text))
+        .map((item) => ({ ...item, pinyin: pinyin(item.text, { toneType: 'symbol' }) }));
+    }
     return library.words.filter((w) => {
-      if (w.sound !== sound || !w.text || seen.has(w.text) || evalTexts.has(w.text) || UNSUITABLE.test(w.text)) return false;
+      if (w.sound !== key || !w.text || seen.has(w.text) || evalTexts.has(w.text) || UNSUITABLE.test(w.text)) return false;
       if ([...w.text].length < 2) return false;
       seen.add(w.text);
       return true;
     });
   }
 
-  function createDaily(cid, plan) {
+  function cardTargets(plan) {
+    return plan.targets.map((sound) => {
+      const stage = plan.stages[sound]?.stage || 1;
+      const extraSentences = (bank.sentences?.[catalogSound(sound)] || []).map((item) => ({
+        ...item, sound, level: 'sentence',
+      }));
+      const pool = cardStagePool(library, sound, stage, evalTexts, UNSUITABLE, { sentences: extraSentences });
+      const shortage = (stage >= 5 && !pool.some((item) => item.level === 'sentence'))
+        ? '还没有短句材料，今天先用词语练习。'
+        : null;
+      return { sound, stage, stageKey: plan.stages[sound]?.key || '', pool, shortage };
+    });
+  }
+
+  function cardMainView(row) {
+    if (!row) return null;
+    const data = parse(row.data_json, { sounds: [] });
+    const sounds = (data.sounds || []).map((item) => {
+      const total = (item.wordIds || []).length;
+      const done = (item.doneIds || []).length;
+      return { ...item, total, done, ...cardGroupMeta(total, done) };
+    });
+    return {
+      id: row.id,
+      day: row.day,
+      quota: normalizeCardQuota(data.quota),
+      groupSize: CARD_GROUP_SIZE,
+      sounds,
+      doneSounds: sounds.filter((item) => item.total > 0 && item.done >= item.total).length,
+      totalSounds: sounds.length,
+    };
+  }
+
+  function persistCardMain(cid, plan, previous) {
+    if (!plan) return null;
+    const day = dayOf();
+    const built = buildCardMain({
+      day, planId: plan.id, quota: plan.cardQuota, targets: cardTargets(plan), previous,
+    });
+    const id = newId();
+    run(`INSERT INTO daily_card_tasks (id, child_id, plan_id, day, data_json, status, created_at)
+      VALUES (?, ?, ?, ?, ?, 'active', ?)`, id, cid, plan.id, day, JSON.stringify(built), nowIso());
+    return one('SELECT * FROM daily_card_tasks WHERE id = ?', id);
+  }
+
+  function ensureCardMain(cid, plan) {
+    if (!plan) return null;
+    const day = dayOf();
+    const active = one("SELECT * FROM daily_card_tasks WHERE child_id = ? AND day = ? AND status = 'active' ORDER BY created_at DESC, rowid DESC LIMIT 1",
+      cid, day);
+    if (active && active.plan_id === plan.id) {
+      const data = parse(active.data_json, { sounds: [] });
+      const same = data.quota === plan.cardQuota
+        && (data.sounds || []).length === plan.targets.length
+        && plan.targets.every((sound) => {
+          const rec = (data.sounds || []).find((item) => item.sound === sound);
+          return rec && rec.stage === plan.stages[sound]?.stage && rec.stageKey === (plan.stages[sound]?.key || '');
+        });
+      if (same) return active;
+      run("UPDATE daily_card_tasks SET status = 'replaced' WHERE id = ?", active.id);
+      return persistCardMain(cid, plan, data);
+    }
+    const previousRow = one("SELECT * FROM daily_card_tasks WHERE child_id = ? AND day = ? ORDER BY created_at DESC, rowid DESC LIMIT 1",
+      cid, day);
+    return persistCardMain(cid, plan, previousRow ? parse(previousRow.data_json, null) : null);
+  }
+
+  function createDaily(cid, plan, existingRow = null, carried = null) {
     const day = dayOf();
     const previousDays = all('SELECT COUNT(*) n FROM daily_tasks WHERE child_id = ?', cid)[0].n;
+    const seed = carried || (existingRow ? parse(existingRow.data_json, { tasks: [], listening: [], shortages: [] }) : null);
     const latest = new Map();
     const counts = new Map();
-    for (const r of all(`SELECT a.word_id, a.mark, a.created_at, s.result FROM attempts a
+    for (const r of all(`SELECT a.id, a.word_id, a.mark, a.created_at, s.result, rv.observation, rv.parent_score FROM attempts a
       JOIN sessions se ON se.id = a.session_id
       LEFT JOIN assessments s ON s.attempt_id = a.id AND s.audio_file = a.audio_file
+      LEFT JOIN attempt_reviews rv ON rv.attempt_id = a.id
       WHERE se.child_id = ? ORDER BY a.created_at, a.rowid`, cid)) {
       counts.set(r.word_id, (counts.get(r.word_id) || 0) + 1);
-      const assessment = parse(r.result, null);
-      let status = null;
-      if (r.mark === 'stable') status = 'good';
-      else if (r.mark === 'unstable') status = 'review';
-      else if (assessment && typeof assessment.score === 'number') status = isClearResult(assessment) ? 'good' : 'review';
-      if (status) latest.set(r.word_id, status);
+      const stored = parse(r.result, null);
+      const word = itemIndex.get(r.word_id) || library.words.find((item) => item.id === r.word_id) || null;
+      const assessment = stored?.decision?.version === 1 && word
+        ? applyPracticeDecision(stored, word, { id: word.sound, kind: 'initial' }, r.observation)
+        : stored;
+      const status = effectiveStatus({
+        mark: r.mark, parentScore: r.parent_score, assessment, observation: r.observation,
+      });
+      if (status === 'good') latest.set(r.word_id, 'good');
+      else if (status === 'review') latest.set(r.word_id, 'review');
+      else if (status === 'legacy' && assessment && isClearResult(assessment)) latest.set(r.word_id, 'good');
     }
     for (const r of all('SELECT word_id, verdict FROM daily_attempts WHERE child_id = ? ORDER BY created_at, rowid', cid)) {
       if (r.verdict === 'correct') latest.set(r.word_id, 'good');
       else if (ERRORS.has(r.verdict)) latest.set(r.word_id, 'review');
+      else if (r.verdict === 'uncertain') latest.delete(r.word_id);
     }
-    const chosen = new Set();
-    const tasks = [];
+    const chosen = new Set((seed?.tasks || []).map((task) => task.item?.text).filter(Boolean));
+    const tasks = [...(seed?.tasks || [])];
     const add = (item, sound, role, stage) => {
       if (!item || chosen.has(item.text)) return false;
       chosen.add(item.text);
       const m = mastery(cid, sound, plan.stages[sound]);
-      const independent = stage >= 3 && m.days >= 1 && (m.accuracy || 0) >= 60 && role !== 'warmup';
+      const independent = role === 'novel' || role === 'warmup' || role === 'review' || stage >= 2;
       tasks.push({
         kind: 'speak', role, sound, stage, stageKey: plan.stages[sound]?.key || '',
-        item, independent, done: false, tries: 0, verdict: null,
+        item, independent, done: false, tries: 0, verdict: null, helped: false,
       });
       return true;
     };
@@ -800,43 +1250,55 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
     };
 
     // Warm up with a previously mastered word, preferably from a different sound.
-    const mastered = library.words.filter((w) => latest.get(w.id) === 'good' && INITIALS.includes(w.sound) && !evalTexts.has(w.text) && !UNSUITABLE.test(w.text));
-    let warmed = false;
-    for (const w of mastered) if (take([w], w.sound, 'warmup', plan.stages[w.sound]?.stage || 4)) { warmed = true; break; }
-    if (!warmed) {
-      const recent = all("SELECT report_json FROM evaluations WHERE child_id = ? AND status = 'completed' ORDER BY created_at DESC LIMIT 1", cid)[0];
-      const stable = parse(recent?.report_json, null)?.sounds?.find((s) => s.status === 'stable')?.sound;
-      const sound = stable || plan.targets[0];
-      warmed = take(ordered(practiceWords(sound)), sound, 'warmup', plan.stages[sound]?.stage || 4);
-    }
-    if (!warmed) {
-      for (const s of INITIALS) if (take(practiceWords(s), s, 'warmup', 4)) break;
-    }
+    let warmed = Boolean(seed);
+    const shortages = [...(seed?.shortages || [])];
+    const listening = [...(seed?.listening || [])];
+    if (!seed) {
+      const mastered = library.words.filter((w) => latest.get(w.id) === 'good' && INITIALS.includes(w.sound) && !evalTexts.has(w.text) && !UNSUITABLE.test(w.text));
+      for (const w of mastered) if (take([w], w.sound, 'warmup', plan.stages[w.sound]?.stage || 4)) { warmed = true; break; }
+      if (!warmed) {
+        const recent = all("SELECT report_json FROM evaluations WHERE child_id = ? AND status = 'completed' ORDER BY created_at DESC LIMIT 1", cid)[0];
+        const stable = parse(recent?.report_json, null)?.sounds?.find((s) => s.status === 'stable')?.sound;
+        const sound = stable || plan.targets[0];
+        warmed = take(ordered(practiceWords(sound)), sound, 'warmup', plan.stages[sound]?.stage || 4);
+      }
+      if (!warmed) {
+        for (const s of plan.targets) if (take(practiceWords(s), s, 'warmup', plan.stages[s]?.stage || 4)) { warmed = true; break; }
+      }
+      if (!warmed) shortages.push('热身材料不足，没有用无关的音来补齐。');
 
-    const main = plan.targets[previousDays % plan.targets.length];
-    const listening = [];
-    for (const s of plan.targets) {
-      if (listening.length >= 2) break;
-      if (plan.stages[s].stage <= 2 || plan.stages[s].stage === 5 || plan.contrasts[s]) {
-        listening.push(...listeningQuestions(s, plan.contrasts[s], plan.targets.length > 1 ? 1 : 2, previousDays));
+      const main = plan.targets[previousDays % plan.targets.length];
+      for (const s of plan.targets) {
+        if (listening.length >= 2) break;
+        if (plan.stages[s].listen || plan.contrasts[s] || wantsContrast(s, plan.stages[s], plan.contrasts[s])) {
+          listening.push(...listeningQuestions(s, plan.contrasts[s], plan.targets.length > 1 ? 1 : 2, previousDays));
+        }
+      }
+      if (!listening.length && (plan.stages[main]?.listen || plan.contrasts[main])) {
+        listening.push(...listeningQuestions(main, plan.contrasts[main], 2, previousDays));
       }
     }
-    if (!listening.length) listening.push(...listeningQuestions(main, plan.contrasts[main], 2, previousDays));
 
     function pool(sound) {
       const stage = plan.stages[sound].stage;
       const words = ordered(practiceWords(sound));
-      const syllables = syllablesFor(sound).filter((s) => !UNSUITABLE.test(s.speak || '') && !evalTexts.has(s.speak));
-      const pairs = pairsFor(sound, plan.contrasts[sound]).map((p) => ({ ...p.a, sound, level: 'word', targetIndex: 0 }))
+      const syllables = syllablesFor(librarySound(sound)).filter((s) => !UNSUITABLE.test(s.speak || '') && !evalTexts.has(s.speak));
+      const pairs = pairsFor(sound, plan.contrasts[sound]).map((p) => ({ ...p.a, sound, level: 'word', targetIndex: 0, contrast: p.contrast }))
         .filter((p) => p.text && !evalTexts.has(p.text));
-      if (stage === 2) {
-        const g = library.guides[sound];
-        const guide = g ? [{ id: g.audioId, text: g.char, pinyin: g.pinyin, sound, level: 'word', targetIndex: 0 }] : [];
+      const sentences = [
+        ...(bank.sentences?.[catalogSound(sound)] || []),
+        ...practiceSentences(sound),
+      ].map((s) => ({ ...s, sound, level: 'sentence' }));
+      if (stage === 1) {
+        const g = library.guides[librarySound(sound)];
+        const guide = g ? [{ id: g.audioId, text: g.char, pinyin: g.pinyin, sound, level: 'syllable', targetIndex: 0 }] : [];
         return [...guide, ...syllables, ...words];
       }
-      if (stage === 3) return [...ordered(syllables), ...words];
-      if (stage === 5) return [...ordered(pairs), ...words];
-      if (stage === 6) return [...ordered((bank.sentences?.[sound] || []).map((s) => ({ ...s, sound, level: 'sentence' }))), ...words];
+      if (stage === 2 || stage === 3) return [...ordered(syllables), ...words];
+      if (stage >= 5) {
+        if (!sentences.length) shortages.push(`${targetLabel(sound)} 还没有短句材料，今天先用词语练习。`);
+        return [...ordered(sentences), ...words];
+      }
       if (stage === 4) {
         const position = (w) => {
           const n = normalizePractice(w, sound);
@@ -845,18 +1307,76 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
         };
         const days = mastery(cid, sound, plan.stages[sound]).days;
         const preferred = Math.min(2, days);
-        return [...words].sort((a, b) => Math.abs(position(a) - preferred) - Math.abs(position(b) - preferred));
+        const ranked = [...words].sort((a, b) => Math.abs(position(a) - preferred) - Math.abs(position(b) - preferred));
+        return wantsContrast(sound, plan.stages[sound], plan.contrasts[sound]) ? [...ordered(pairs), ...ranked] : ranked;
       }
       return words;
     }
 
-    for (let i = 0; i < 4; i++) {
-      const sound = plan.targets[(previousDays + i) % plan.targets.length];
+    const pools = new Map();
+    const poolFor = (sound) => {
+      if (!pools.has(sound)) pools.set(sound, pool(sound));
+      return pools.get(sound);
+    };
+    const coreAdded = new Map();
+    const addCore = (sound) => {
       const stage = plan.stages[sound].stage;
-      if (!take(pool(sound), sound, 'core', stage)) take(practiceWords(sound), sound, 'core', stage);
+      const ok = take(poolFor(sound), sound, 'core', stage) || take(practiceWords(sound), sound, 'core', stage);
+      if (ok) coreAdded.set(sound, (coreAdded.get(sound) || 0) + 1);
+      return ok;
+    };
+    const fillCore = (limit) => {
+      let progressed = true;
+      while (tasks.length < limit && progressed) {
+        progressed = false;
+        for (let i = 0; i < plan.targets.length; i++) {
+          if (tasks.length >= limit) break;
+          const sound = plan.targets[(previousDays + i) % plan.targets.length];
+          if (addCore(sound)) progressed = true;
+        }
+      }
+    };
+    if (seed) {
+      fillCore(DAILY_SPEAK);
+      const data = {
+        tasks: tasks.slice(0, DAILY_SPEAK),
+        listening: listening.slice(0, 2),
+        shortages,
+        speakLimit: DAILY_SPEAK,
+      };
+      const unfinished = data.tasks.some((task) => !task.done) || data.listening.some((question) => !question.done);
+      if (existingRow) {
+        transaction(db, () => {
+          run('UPDATE daily_tasks SET data_json = ?, status = ?, finished_at = ? WHERE id = ?',
+            JSON.stringify(data), unfinished ? 'active' : existingRow.status, unfinished ? null : existingRow.finished_at, existingRow.id);
+          if (unfinished) run('UPDATE sessions SET finished_at = NULL, end_status = NULL WHERE id = ?', existingRow.session_id);
+          run('UPDATE sessions SET sounds = ?, word_ids = ? WHERE id = ?',
+            JSON.stringify([...new Set(data.tasks.map((task) => task.sound))]),
+            JSON.stringify(data.tasks.map((task) => task.item.id)), existingRow.session_id);
+        });
+        return one('SELECT * FROM daily_tasks WHERE id = ?', existingRow.id);
+      }
+      const id = newId(), sessionId = newId(), now = nowIso();
+      transaction(db, () => {
+        run('INSERT INTO sessions (id, created_at, sounds, word_ids, level, child_id) VALUES (?, ?, ?, ?, ?, ?)',
+          sessionId, now, JSON.stringify([...new Set(data.tasks.map((task) => task.sound))]),
+          JSON.stringify(data.tasks.map((task) => task.item.id)), 'word', cid);
+        run(`INSERT INTO daily_tasks (id, child_id, plan_id, day, session_id, data_json, status, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, id, cid, plan.id, day, sessionId, JSON.stringify(data), unfinished ? 'active' : 'completed', now);
+      });
+      return one('SELECT * FROM daily_tasks WHERE id = ?', id);
+    }
+    // Leave room for one novel item and one review item.
+    fillCore(Math.max(plan.targets.length + (warmed ? 1 : 0), DAILY_SPEAK - 2));
+    for (const sound of plan.targets) {
+      if (!coreAdded.get(sound)) shortages.push(`${targetLabel(sound)} 的练习材料不足，没有用无关词语补齐。`);
+    }
+    const novelSound = plan.targets[0];
+    if (novelSound && !take(ordered(practiceWords(novelSound)), novelSound, 'novel', plan.stages[novelSound]?.stage || 4)) {
+      shortages.push(`${targetLabel(novelSound)} 缺少陌生材料，今天先不做独立迁移判断。`);
     }
     const review = [...latest].filter(([, v]) => v === 'review').map(([id]) => itemIndex.get(id))
-      .filter((w) => w && plan.targets.includes(w.sound) && !evalTexts.has(w.text) && !UNSUITABLE.test(w.text || ''));
+      .filter((w) => w && plan.targets.some((id) => librarySound(id) === w.sound || id === w.sound) && !evalTexts.has(w.text) && !UNSUITABLE.test(w.text || ''));
     let reviewed = false;
     for (const w of review) {
       if (take([w], w.sound, 'review', plan.stages[w.sound].stage)) { reviewed = true; break; }
@@ -864,9 +1384,10 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
     if (!reviewed) {
       for (const s of plan.targets) if (take(ordered(practiceWords(s)), s, 'review', plan.stages[s].stage)) break;
     }
+    fillCore(DAILY_SPEAK);
     if (!tasks.length) fail(503, '暂时没有可用的练习内容');
     const id = newId(), sessionId = newId(), now = nowIso();
-    const data = { tasks, listening: listening.slice(0, 2) };
+    const data = { tasks: tasks.slice(0, DAILY_SPEAK), listening: listening.slice(0, 2), shortages, speakLimit: DAILY_SPEAK };
     transaction(db, () => {
       run('INSERT INTO sessions (id, created_at, sounds, word_ids, level, child_id) VALUES (?, ?, ?, ?, ?, ?)',
         id === sessionId ? newId() : sessionId, now, JSON.stringify([...new Set(tasks.map((t) => t.sound))]),
@@ -882,8 +1403,11 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
     const data = parse(row.data_json, { tasks: [], listening: [] });
     return {
       id: row.id, day: row.day, status: row.status, sessionId: row.session_id,
-      tasks: data.tasks, listening: data.listening,
-      completed: data.tasks.filter((t) => t.done).length, total: data.tasks.length,
+      tasks: data.tasks, listening: data.listening, shortages: data.shortages || [],
+      completed: data.tasks.filter((t) => t.done && !t.skipped).length,
+      spoken: data.tasks.filter((t) => t.done && !t.skipped).length,
+      skipped: data.tasks.filter((t) => t.skipped).length,
+      total: data.tasks.length,
       prompts: bank.prompts || {},
     };
   }
@@ -899,9 +1423,46 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
     if (!plan) return null;
     const row = one("SELECT * FROM daily_tasks WHERE child_id = ? AND day = ? AND plan_id = ? AND status <> 'replaced' ORDER BY created_at DESC, rowid DESC LIMIT 1",
       cid, dayOf(), plan.id);
-    if (row) return row;
+    if (row) {
+      const data = parse(row.data_json, { tasks: [], listening: [] });
+      const started = (data.tasks || []).some((task) => task.done || task.tries || task.helped)
+        || (data.listening || []).some((question) => question.done);
+      const short = !(Number(data.speakLimit) >= DAILY_SPEAK) && (data.tasks || []).length < DAILY_SPEAK;
+      if (create && short) {
+        if (row.status === 'active' && !started) {
+          run("UPDATE daily_tasks SET status = 'replaced' WHERE id = ?", row.id);
+          return createDaily(cid, plan);
+        }
+        return createDaily(cid, plan, row);
+      }
+      return row;
+    }
     return create ? createDaily(cid, plan) : null;
   }
+  function insertHelpVerify(data, task) {
+    if ((data.tasks || []).some((item) => item.role === 'verify' && item.sound === task.sound)) return;
+    const target = parseTarget(task.sound);
+    const pack = target?.kind === 'final' ? 'verify_final_v1' : target?.kind === 'tone' ? 'verify_tone_v1' : 'verify_initial_v1';
+    const used = new Set((data.tasks || []).map((item) => item.item?.text).filter(Boolean));
+    const item = bank.items.find((entry) => entry.pack === pack && itemTarget(entry)?.id === task.sound && !used.has(entry.text));
+    if (!item) {
+      data.shortages = [...(data.shortages || []), `${targetLabel(task.sound)} 缺少另一道无提示验证材料。`];
+      return;
+    }
+    const verify = {
+      kind: 'speak', role: 'verify', sound: task.sound, stage: task.stage, stageKey: task.stageKey || '',
+      item: { ...item, sound: task.sound, level: item.level || 'word' },
+      independent: true, done: false, tries: 0, verdict: null, helped: false,
+    };
+    const index = data.tasks.indexOf(task);
+    data.tasks.splice(index + 1, 0, verify);
+    if (data.tasks.length > DAILY_SPEAK) {
+      const dropAt = [...data.tasks].map((entry, i) => ({ entry, i })).reverse()
+        .find(({ entry }) => !entry.done && entry !== task && entry.role !== 'verify')?.i;
+      if (dropAt != null) data.tasks.splice(dropAt, 1);
+    }
+  }
+
   function ownedDaily(id) {
     const row = one('SELECT * FROM daily_tasks WHERE id = ? AND child_id = ?', id, currentChild());
     if (!row) fail(404, '没有找到今天的练习');
@@ -986,7 +1547,7 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
       }
       run('DELETE FROM attempts WHERE session_id IN (SELECT id FROM sessions WHERE child_id = ?)', cid);
       run('DELETE FROM sessions WHERE child_id = ?', cid);
-      for (const table of ['evaluation_items','evaluations','training_plans','daily_tasks','daily_attempts','share_links','child_progress','retained_audio','feedback','usage_events']) {
+      for (const table of ['evaluation_items','evaluations','training_plans','training_cycles','daily_tasks','daily_card_tasks','daily_attempts','share_links','child_progress','retained_audio','feedback','usage_events']) {
         run(`DELETE FROM ${table} WHERE child_id = ?`, cid);
       }
       if (cid === DEFAULT_CHILD) saveSetting('legacy_browser_migrated', '1');
@@ -1294,8 +1855,8 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
         } else {
           if (!REVIEW.has(b.verdict)) fail(400, '复核结果无效');
           const detected = b.detectedPhoneme == null ? '' : String(b.detectedPhoneme);
-          if (detected && !INITIALS.includes(detected)) fail(400, '请选择听到的声母');
-          if (b.verdict === 'substitution' && !detected) fail(400, '请选择听起来像哪个声母');
+          if (detected && !INITIALS.includes(detected) && !FINALS.includes(detected) && !TONES.includes(detected)) fail(400, '请选择听到的音');
+          if (b.verdict === 'substitution' && !detected) fail(400, '请选择听起来像哪个音');
           const review = { verdict: b.verdict, detectedPhoneme: b.verdict === 'substitution' ? detected : null, reviewedAt: nowIso() };
           run('UPDATE evaluation_items SET parent_review_json = ? WHERE id = ?', JSON.stringify(review), r.id);
         }
@@ -1336,18 +1897,71 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
 
     if (p === '/api/plan' && method === 'GET') return reply({ plan: planView(currentChild()), stages: STAGES });
     if (p === '/api/plan' && method === 'POST') return reply({ plan: savePlan(await body()) });
+    if (p === '/api/cycle' && method === 'GET') return reply(cycleView(currentChild()));
+    if (p === '/api/ability' && method === 'GET') return reply(abilityProfile(currentChild()));
+    if (p === '/api/cycle/confirm' && method === 'POST') {
+      const b = await body();
+      const cid = currentChild();
+      requireConsent();
+      const requested = b.targets || b.goals;
+      let plan = getPlan(cid);
+      if (requested) plan = savePlan({ targets: requested, stages: b.stages, sourceEvalId: b.sourceEvalId });
+      else if (!plan) fail(409, '请先保存训练计划');
+      else if (!getCycle(cid)) ensureCycle(cid, plan.targets, plan.sourceEvalId || null);
+      return reply({ plan: planView(cid), cycle: cycleView(cid) });
+    }
+    if (p === '/api/cycle/review' && method === 'POST') {
+      const cid = currentChild();
+      requireConsent();
+      const cycle = getCycle(cid);
+      if (!cycle) fail(409, '请先由家长确认周期计划');
+      const b = await body();
+      const action = String(b.action || '');
+      if (!['retest_more', 'hold', 'reduce_prompt', 'advance', 'regress', 'pause'].includes(action)) fail(400, '调整建议无效');
+      const reviews = [...cycle.reviews, { action, reason: String(b.reason || '').slice(0, 300), targetId: b.targetId || null, decidedAt: nowIso(), day: dayOf() }];
+      const roundStarted = action === 'advance' || action === 'hold' || action === 'reduce_prompt' || action === 'regress' ? dayOf() : cycle.roundStartedOn;
+      run('UPDATE training_cycles SET reviews_json = ?, round_started_on = ?, updated_at = ? WHERE id = ?',
+        JSON.stringify(reviews), roundStarted, nowIso(), cycle.id);
+      if ((action === 'advance' || action === 'reduce_prompt') && b.targetId && getPlan(cid)?.stages?.[b.targetId]) {
+        const plan = getPlan(cid);
+        const current = plan.stages[b.targetId].stage || 1;
+        const stage = action === 'reduce_prompt' ? Math.max(2, current) : Math.min(6, current + 1);
+        if (stage !== current) {
+          return reply({ cycle: cycleView(cid), plan: savePlan({ targets: plan.targets, stages: { ...Object.fromEntries(plan.targets.map((id) => [id, id === b.targetId ? stage : plan.stages[id]?.stage || 1])) } }) });
+        }
+      }
+      return reply({ cycle: cycleView(cid), plan: planView(cid) });
+    }
 
     if (p === '/api/daily' && method === 'GET') {
       const cid = currentChild();
       const daily = todayDaily(cid, true);
+      const plan = getPlan(cid);
       const last = one("SELECT * FROM evaluations WHERE child_id = ? AND status = 'completed' ORDER BY created_at DESC LIMIT 1", cid);
       const active = one("SELECT * FROM evaluations WHERE child_id = ? AND status = 'active' ORDER BY updated_at DESC LIMIT 1", cid);
       return reply({
         plan: planView(cid), daily: dailyView(daily),
+        cardMain: plan ? cardMainView(ensureCardMain(cid, plan)) : null,
         lastEvaluation: last ? summary(last) : null,
         activeEvaluation: active ? summary(active) : null,
-        retestDue: Boolean(last && Date.now() - Date.parse(last.finished_at || last.created_at) >= 14 * DAY),
+        retestDue: cycleView(cid).retestDue || (!getCycle(cid) && Boolean(last && clockNow() - Date.parse(last.finished_at || last.created_at) >= 14 * DAY)),
+        cycle: cycleView(cid),
       });
+    }
+    if (p === '/api/card-main/progress' && method === 'POST') {
+      const cid = currentChild();
+      requireConsent();
+      const plan = getPlan(cid);
+      if (!plan) fail(409, '请先保存训练计划');
+      const b = await body();
+      const row = ensureCardMain(cid, plan);
+      const data = parse(row.data_json, { sounds: [] });
+      const rec = (data.sounds || []).find((item) => item.sound === b.sound);
+      if (!rec || !(rec.wordIds || []).includes(b.wordId)) fail(400, '主练词语无效');
+      rec.doneIds = [...(rec.doneIds || [])];
+      if (!rec.doneIds.includes(b.wordId)) rec.doneIds.push(b.wordId);
+      run('UPDATE daily_card_tasks SET data_json = ? WHERE id = ?', JSON.stringify(data), row.id);
+      return reply({ cardMain: cardMainView(one('SELECT * FROM daily_card_tasks WHERE id = ?', row.id)) });
     }
     const dm = p.match(/^\/api\/daily\/([a-f0-9]+)\/(audio|action|listening)$/);
     if (dm && method === 'POST') {
@@ -1374,6 +1988,10 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
             t.done = true;
           } else if (b.action === 'skip') {
             t.done = true; t.skipped = true;
+          } else if (b.action === 'help') {
+            t.helped = true;
+            t.independent = false;
+            insertHelpVerify(data, t);
           } else if (b.action === 'review') {
             if (!['correct','substitution','omission','uncertain'].includes(b.verdict)) fail(400, '复核结果无效');
             const a = one('SELECT * FROM daily_attempts WHERE daily_id = ? AND task_index = ? ORDER BY created_at DESC, rowid DESC LIMIT 1', id, b.index);

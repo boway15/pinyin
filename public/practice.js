@@ -48,17 +48,14 @@ document.addEventListener('pointerdown', (event) => {
 document.addEventListener('keydown', unlockAutoRecordAudio, true);
 
 function isGoodResult(result) {
-  return Boolean(result && !result.noSpeech && !result.extraSpeech && result.tone?.status !== 'retry' && typeof result.score === 'number' && result.score >= 80
-    && !(result.details || []).some((d) => d.target && d.targetMatch === false)
-    && (!result.verdict || result.verdict === 'correct'));
+  return typeof practiceCanAutoAdvance === 'function' ? practiceCanAutoAdvance(result) : false;
 }
 
 function cardNeedsReview(index) {
   const mark = state.marksByIndex[index];
   if (mark === 'stable' || mark === 'skip') return false;
   if (mark === 'unstable') return true;
-  const result = state.attemptsByIndex[index]?.assessment;
-  return Boolean(result && !isGoodResult(result));
+  return false;
 }
 
 function needsDetailedDemo() {
@@ -123,6 +120,14 @@ function cancelAutoAdvance() {
 function afterPracticeAssessment(attempt, allowAdvance = true) {
   if (state.view !== 'practice' || currentAttempt() !== attempt || state.recording || state.requestingMic || state.uploading) return;
   const rewardDuration = rewardAssessment(attempt);
+  if (allowAdvance && typeof startCoach === 'function' && coachEnabled() && !isGoodResult(attempt.assessment)
+      && !state.marksByIndex[state.index] && !document.hidden && !document.querySelector('dialog[open]')) {
+    const token = state.viewToken;
+    setTimeout(() => {
+      if (token === state.viewToken && state.view === 'practice' && currentAttempt() === attempt
+          && !state.recording && !document.hidden && !document.querySelector('dialog[open]')) startCoach(attempt);
+    }, Math.max(500, rewardDuration + 250));
+  }
   if (allowAdvance && !savingMark && state.autoNext && state.autoAssess && isGoodResult(attempt.assessment)
       && !state.marksByIndex[state.index] && !cardNeedsReview(state.index) && !document.hidden && !document.querySelector('dialog[open]')
       && (!state.playingRole || state.playingRole === 'reward')) {

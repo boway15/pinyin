@@ -34,11 +34,15 @@ button.btn.action {
   color: var(--green);
 }
 
-.play {
+.play, .observe {
   min-width: 88rpx;
   padding: 16rpx 0;
   border: 2rpx solid var(--green);
   border-radius: 40rpx;
   color: var(--green);
   text-align: center;
+}
+
+.observe {
+  margin-top: 12rpx;
 }

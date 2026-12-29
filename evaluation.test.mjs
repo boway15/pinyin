@@ -83,8 +83,10 @@ test('every evaluation item has a picture file and valid target metadata', () =>
     assert.equal(texts.has(item.text), false, item.text);
     texts.add(item.text);
     const chars = [...item.text];
-    const initials = initialsOf(item.text);
-    assert.equal(initials[item.targetIndex], item.targetSound, item.id);
+    if ((item.targetKind || 'initial') === 'initial') {
+      const initials = initialsOf(item.text);
+      assert.equal(initials[item.targetIndex], item.targetSound, item.id);
+    }
     const position = item.targetIndex === 0 ? 'initial' : item.targetIndex === chars.length - 1 ? 'final' : 'medial';
     assert.equal(item.position, position, item.id);
     assert.equal((item.hintPrompt || '').includes(item.text), false, item.id);
@@ -92,6 +94,46 @@ test('every evaluation item has a picture file and valid target metadata', () =>
       assert.equal(aliasPreservesTarget(item, alias), true, `${item.text} -> ${alias}`);
     }
   }
+});
+
+test('full screening and retest packs cover finals and tones without leaking into the quick screen', () => {
+  const finals = ['a', 'o', 'e', 'i', 'u', 'v', 'ai', 'ei', 'ui', 'ao', 'ou', 'iu', 'ie', 've', 'er', 'an', 'en', 'in', 'un', 'vn', 'ang', 'eng', 'ing', 'ong', 'ia', 'iao', 'ian', 'iang', 'iong', 'ua', 'uo', 'uai', 'uan', 'uang', 'ueng', 'van'];
+  const quickTexts = new Set(bank.items.filter((item) => item.pack === 'quick_screen_v1').map((item) => item.text));
+  for (const sound of finals) {
+    for (const pack of ['full_screen_final_v1', 'verify_final_v1', 'retest_final_v1']) {
+      const list = bank.items.filter((item) => item.pack === pack && item.targetSound === sound && item.targetKind === 'final');
+      assert.equal(list.length, 2, `${pack} ${sound}`);
+      assert.ok(list.every((item) => !quickTexts.has(item.text)), `${pack} ${sound}`);
+    }
+  }
+  for (const sound of ['1', '2', '3', '4']) {
+    for (const pack of ['full_screen_tone_v1', 'verify_tone_v1', 'retest_tone_v1']) {
+      const list = bank.items.filter((item) => item.pack === pack && item.targetSound === sound && item.targetKind === 'tone');
+      assert.equal(list.length, 2, `${pack} ${sound}`);
+      assert.ok(list.every((item) => [...item.text].length === 1), `${pack} ${sound}`);
+    }
+  }
+  assert.equal(bank.items.filter((item) => item.pack === 'quick_screen_v1').length, 42);
+  for (const sound of ['b', 'p', 'm', 'f', 'd', 't', 'n', 'l', 'g', 'k', 'h', 'j', 'q', 'x', 'zh', 'ch', 'sh', 'r', 'z', 'c', 's']) {
+    const verify = bank.items.filter((item) => item.pack === 'verify_initial_v1' && item.targetSound === sound);
+    const retest = bank.items.filter((item) => item.pack === 'retest_v1' && item.targetSound === sound);
+    assert.ok(verify.length >= 2, `verify ${sound}`);
+    assert.ok(retest.length >= 1, `retest ${sound}`);
+  }
+});
+
+test('tone scoring uses the heard tone and stays uncertain without tone evidence', () => {
+  const item = { text: '狗', pinyin: 'gǒu', targetSound: '3', targetKind: 'tone', targetIndex: 0 };
+  assert.equal(classifyTranscript(item, '狗', 'naming').verdict, 'correct');
+  assert.equal(classifyTranscript(item, '够', 'naming').verdict, 'uncertain');
+  assert.equal(classifyTranscript({ text: '妈', pinyin: 'mā', targetSound: '1', targetKind: 'tone', targetIndex: 0 }, '妈', 'naming').verdict, 'correct');
+  assert.equal(classifyTranscript({ text: '妈', pinyin: 'mā', targetSound: '1', targetKind: 'tone', targetIndex: 0 }, '骂', 'naming').verdict, 'uncertain');
+});
+
+test('final scoring accepts ü spellings and does not treat an initial result as the final', () => {
+  const item = { text: '小鱼', pinyin: 'xiǎo yú', targetSound: 'ü', targetKind: 'final', targetIndex: 1 };
+  assert.equal(classifyTranscript(item, '小鱼', 'naming').verdict, 'correct');
+  assert.equal(classifyTranscript({ text: '月亮', pinyin: 'yuè liàng', targetSound: 've', targetKind: 'final', targetIndex: 0 }, '月亮', 'naming').verdict, 'correct');
 });
 
 test('one correct naming sample is not enough to call a sound stable', () => {

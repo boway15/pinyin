@@ -3,8 +3,29 @@
   'use strict';
 
   const EV_INITIALS = ['b','p','m','f','d','t','n','l','g','k','h','j','q','x','zh','ch','sh','r','z','c','s'];
-  const EV_STAGES = ['听辨', '单音与口形', '单字与音节', '词语', '最小对立词', '生活化短句'];
-  const EV_TYPES = { quick: '快速初筛', deep: '专项深测', retest: '复评' };
+  const EV_STAGES = ['先能发出', '减少提示', '音节', '词语', '短句', '日常保持'];
+  const evGuideId = (sound) => {
+    const id = String(sound || '');
+    if (id.startsWith('final:')) return id.slice(6);
+    if (id.startsWith('tone:')) return '';
+    return id;
+  };
+  const EV_TYPES = { quick: '快速初筛', full: '全面筛查', deep: '专项深测', retest: '复评', verify: '独立验证' };
+  const EV_FINALS = ['a','o','e','i','u','v','ai','ei','ui','ao','ou','iu','ie','ve','er','an','en','in','un','vn','ang','eng','ing','ong','ia','iao','ian','iang','iong','ua','uo','uai','uan','uang','ueng','van'];
+  const EV_TONES = ['1','2','3','4'];
+  const evTargetId = (sound) => String(sound || '');
+  const evTargetLabel = (sound) => {
+    const id = evTargetId(sound);
+    if (id.startsWith('final:')) return `韵母 ${id.slice(6).replace(/v/g, 'ü')}`;
+    if (id.startsWith('tone:')) return ['','一声','二声','三声','四声'][Number(id.slice(5))] || id;
+    return id ? `声母 ${id}` : id;
+  };
+  const evAssistSoundId = (task) => {
+    const id = String(task?.sound || task?.item?.sound || '');
+    if (id.startsWith('final:')) return id.slice(6);
+    if (id.startsWith('tone:')) return '';
+    return task?.item?.targetSound || id;
+  };
   const EV_STATUS = {
     stable: '表现稳定',
     stimulable: '自主易错，跟读可纠正',
@@ -293,7 +314,8 @@
   }
   function evDiagram(sound) {
     try {
-      if (state.library?.guides?.[sound] && state.library.sounds?.some((x) => x.id === sound)) return articulationSvg(sound);
+      const guideId = evGuideId(sound);
+      if (guideId && state.library?.guides?.[guideId] && state.library.sounds?.some((x) => x.id === guideId)) return articulationSvg(guideId);
     } catch { /* 没有口形图时仍可练习 */ }
     return '';
   }
@@ -715,7 +737,7 @@
   function evStartWithConsent(type, sounds, parentVerified = false) {
     evPrepareGesture();
     if (type === 'deep' && !sounds.length) {
-      toast('请选择需要专项评测的声母');
+      toast('请选择需要专项评测的目标音');
       evRenderCenter();
       return;
     }
@@ -1022,7 +1044,7 @@
     evConsent(() => evLoadDaily());
   }
   async function evLoadDaily() {
-    const s = evOpen('daily', '今天的练习');
+    const s = evOpen('daily', '每日小测');
     try {
       const data = await api('/api/daily');
       if (!evAlive(s)) return;
@@ -1075,7 +1097,7 @@
     if (!evAlive(s) || ['uploading','busy'].includes(s.phase) || evGetPending(s)) return;
     evInterrupt(s);
     const t = s.data.tasks[s.index];
-    const guide = state.library?.guides?.[t.sound];
+    const guide = state.library?.guides?.[evGuideId(t.sound)];
     let clips = [];
     if (kind === 'instruction') clips = [evPrompt(s, 'independent')];
     else if (kind === 'simple') {
@@ -1204,7 +1226,7 @@
     if (!plan) return '';
     return `<div class="ev-stage-plans">${plan.targets.map((sound) => {
       const stage = plan.stages?.[sound]?.stage || 1;
-      return `<div class="ev-stage-plan"><strong>${evE(sound)}</strong><span>第 ${stage} 阶 · ${evE(EV_STAGES[stage - 1] || '')}</span></div>`;
+      return `<div class="ev-stage-plan"><strong>${evE(evTargetLabel(sound))}</strong><span>第 ${stage} 阶 · ${evE(EV_STAGES[stage - 1] || '')}</span></div>`;
     }).join('')}</div>`;
   }
 
@@ -1255,6 +1277,7 @@
       } else {
         const t = s.data.tasks[s.index];
         html += `<button class="secondary" data-ev-do="demo">${icon('speaker')}${t.independent && !s.prompted ? '想听示范' : '再听一遍'}</button>`;
+        html += `<button class="secondary" data-ev-do="help">需要帮助</button>`;
       }
       html += '</div>';
     }
@@ -1311,8 +1334,10 @@
         <h2>${resumed ? '我们接着上次继续吧' : daily ? '开始今天的练习吧' : d.status !== 'active' ? '我们来玩听一听' : '一起看图片，说一说'}</h2>
         <p>${daily ? '先听一听，再动动小嘴巴。' : d.status !== 'active' ? '听一听声音，找出听到的图片。' : '慢慢说，不着急。累了可以保存进度，改天继续。'}</p>
         ${daily ? evStagePath(s.plan) : ''}
-        ${evProgress(d.completed || 0, d.total || 0)}
-        <p class="ev-note">${daily ? '今天的练习' : '看图说话'}：${Number(d.completed) || 0} / ${Number(d.total) || 0}</p>
+        ${daily && s.plan?.targets?.length ? `<p class="ev-note">今天练：${evE(s.plan.targets.map(evTargetLabel).join('、'))}。先自己说，需要时再听示范或点“需要帮助”。</p>` : ''}
+        ${daily && d.shortages?.length ? `<p class="ev-note">${evE(d.shortages.join(' '))}</p>` : ''}
+        ${evProgress((Number(d.spoken ?? d.completed) || 0) + (Number(d.skipped) || 0), d.total || 0)}
+        <p class="ev-note">${daily ? `今天的练习：说过 ${Number(d.spoken ?? d.completed) || 0} · 跳过 ${Number(d.skipped) || 0} · 共 ${Number(d.total) || 0}` : `看图说话：${Number(d.completed) || 0} / ${Number(d.total) || 0}`}</p>
         <button class="primary wide ev-big" data-ev-do="begin">${icon('play')}${resumed ? '继续' : '开始'}</button>
       </div>${evFooter(s)}`;
     } else if (s.screen === 'rest') {
@@ -1370,7 +1395,7 @@
           </div>${evFooter(s)}`;
       } else {
         const t = d.tasks[s.index];
-        const guide = state.library?.guides?.[t.sound] || {};
+        const guide = state.library?.guides?.[evGuideId(t.sound)] || {};
         const hint = s.feedback?.hint;
         const hideWord = t.independent && !s.prompted && !s.simple;
         const stage = Math.max(1, Math.min(6, Number(t.stage) || 1));
@@ -1387,7 +1412,7 @@
           else hintHtml += `<p>可以先练一个简单的音，或者明天再练。</p><div class="ev-actions ev-center-actions">
             <button class="secondary" data-ev-do="simple">练一个简单的音</button><button class="secondary" data-ev-do="daily-skip">先跳过</button></div>`;
           hintHtml += '</div>';
-        } else if (stage === 2 && !t.independent) {
+        } else if (stage === 1 && !t.independent) {
           hintHtml = `<div class="ev-hint">${evDiagram(t.sound)}<p>${evE(guide.tip || '看看口形，慢慢说。')}</p></div>`;
         }
         html = `${evEnvironment()}<div class="ev-session-progress"><span>第 ${stage} 阶 · ${evE(EV_STAGES[stage - 1])}</span><span>${Math.min(s.index + 1, d.total)} / ${d.total}</span></div>
@@ -1426,6 +1451,14 @@
         case 'finish-record': evFinishRecording(s); break;
         case 'replay': if (s.mode === 'evaluation') evPlayEvaluationPrompt(s); break;
         case 'demo': evPlayDaily(s, 'demo'); break;
+        case 'help': {
+          const task = s.data.tasks[s.index];
+          evMarkPrompted(s);
+          post(`/api/daily/${evId(s.data.id)}/action`, { action: 'help', index: s.index }).catch(() => {});
+          try { sessionStorage.setItem('assist-return-daily', JSON.stringify({ dailyId: s.data.id, index: s.index })); } catch { /* ignore */ }
+          if (typeof renderAssist === 'function') renderAssist({ soundId: evAssistSoundId(task) || null, fromDaily: true });
+          break;
+        }
         case 'slow': evPlayDaily(s, 'slow'); break;
         case 'simple':
           s.simple = true;
@@ -1520,8 +1553,14 @@
 
   // 以下内容仅供家长使用。
   function evSoundPicker(name, selected = [], max = 4) {
+    const chip = (sound, label) => `<button type="button" class="ev-chip ${selected.includes(sound) ? 'ev-selected' : ''}" data-ev-sound="${sound}" aria-pressed="${selected.includes(sound)}">${evE(label)}</button>`;
     return `<div class="ev-sound-picker" data-ev-picker="${evE(name)}" data-max="${max}">
-      ${EV_INITIALS.map((sound) => `<button type="button" class="ev-chip ${selected.includes(sound) ? 'ev-selected' : ''}" data-ev-sound="${sound}" aria-pressed="${selected.includes(sound)}">${sound}</button>`).join('')}
+      <p class="ev-note">声母</p>
+      ${EV_INITIALS.map((sound) => chip(sound, sound)).join('')}
+      <p class="ev-note">韵母</p>
+      ${EV_FINALS.map((sound) => chip(`final:${sound}`, sound.replace(/v/g, 'ü'))).join('')}
+      <p class="ev-note">声调</p>
+      ${EV_TONES.map((sound) => chip(`tone:${sound}`, ['','一声','二声','三声','四声'][Number(sound)])).join('')}
     </div>`;
   }
   function evPicked(root, name) {
@@ -1536,11 +1575,43 @@
       if (!b) return;
       const selected = b.getAttribute('aria-pressed') === 'true';
       const max = Number(picker.dataset.max) || 4;
-      if (!selected && evPicked(root, name).length >= max) { toast(`最多选择 ${max} 个声母`); return; }
+      if (!selected && evPicked(root, name).length >= max) { toast(`最多选择 ${max} 个目标音`); return; }
       b.setAttribute('aria-pressed', String(!selected));
       b.classList.toggle('ev-selected', !selected);
       if (onChange) onChange(evPicked(root, name));
     });
+  }
+
+  function evCyclePanel(cycleData) {
+    const cycle = cycleData?.cycle;
+    if (!cycle) return '';
+    const until = cycleData.retestDue ? '今天可以复评本轮目标' : `距离本轮复评还有 ${Number(cycleData.daysUntilRetest) || 0} 天`;
+    const comparable = (cycleData.comparable || []).map((item) => {
+      const current = item.currentIndependent;
+      const currentText = current?.attempts ? `${current.correct}/${current.attempts}` : '还没有独立首答';
+      const baselineText = item.baselineAccuracy == null ? '基线未测' : `基线自主 ${evPct(item.baselineAccuracy)}`;
+      return `<li>${evE(item.label)}：${evE(baselineText)}，本轮独立首答 ${evE(currentText)}</li>`;
+    }).join('');
+    return `<div class="ev-cycle-panel">
+      <p class="ev-note">第 ${cycle.week} 周 · 第 ${cycle.round} 个双周 · 本轮目标：${evE((cycle.goals || []).map((g) => g.label || evTargetLabel(g.id)).join('、'))}。${evE(until)}。${evE(cycleData.baselineNote || '')}</p>
+      ${comparable ? `<ul class="ev-list">${comparable}</ul>` : ''}
+      ${cycleData.summaryDue ? `<div class="ev-notice"><strong>周期摘要</strong><p>${evE(cycleData.summary?.note || '12 周观察窗口已到，请家长对照基线决定下一步。时间不会自动升级。')}</p></div>` : ''}
+    </div>`;
+  }
+
+  function evAbilityPanel(profile) {
+    if (!profile) return '';
+    const rows = (profile.targets || []).slice(0, 12).map((item) => {
+      const evidence = item.evidence || {};
+      return `<article class="ev-pattern"><strong>${evE(item.label)} · ${evE(item.levelLabel || '未评估')}</strong>
+        <p class="ev-note">听辨 ${Number(evidence.listening?.correct) || 0}/${Number(evidence.listening?.answered) || 0} · 提示下 ${Number(evidence.promptedImitation?.correct) || 0}/${Number(evidence.promptedImitation?.attempts) || 0} · 独立首答 ${Number(evidence.independentFirst?.correct) || 0}/${Number(evidence.independentFirst?.attempts) || 0} · 新材料 ${Number(evidence.novel?.correct) || 0}/${Number(evidence.novel?.attempts) || 0} · 隔日 ${Number(evidence.delayed?.correct) || 0}/${Number(evidence.delayed?.attempts) || 0}</p></article>`;
+    }).join('');
+    const unknown = (profile.unknown || []).slice(0, 16).map((item) => item.label || item.id).join('、');
+    return `<section class="ev-card"><h2>能力档案</h2>
+      <p class="ev-note">练习阶段和能力证据分开看。听辨、提示下表现、独立首答和新材料分别记录。首期没有生活样本时，不会记为自然掌握。</p>
+      ${rows || '<p class="ev-note">还没有可汇总的练习或评测样本。</p>'}
+      ${unknown ? `<p class="ev-note">尚未评估：${evE(unknown)}${(profile.unknown || []).length > 16 ? ' 等' : ''}。未测项目保持未知。</p>` : ''}
+    </section>`;
   }
 
   function renderEvaluationCenter() { evParent(() => evRenderCenter()); }
@@ -1556,22 +1627,27 @@
       if (!evAlive(s)) return;
       const list = history.evaluations || [];
       const last = list.find((e) => e.status === 'completed');
-      const suggested = [...new Set([...(evChild()?.therapistTargets || []), ...(daily.plan?.targets || []), ...(last?.recommended || [])])].filter((x) => EV_INITIALS.includes(x)).slice(0, 2);
+      const suggested = [...new Set([...(evChild()?.therapistTargets || []), ...(daily.plan?.targets || []), ...(last?.recommended || [])])].filter(Boolean).slice(0, 4);
       s.body.innerHTML = `
         <div class="ev-disclaimer">${EV_DISCLAIMER}</div>
         ${evEnvironment()}
         <section class="ev-card"><h2>${evE(evChild()?.nickname || '孩子')}的发音评测</h2>
           <p class="ev-note">请在安静的环境中陪孩子看图说话。孩子自主命名时，请不要提前说出答案。评测可以随时保存，分几天完成。</p>
           <div class="ev-start-grid">
-            <div class="ev-option-card"><h3>快速初筛</h3><p>每个声母两道词首题，共 42 题。约 10～15 分钟，每 7 题可以休息。</p><button class="primary wide" data-start="quick">开始快速初筛</button></div>
-            <div class="ev-option-card"><h3>专项深测</h3><p>选择 1～4 个声母，结束时进行听辨。</p><button class="secondary wide" data-start="deep">开始专项深测</button></div>
-            <div class="ev-option-card"><h3>复评</h3><p>默认每个声母两道词首题，约 10～15 分钟。建议每 2～4 周复评。</p><button class="secondary wide" data-start="retest">开始复评</button></div>
+            <div class="ev-option-card"><h3>快速初筛</h3><p>每个声母两道词首题，共 42 题。约 10～15 分钟，每 7 题可以休息。这不是全部声韵调结论。</p><button class="primary wide" data-start="quick">开始快速初筛</button></div>
+            <div class="ev-option-card"><h3>全面筛查</h3><p>在声母之外，分组观察韵母和四声。可以保存，分几次测完。没测到的项目保持未知。</p><button class="secondary wide" data-start="full">开始全面筛查</button></div>
+            <div class="ev-option-card"><h3>专项深测</h3><p>选择 1～4 个目标音，结束时进行听辨。</p><button class="secondary wide" data-start="deep">开始专项深测</button></div>
+            <div class="ev-option-card"><h3>复评</h3><p>使用另一组材料，只比较同一目标。建议每两周复评当前目标。</p><button class="secondary wide" data-start="retest">开始复评</button></div>
+            <div class="ev-option-card"><h3>独立验证</h3><p>用没有练过的材料，在不给提示的情况下再看一次当前目标。</p><button class="secondary wide" data-start="verify">开始独立验证</button></div>
           </div>
-          ${daily.retestDue ? '<div class="ev-notice">距离上次评测已有两周或更久，可以进行复评了。</div>' : ''}
-          <details class="ev-details" ${suggested.length ? 'open' : ''}><summary>选择专项或复评的声母</summary>
-            <p class="ev-note">专项深测需选择 1～4 个声母。复评可不选，使用默认词组。</p>
+          ${daily.retestDue ? '<div class="ev-notice">本轮目标已经到了复盘时间。时间只提醒复评，不会自动升级。</div>' : ''}
+          ${evCyclePanel(daily.cycle)}
+          ${daily.cycle?.needsParentConfirm ? '<div class="ev-notice">已有训练计划。请家长确认后开启 12 周观察周期，原有进度会保留。<button type="button" class="secondary small" data-cycle-confirm>确认开启周期</button></div>' : ''}
+          ${evAbilityPanel(daily.cycle?.profile)}
+          <details class="ev-details" ${suggested.length ? 'open' : ''}><summary>选择专项、复评或验证的目标音</summary>
+            <p class="ev-note">专项深测需选择 1～4 个目标音。复评和独立验证可不选，默认使用本轮目标。</p>
             ${evSoundPicker('center', suggested, 4)}
-            <label class="ev-check"><input type="checkbox" id="ev-retest-selected"> 复评只测上面选中的声母</label>
+            <label class="ev-check"><input type="checkbox" id="ev-retest-selected"> 复评或独立验证只测上面选中的目标音</label>
           </details>
         </section>
         <section class="ev-card"><div class="ev-row"><h2>当前训练计划</h2><button class="secondary small" data-plan>编辑计划</button></div>
@@ -1593,12 +1669,20 @@
           const selected = evPicked(s.body, 'center');
           if (type === 'deep' && !selected.length) {
             s.body.querySelector('details').open = true;
-            toast('请选择 1～4 个需要专项评测的声母');
+            toast('请选择 1～4 个需要专项评测的目标音');
             return;
           }
-          const sounds = type === 'deep' || (type === 'retest' && s.body.querySelector('#ev-retest-selected').checked) ? selected : [];
+          const onlySelected = type === 'deep' || ((type === 'retest' || type === 'verify') && s.body.querySelector('#ev-retest-selected').checked);
+          const sounds = onlySelected ? selected : [];
           startEvaluation(type, sounds);
         };
+      });
+      s.body.querySelector('[data-cycle-confirm]')?.addEventListener('click', async () => {
+        try {
+          await post('/api/cycle/confirm', {});
+          toast('已开启观察周期');
+          evRenderCenter();
+        } catch (error) { toast(error.message || '确认失败'); }
       });
       s.body.querySelectorAll('[data-resume]').forEach((b) => { b.onclick = () => renderEvaluation(b.dataset.resume); });
       s.body.querySelectorAll('[data-report]').forEach((b) => { b.onclick = () => evOpenReport(b.dataset.report); });
@@ -1607,7 +1691,7 @@
 
   function evVerdict(v) {
     if (!v) return '<span class="ev-muted">未记录</span>';
-    const label = evLabel(EV_VERDICTS, v.verdict, '不确定');
+    const label = v.verdict === 'uncertain' && v.reviewed ? '已听过，暂不判断' : evLabel(EV_VERDICTS, v.verdict, '不确定');
     const detail = v.verdict === 'substitution' && v.detectedPhoneme ? ` → ${evE(v.detectedPhoneme)}` : '';
     const cls = Object.prototype.hasOwnProperty.call(EV_VERDICTS, v.verdict) ? v.verdict : 'uncertain';
     return `<span class="ev-verdict ev-v-${cls}">${evE(label)}${detail}</span>`;
@@ -1631,7 +1715,7 @@
       if (list.length) groups.push({ label: g.label || g.name || g.title || '发音分组', sounds: list });
     }
     const rest = sounds.filter((s) => !used.has(s.sound));
-    if (rest.length) groups.push({ label: groups.length ? '其他声母' : '声母', sounds: rest });
+    if (rest.length) groups.push({ label: groups.length ? '其他目标' : '目标音', sounds: rest });
     return groups;
   }
 
@@ -1656,9 +1740,10 @@
         <div class="ev-legend">${Object.entries(EV_STATUS).map(([k, v]) => `<span class="ev-state ev-state-${k}">${evE(v)}</span>`).join('')}</div>
         ${evGroups(r).map((g) => `<div class="ev-group"><h3>${evE(g.label)}</h3><div class="ev-report-sounds">${g.sounds.map((x) => {
           const status = Object.prototype.hasOwnProperty.call(EV_STATUS, x.status) ? x.status : 'insufficient';
-          return `<div class="ev-report-sound ev-state-${status}"><strong>${evE(x.sound)}</strong><span>${evE(EV_STATUS[status])}</span>
+          return `<div class="ev-report-sound ev-state-${status}"><strong>${evE(x.label || x.sound)}</strong><span>${evE(EV_STATUS[status])}</span>
             <small>自主 ${Number(x.correct) || 0}/${Number(x.scored) || 0}${x.repeatScored ? ` · 跟读 ${Number(x.repeatCorrect) || 0}/${Number(x.repeatScored)}` : ''}</small></div>`;
         }).join('')}</div></div>`).join('') || '<p class="ev-note">暂无发音记录。</p>'}
+        ${(r.unknown || []).length ? `<p class="ev-note">尚未评估：${evE(r.unknown.slice(0, 24).map((x) => x.label || x.id).join('、'))}${r.unknown.length > 24 ? ' 等' : ''}。未测项目保持未知，不会判为错误。</p>` : ''}
       </section>
       <section class="ev-card"><h2>规律性发音模式</h2>
         ${(r.patterns || []).length ? r.patterns.map((p) => `<div class="ev-pattern"><strong>${evE(p.label)}</strong><p>${evE((p.examples || []).join('；'))}</p><p class="ev-note">相关词语：${evE((p.words || []).join('、'))}</p></div>`).join('') : '<p class="ev-note">暂未发现重复出现的规律性发音模式。</p>'}
@@ -1667,10 +1752,10 @@
         ${(r.notes || []).length ? `<ul class="ev-list">${r.notes.map((n) => `<li>${evE(n)}</li>`).join('')}</ul>` : '<p class="ev-note">请结合孩子的年龄和日常语言环境理解本次结果。</p>'}
       </section>
       <section class="ev-card"><h2>与上次评测对比</h2>
-        ${comparison ? `<p class="ev-note">对比 ${evE(evTime(comparison.createdAt))} 的评测，仅比较两次都有有效结果的声母。</p>
-          <p>共同声母平均正确率：${evPct(comparison.before)} → <strong>${evPct(comparison.after)}</strong>（${evE(change(Number(comparison.change) || 0))} 个百分点）</p>
-          <div class="ev-table-wrap"><table class="ev-table"><thead><tr><th>声母</th><th>上次</th><th>本次</th><th>变化</th></tr></thead><tbody>
-          ${(comparison.sounds || []).map((c) => `<tr><td><strong>${evE(c.sound)}</strong></td><td>${evPct(c.before)}</td><td>${evPct(c.after)}</td><td>${evE(change(Number(c.change) || 0))}</td></tr>`).join('')}
+        ${comparison ? `<p class="ev-note">对比 ${evE(evTime(comparison.createdAt))} 的评测，仅比较两次都有有效结果的同一目标。</p>
+          <p>共同目标平均正确率：${evPct(comparison.before)} → <strong>${evPct(comparison.after)}</strong>（${evE(change(Number(comparison.change) || 0))} 个百分点）</p>
+          <div class="ev-table-wrap"><table class="ev-table"><thead><tr><th>目标</th><th>上次</th><th>本次</th><th>变化</th></tr></thead><tbody>
+          ${(comparison.sounds || []).map((c) => `<tr><td><strong>${evE(evTargetLabel(c.sound))}</strong></td><td>${evPct(c.before)}</td><td>${evPct(c.after)}</td><td>${evE(change(Number(c.change) || 0))}</td></tr>`).join('')}
           </tbody></table></div>` : '<p class="ev-note">暂无可对比的以往评测。</p>'}
       </section>`;
   }
@@ -1680,27 +1765,35 @@
     const recommended = (r.recommended || []).map((x) => x.sound);
     const targets = recommended.length ? recommended.slice(0, 2) : [...(plan?.targets || [])];
     const stages = {};
-    for (const sound of EV_INITIALS) stages[sound] = plan?.stages?.[sound]?.stage || 1;
+    for (const sound of [...EV_INITIALS, ...targets, ...(plan?.targets || [])]) stages[sound] = plan?.stages?.[sound]?.stage || stages[sound] || 1;
     for (const rec of r.recommended || []) {
       if (Number.isInteger(rec.stage) && rec.stage >= 1 && rec.stage <= 6) stages[rec.sound] = rec.stage;
     }
-    return { targets, stages, sourceEvalId: data.evaluation.id };
+    const cardQuota = plan?.cardQuota != null ? Number(plan.cardQuota) : undefined;
+    return { targets, stages, sourceEvalId: data.evaluation.id, cardQuota };
   }
 
-  function evPlanEditor(draft, plan, report = null) {
+  function evPlanEditor(draft, plan, report = null, cardMain = null) {
     const recommended = report?.recommended || [];
     const pendingReview = Number(report?.summary?.pendingReview) || 0;
+    const cardQuota = Number(draft.cardQuota ?? plan?.cardQuota) || 32;
     return `<div class="ev-plan-editor">
       ${pendingReview ? `<div class="ev-notice">还有 ${pendingReview} 条录音需要家长回听复核。请先完成复核，再确认训练计划。</div>` : ''}
-      ${report ? (recommended.length ? `<p>推荐先练习：</p><ul class="ev-list">${recommended.map((x) => `<li><strong>${evE(x.sound)}</strong> — ${evE(x.reason || '')}${x.contrast ? `（注意与 ${evE(x.contrast)} 区分）` : ''}</li>`).join('')}</ul>` : '<p class="ev-note">本次没有特别需要加强的推荐音，可以手动选择练习目标。</p>') : ''}
-      <p class="ev-note">建议选择 1～2 个目标音，最多 4 个。保存后会重新生成今天尚未完成的练习。</p>
+      ${report ? (recommended.length ? `<p>推荐先练习：</p><ul class="ev-list">${recommended.map((x) => `<li><strong>${evE(evTargetLabel(x.sound))}</strong> — ${evE(x.reason || '')}${x.contrast ? `（注意与 ${evE(x.contrast)} 区分）` : ''}</li>`).join('')}</ul>` : '<p class="ev-note">本次没有特别需要加强的推荐音，可以手动选择练习目标。</p>') : ''}
+      <label class="ev-note" for="ev-card-quota">每个音每天主练</label>
+      <select id="ev-card-quota">
+        ${[8, 16, 24, 32, 40, 48, 56, 64].map((size) => `<option value="${size}" ${cardQuota === size ? 'selected' : ''}>${size}</option>`).join('')}
+      </select>
+      <p class="ev-note">每组 16 个。默认每个音 32 个，也就是 2 组。每天先做主练，再做大约 12 个词的小测。保存后，今天已经做过的词会留下，还没做的题会按新计划重排。</p>
       ${evSoundPicker('plan', draft.targets, 4)}
       <div class="ev-plan-targets">${draft.targets.length ? draft.targets.map((sound) => {
         const m = plan?.mastery?.[sound];
-        return `<div class="ev-plan-target"><label><strong>声母 ${evE(sound)}</strong>
-          <select data-ev-stage="${evE(sound)}" aria-label="${evE(sound)} 的练习阶段">${EV_STAGES.map((label, i) => `<option value="${i + 1}" ${Number(draft.stages[sound] || 1) === i + 1 ? 'selected' : ''}>第 ${i + 1} 阶 · ${label}</option>`).join('')}</select></label>
+        const stage = Number(draft.stages[sound] || 1);
+        const rec = (cardMain?.sounds || []).find((item) => item.sound === sound);
+        return `<div class="ev-plan-target"><p><strong>${evE(evTargetLabel(sound))}</strong> · 第 ${stage} 阶 · ${evE(EV_STAGES[stage - 1] || '')}</p>
+          ${rec?.shortage ? `<p class="ev-note">${evE(rec.shortage)}</p>` : ''}
           ${m ? `<p class="ev-note">已练 ${Number(m.days) || 0} 天 · ${Number(m.words) || 0} 个词 · 首次正确率 ${evPct(m.accuracy)}${m.promptRate != null ? ` · 使用示范 ${evPct(m.promptRate)}` : ''}</p>
-          ${m.ready && m.stage < 6 ? `<button type="button" class="secondary small" data-ev-advance="${evE(sound)}">已达到进阶条件，进入下一阶段</button>` : m.ready ? '<p class="ev-note">当前阶段表现稳定，可以进行复评。</p>' : ''}` : ''}
+          ${m.ready && m.stage < 6 ? `<button type="button" class="secondary small" data-ev-advance="${evE(sound)}">独立表现已达到观察条件，请家长确认是否进阶</button>` : `<p class="ev-note">${evE(m.advanceReason || '独立样本还不够时，不自动升级。')}</p>`}` : ''}
         </div>`;
       }).join('') : '<p class="ev-note">请至少选择一个目标音。</p>'}</div>
       <button type="button" class="primary wide" data-ev-save-plan ${draft.targets.length && !pendingReview ? '' : 'disabled'}>${plan ? '保存训练计划' : '确认并开始按此计划练习'}</button>
@@ -1709,14 +1802,18 @@
 
   function evBindPlanEditor(s, container, plan, report, redraw) {
     const draft = s.draft;
+    const quotaSelect = container.querySelector('#ev-card-quota');
+    if (quotaSelect) {
+      quotaSelect.onchange = () => {
+        draft.cardQuota = Number(quotaSelect.value);
+        draft.dirty = true;
+      };
+    }
     evBindPicker(container, 'plan', (selected) => {
       // 保留原有目标顺序，新增目标放在后面。
       draft.targets = [...draft.targets.filter((x) => selected.includes(x)), ...selected.filter((x) => !draft.targets.includes(x))];
       draft.dirty = true;
       redraw();
-    });
-    container.querySelectorAll('[data-ev-stage]').forEach((el) => {
-      el.onchange = () => { draft.stages[el.dataset.evStage] = Number(el.value); draft.dirty = true; };
     });
     container.querySelectorAll('[data-ev-advance]').forEach((b) => {
       b.onclick = () => {
@@ -1741,16 +1838,17 @@
         save.disabled = true;
         try {
           const stages = Object.fromEntries(draft.targets.map((sound) => [sound, Number(draft.stages[sound] || 1)]));
-          const body = { targets: draft.targets, stages };
+          const cardQuota = Number(container.querySelector('#ev-card-quota').value);
+          const body = { targets: draft.targets, stages, cardQuota };
           if (draft.sourceEvalId) body.sourceEvalId = draft.sourceEvalId;
           const result = await post('/api/plan', body);
           if (!evAlive(s)) return;
           toast('训练计划已保存');
           s.savedPlan = result.plan;
           const dialog = modal('训练计划已保存', `<div class="ev-dialog">${evStagePath(result.plan)}
-            <div class="ev-stack"><button class="primary wide" id="ev-plan-practice">开始今天的练习</button>
+            <div class="ev-stack"><button class="primary wide" id="ev-plan-practice">开始今天的主练</button>
             <button class="secondary wide" id="ev-plan-home">回到儿童首页</button></div></div>`);
-          dialog.querySelector('#ev-plan-practice').onclick = () => { dialog.close(); renderDailyPractice(); };
+          dialog.querySelector('#ev-plan-practice').onclick = () => { dialog.close(); startCardMain(); };
           dialog.querySelector('#ev-plan-home').onclick = () => { dialog.close(); renderHome(); };
           save.disabled = false;
         } catch (error) {
@@ -1762,9 +1860,11 @@
 
   function renderTrainingPlan() { evParent(() => evOpenPlan()); }
   async function evOpenPlan(sourceEvalId = null) {
-    const s = evOpen('training-plan', '训练计划', 'center', true);
+    const s = evOpen('training-plan', '训练计划', 'parent', true);
     try {
-      const [planData, history] = await Promise.all([api('/api/plan'), api('/api/evaluations')]);
+      const [planData, history, cycleData, dailyData] = await Promise.all([
+        api('/api/plan'), api('/api/evaluations'), api('/api/cycle'), api('/api/daily').catch(() => null),
+      ]);
       if (!evAlive(s)) return;
       const plan = planData.plan;
       const source = sourceEvalId || plan?.sourceEvalId || (history.evaluations || []).find((e) => e.status === 'completed')?.id;
@@ -1777,20 +1877,48 @@
       if (plan) {
         s.draft = {
           targets: [...plan.targets],
-          stages: Object.fromEntries(EV_INITIALS.map((x) => [x, plan.stages?.[x]?.stage || 1])),
+          stages: Object.fromEntries(plan.targets.map((x) => [x, plan.stages?.[x]?.stage || 1])),
           sourceEvalId: plan.sourceEvalId || null,
+          cardQuota: plan.cardQuota != null ? Number(plan.cardQuota) : undefined,
         };
       } else if (reportData) s.draft = evNewDraft(reportData, null);
       else s.draft = {
-        targets: (evChild()?.therapistTargets || []).filter((x) => EV_INITIALS.includes(x)).slice(0, 4),
-        stages: Object.fromEntries(EV_INITIALS.map((x) => [x, 1])), sourceEvalId: null,
+        targets: (evChild()?.therapistTargets || []).filter(Boolean).slice(0, 4),
+        stages: {}, sourceEvalId: null,
       };
       const draw = () => {
         const y = window.scrollY;
+        const cycle = cycleData?.cycle;
+        const suggestions = cycleData?.suggestions || [];
+        const openEvals = (history.evaluations || []).filter((item) => item.status === 'active');
         s.body.innerHTML = `<section class="ev-card"><h2>${evE(evChild()?.nickname || '孩子')}的训练计划</h2>
-          <div id="ev-plan-container">${evPlanEditor(s.draft, plan, reportData?.report || null)}</div></section>
+          ${openEvals.length ? `<div class="ev-notice">还有评测没有做完。可以先做完，再改训练计划。${openEvals.map((item) => `<button type="button" class="secondary small" data-resume-eval="${evE(item.id)}">继续${evE(evType(item.type))}</button>`).join('')}</div>` : ''}
+          ${cycle ? evCyclePanel(cycleData) : '<p class="ev-note">确认计划后开始 12 周观察。时间只提醒复盘，不会自动升级。</p>'}
+          ${cycleData?.needsParentConfirm ? '<div class="ev-notice">已有训练计划。请家长确认后开启观察周期，原有进度会保留。<button type="button" class="secondary small" data-cycle-confirm>确认开启周期</button></div>' : ''}
+          <div id="ev-plan-container">${evPlanEditor(s.draft, plan, reportData?.report || null, dailyData?.cardMain)}</div></section>
+          ${evAbilityPanel(cycleData?.profile)}
+          ${suggestions.length ? `<section class="ev-card"><h2>本轮建议</h2>${suggestions.map((item) => `<article class="ev-pattern"><strong>${evE(item.goal.label || evTargetLabel(item.goal.id))} · ${evE(item.suggestion.label)}</strong><p>${evE(item.suggestion.reason)}</p><p class="ev-note">能力：${evE(item.summary.levelLabel || '未评估')}。独立首答 ${Number(item.summary.evidence?.independentFirst?.correct) || 0}/${Number(item.summary.evidence?.independentFirst?.attempts) || 0}。</p><button type="button" class="secondary small" data-cycle-action="${evE(item.suggestion.action)}" data-cycle-target="${evE(item.goal.id)}">请家长确认：${evE(item.suggestion.label)}</button></article>`).join('')}</section>` : ''}
           <section class="ev-card"><h2>六个练习阶段</h2><ol class="ev-ladder">${EV_STAGES.map((x) => `<li>${evE(x)}</li>`).join('')}</ol>
-          <p class="ev-note">在至少 3 个不同日期练习、覆盖至少 4 个不同词，首次有效发音正确率达到 80%，并逐步减少提示后，可以考虑进入下一阶段。</p></section>`;
+          <p class="ev-note">先练到能发出，再减少提示，然后进入音节、词语和短句。听辨和对立词按需要穿插，不作为固定起点。日常保持只表示继续用短句练习，没有生活样本时不会记为自然掌握。独立进阶只作家庭观察参考：至少 3 个有效训练日、4 种材料、10 次独立首答、正确率至少 80%，并且有新材料和隔日无提示成功。全靠示范即使全对，也不算独立掌握。</p></section>`;
+        s.body.querySelector('[data-cycle-confirm]')?.addEventListener('click', async () => {
+          try {
+            await post('/api/cycle/confirm', {});
+            toast('已开启观察周期');
+            evOpenPlan(sourceEvalId);
+          } catch (error) { toast(error.message || '确认失败'); }
+        });
+        s.body.querySelectorAll('[data-cycle-action]').forEach((button) => {
+          button.onclick = async () => {
+            try {
+              await post('/api/cycle/review', { action: button.dataset.cycleAction, targetId: button.dataset.cycleTarget, reason: '家长确认本轮建议' });
+              toast('已记录家长确认');
+              evOpenPlan();
+            } catch (error) { toast(error.message || '确认失败'); }
+          };
+        });
+        s.body.querySelectorAll('[data-resume-eval]').forEach((button) => {
+          button.onclick = () => renderEvaluation(button.dataset.resumeEval);
+        });
         evBindPlanEditor(s, s.body.querySelector('#ev-plan-container'), plan, reportData?.report || null, draw);
         window.scrollTo(0, y);
       };
@@ -1805,15 +1933,17 @@
     s.reportId = id;
     s.filter = 'all';
     try {
-      const [data, planData, session] = await Promise.all([
+      const [data, planData, session, dailyData] = await Promise.all([
         api(`/api/evaluations/${evId(id)}/report`),
         api('/api/plan'),
         api(`/api/evaluations/${evId(id)}`),
+        api('/api/daily').catch(() => null),
       ]);
       if (!evAlive(s)) return;
       s.data = data;
       s.plan = planData.plan;
       s.session = session;
+      s.cardMain = dailyData?.cardMain || null;
       s.draft = evNewDraft(data, s.plan);
       evDrawReport(s);
     } catch (error) { evLoadError(s, error, () => evOpenReport(id)); }
@@ -1878,8 +2008,8 @@
       ${listening.length ? `<section class="ev-card"><h2>听辨结果</h2>
         <p>已回答 ${listening.filter((q) => q.done && !q.skipped).length} / ${listening.length} 题，答对 ${listening.filter((q) => q.correct).length} 题，跳过 ${listening.filter((q) => q.skipped).length} 题。</p>
         ${pendingListening ? '<button class="secondary" data-report-action="resume">继续听辨题</button>' : ''}</section>` : ''}
-      <section class="ev-card"><h2>下一步训练计划</h2><div id="ev-plan-container">${evPlanEditor(s.draft, s.plan, d.report)}</div>
-        <div class="ev-actions ev-top-space">${deepTargets.length ? `<button class="secondary" data-report-action="deep">专项深测：${evE(deepTargets.join('、'))}</button>` : ''}
+      <section class="ev-card"><h2>下一步训练计划</h2><div id="ev-plan-container">${evPlanEditor(s.draft, s.plan, d.report, s.cardMain)}</div>
+        <div class="ev-actions ev-top-space">${deepTargets.length ? `<button class="secondary" data-report-action="deep">专项深测：${evE(deepTargets.map(evTargetLabel).join('、'))}</button>` : ''}
         <button class="secondary" data-report-action="retest">开始复评</button></div></section>
       <section class="ev-card"><h2>逐词录音与复核</h2>
         <p class="ev-note">先听录音，再点选复核结果。报告会随复核更新。标星录音会长期保留。</p>
@@ -1896,7 +2026,7 @@
         <button class="ev-danger" data-report-action="delete">删除这次评测</button></section>`;
     const redrawPlan = () => {
       const container = s.body.querySelector('#ev-plan-container');
-      container.innerHTML = evPlanEditor(s.draft, s.plan, d.report);
+      container.innerHTML = evPlanEditor(s.draft, s.plan, d.report, s.cardMain);
       evBindPlanEditor(s, container, s.plan, d.report, redrawPlan);
     };
     evBindPlanEditor(s, s.body.querySelector('#ev-plan-container'), s.plan, d.report, redrawPlan);
@@ -2039,14 +2169,6 @@
   function evaluationHomeHtml() {
     return `<section class="ev-home" id="ev-home" aria-live="polite"></section>`;
   }
-  function evHomeLink(action, picture, title, note, tone = 3) {
-    return `<button type="button" class="home-tile tone-${tone}" data-home="${evE(action)}">
-      <span class="home-tile-picture" aria-hidden="true">${picture}</span>
-      <strong>${evE(title)}</strong>
-      <span>${evE(note)}</span>
-    </button>`;
-  }
-
   async function bindEvaluationHome() {
     const root = document.querySelector('#ev-home');
     const parentRoot = document.querySelector('#home-parent');
@@ -2066,67 +2188,58 @@
     try {
       const data = await api('/api/daily');
       if (!valid()) return;
-      const active = data.activeEvaluation;
       const plan = data.plan;
       const daily = data.daily;
+      const cardMain = data.cardMain;
       let html = '';
-      let parentHtml = '';
-      if (plan && daily) {
-        const done = daily.status === 'completed';
-        const listeningDone = (daily.listening || []).filter((q) => q.done).length;
-        const total = (daily.total || 0) + (daily.listening || []).length;
-        const completed = (daily.completed || 0) + listeningDone;
-        const targets = (plan.targets || []).filter(Boolean).join('、');
+      const quizStats = () => {
+        const listeningDone = (daily?.listening || []).filter((q) => q.done).length;
+        return {
+          quizDone: daily?.status === 'completed',
+          total: (daily?.total || 0) + (daily?.listening || []).length,
+          spoken: (daily?.spoken ?? daily?.completed ?? 0) + listeningDone,
+          skipped: Number(daily?.skipped) || 0,
+        };
+      };
+      const quizCard = () => {
+        const { quizDone, total, spoken, skipped } = quizStats();
+        return `<div class="ev-card ev-home-card">
+  <span class="ev-tag">每日小测</span>
+  <p>说过 ${spoken} · 跳过 ${skipped} · 共 ${total}</p>
+  <button class="secondary wide" data-home="daily">${quizDone ? '看看今天的小测' : '开始小测'}</button>
+</div>`;
+      };
+      if (plan && cardMain) {
+        const sounds = cardMain.sounds || [];
+        const cardDone = sounds.every((item) => item.done >= item.total);
+        const cardStarted = sounds.some((item) => item.done > 0);
+        const targets = (plan.targets || []).filter(Boolean).map(evTargetLabel).join('、');
         html += `<div class="ev-card ev-home-card">
-          <div class="home-hero home-hero-static">
-            <span class="home-hero-picture" aria-hidden="true">${done ? '🌟' : '🐰'}</span>
-            <span class="home-hero-copy">
-              <span class="ev-tag">今天的练习 · 约 5 分钟</span>
-              <strong>${done ? '今天的练习完成啦' : '一起动动小嘴巴吧'}</strong>
-              <span>${targets ? `今天练 ${evE(targets)}` : `已完成 ${completed} / ${total}`}</span>
-            </span>
-          </div>
-          ${evProgress(completed, total)}
-          <p>已完成 ${completed} / ${total}</p>
-          <button class="primary wide ev-big" data-home="daily">${icon(done ? 'home' : 'play')}${done ? '看看今天的练习' : completed ? '继续今天的练习' : '开始练习'}</button></div>`;
+  <div class="home-hero home-hero-static">
+    <span class="home-hero-copy">
+      <span class="ev-tag">今天的主练</span>
+      <strong>${cardDone ? '今天的主练完成啦' : '一起动动小嘴巴吧'}</strong>
+      <span>${targets ? `今天练 ${evE(targets)}` : ''}</span>
+    </span>
+  </div>
+  ${sounds.map((item) => `<p>${evE(evTargetLabel(item.sound))} · 已练 ${item.done} / ${item.total} · 第 ${item.groupIndex} 组 / 共 ${item.groupCount} 组${item.shortage ? ` · ${evE(item.shortage)}` : ''}</p>`).join('')}
+  <button class="primary wide ev-big" data-home="card-main">${cardDone ? '看看今天的主练' : cardStarted ? '继续今天的主练' : '开始主练'}</button>
+</div>`;
+        html += quizCard();
       } else if (plan) {
-        html += `<div class="ev-card ev-home-card">
-          <div class="home-hero home-hero-static">
-            <span class="home-hero-picture" aria-hidden="true">🐰</span>
-            <span class="home-hero-copy"><span class="ev-tag">今天的练习</span><strong>一起动动小嘴巴吧</strong></span>
-          </div>
-          <button class="primary wide ev-big" data-home="daily">${icon('play')}开始练习</button></div>`;
-      } else if (data.lastEvaluation) {
-        parentHtml += evHomeLink('confirm-plan', '🌼', '确认练习计划', '请家长看一看', 3);
-      } else if (!active) {
-        parentHtml += evHomeLink('start', '🔒', '小测验', '请家长 · 约 10～15 分钟', 3);
-      }
-      if (active) {
-        parentHtml += evHomeLink('resume', '📝', '继续小测验', `${Number(active.completed) || 0} / ${Number(active.total) || 0}`, 1);
-      }
-      if (data.retestDue && !active) {
-        parentHtml += evHomeLink('retest', '🔁', '安排复评', '请家长', 2);
+        html += quizCard();
       }
       root.innerHTML = html + evEnvironment();
-      if (parentRoot) parentRoot.innerHTML = parentHtml;
+      if (parentRoot) parentRoot.innerHTML = '';
       paintPractice(data);
-      const bindHomeActions = (scope) => {
-        scope?.querySelectorAll('[data-home]').forEach((b) => {
-          b.onclick = () => {
-            if (!valid()) return;
-            evPrepareGesture();
-            switch (b.dataset.home) {
-              case 'daily': renderDailyPractice(); break;
-              case 'resume': renderEvaluation(active.id); break;
-              case 'start': openParentGate(() => evStartWithConsent('quick', [], true)); break;
-              case 'confirm-plan': openParentGate(() => evOpenReport(data.lastEvaluation.id)); break;
-              case 'retest': openParentGate(() => evRenderCenter()); break;
-            }
-          };
-        });
-      };
-      bindHomeActions(root);
-      bindHomeActions(parentRoot);
+      root.querySelectorAll('[data-home]').forEach((b) => {
+        b.onclick = () => {
+          if (!valid()) return;
+          evPrepareGesture();
+          if (b.dataset.home === 'daily') renderDailyPractice();
+          else if (b.dataset.home === 'card-main') startCardMain();
+        };
+      });
     } catch (error) {
       if (!valid()) return;
       root.innerHTML = `<div class="ev-card ev-center"><p>${evE(error.message || '暂时无法加载今天的练习')}</p><button class="secondary" data-home-retry>重新加载</button></div>`;
@@ -2138,12 +2251,12 @@
 
   function evaluationParentHtml() {
     return `<section class="ev-parent" id="ev-parent"><div class="ev-card">
-      <h2>评测与个性化练习</h2>
-      <p class="ev-note">了解孩子的发音情况，安排每天的练习，并查看历次报告。</p>
+      <h2>今天的计划</h2>
+      <p class="ev-note">这里决定今天练哪几个音、练到哪一阶。评测用来安排和复查这套计划。</p>
       <div class="ev-parent-actions">
         <button type="button" class="primary" data-ev-parent="center">评测中心与历史报告</button>
         <button type="button" class="secondary" data-ev-parent="plan">编辑训练计划</button>
-        <button type="button" class="secondary" data-ev-parent="daily">今天的练习</button>
+        <button type="button" class="secondary" data-ev-parent="daily">每日小测</button>
       </div></div></section>`;
   }
   function bindEvaluationParent() {

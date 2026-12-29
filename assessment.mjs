@@ -5,6 +5,7 @@ import { toneOf } from './curriculum.mjs';
 import { checkAudio } from './audio.mjs';
 import { classifyTranscript } from './providers.mjs';
 import { parsePinyin as parse, plainPinyin as plain } from './pinyin-parts.mjs';
+import { applyPracticeDecision } from './practice-decision.mjs';
 
 const require = createRequire(import.meta.url);
 const { pinyin } = require('pinyin-pro');
@@ -326,7 +327,7 @@ export function pronunciationIssues(result) {
   return issues.sort((a, b) => Number(b.target) - Number(a.target));
 }
 
-export function withPronunciationFeedback(result, word, sound) {
+export function withPronunciationFeedback(result, word, sound, observation = null) {
   if (word && result && !result.noSpeech && !result.verdict) result = attachTargetVerdict(result, word, sound);
   const issues = pronunciationIssues(result);
   let effect = '未评分';
@@ -336,8 +337,9 @@ export function withPronunciationFeedback(result, word, sound) {
     else if (result.score >= 70) effect = '比较接近，需要巩固';
     else effect = '需要继续练习';
   }
-  const practiceNext = recommendPractice(result, word, sound);
-  return { ...result, issues, effect, feedbackVersion: 2, ...(practiceNext ? { practiceNext } : {}) };
+  const described = { ...result, issues, effect, feedbackVersion: 2 };
+  if (!word) return described;
+  return applyPracticeDecision(described, word, sound, observation);
 }
 
 function extractJson(text) {
@@ -438,6 +440,7 @@ export async function assessRecording(wav, word, sound, guide, config) {
   if (rejected) return rejected;
   let result = await assessSpeech(wav, samples, word, sound, guide, config);
   if (!result.noSpeech) result = attachTargetVerdict(result, word, sound);
+  try { result = { ...result, qa: checkAudio(wav) }; } catch { /* Quality numbers stay on the server. */ }
   const checkTone = word.lesson === 'tones' || word.level === 'syllable';
   if (!checkTone) return result;
   const expected = [1, 2, 3, 4].includes(word.tone) ? word.tone : toneOf(word.pinyin);
@@ -462,6 +465,7 @@ export async function assessRecording(wav, word, sound, guide, config) {
     output.score = Math.min(result.score, 69);
     output.feedback = tone.message;
   }
+  try { output.qa = checkAudio(wav); } catch { /* Quality numbers stay on the server. */ }
   return output;
 }
 

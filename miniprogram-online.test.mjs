@@ -34,7 +34,7 @@ function start({ mode = 'online', token = 'good', respond = () => null } = {}) {
     if (r.path === '/api/me') return [200, ME];
     if (r.path === '/api/sessions') return [200, { id: 's1' }];
     if (r.path.startsWith('/api/attempts?')) return [200, { id: 'a1' }];
-    if (r.path.endsWith('/assess?stored=1')) return [200, { score: 92, feedback: '真棒', recognized: '狗' }];
+    if (r.path.endsWith('/assess?stored=1')) return [200, { score: 92, feedback: '真棒', recognized: '狗', decision: { version: 1, state: 'uncertain', action: 'continue', message: '谢谢你说给我听。' } }];
     return [200, { ok: true }];
   };
   globalThis.wx = {
@@ -79,6 +79,17 @@ async function openPractice(options) {
   const count = (part) => env.requests.filter((r) => r.path.includes(part)).length;
   return { ...env, page, record, count };
 }
+
+test('a high score marked uncertain is not treated as clear', () => {
+  start();
+  const scoring = load('utils/scoring.js');
+  const uncertain = scoring.view({ score: 100, decision: { version: 1, state: 'uncertain', action: 'continue' } });
+  assert.equal(uncertain.clear, false);
+  assert.equal(uncertain.message, '谢谢你说给我听。');
+  const legacy = scoring.view({ score: 100, feedback: '真棒' });
+  assert.equal(legacy.clear, false);
+  assert.match(legacy.message, /再听示范|下一个/);
+});
 
 test('every mini program word maps to a server item with the same sound', () => {
   const words = [...JSON.parse(fs.readFileSync(path.join(root, 'content/words.json'), 'utf8')).words, ...extraWords, ...allSyllables()];
@@ -152,8 +163,9 @@ test('a deleted child selection is forgotten and the default child is used', asy
 test('a recording is uploaded as mp3 and scored', async () => {
   const { page, record, requests, count } = await openPractice();
   await record();
-  assert.equal(page.data.result.score, 92);
-  assert.equal(page.data.result.heard, '狗');
+  assert.equal(page.data.result.clear, false);
+  assert.equal(page.data.result.message, '谢谢你说给我听。');
+  assert.equal(page.data.result.heard, '');
   const upload = requests.find((r) => r.path.startsWith('/api/attempts?'));
   assert.equal(upload.header['Content-Type'], 'audio/mpeg');
   assert.ok(upload.data instanceof ArrayBuffer);
@@ -190,7 +202,7 @@ test('scoring again after a failure does not upload twice', async () => {
   assert.equal(page.data.mine, 'tmp');
   page.requestScore();
   await settle();
-  assert.equal(page.data.result.score, 92);
+  assert.equal(page.data.result.message, '谢谢你说给我听。');
   assert.equal(count('/api/attempts?'), 1);
 });
 
@@ -216,7 +228,8 @@ test('recording waits for consent, and declining keeps it on the phone', async (
   agreed.recorder.fireStop({ tempFilePath: 'tmp', duration: 900 });
   await settle();
   assert.equal(agreed.count('/api/family/consent'), 1);
-  assert.equal(agreed.page.data.result.score, 92);
+  assert.equal(agreed.page.data.result.clear, false);
+  assert.equal(agreed.page.data.result.message, '谢谢你说给我听。');
 });
 
 test('recording still works on the phone without signing in or network', async () => {

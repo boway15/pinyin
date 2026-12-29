@@ -75,7 +75,7 @@ function updateLearningProgressUI() {
   document.querySelectorAll('[data-mastery]').forEach((el) => { el.textContent = soundCountHtml(el.dataset.mastery); });
   const daily = document.querySelector('#daily-review-slot');
   if (daily) {
-    daily.innerHTML = dailyReviewHtml();
+    daily.innerHTML = homePlanTargets.length ? '' : dailyReviewHtml();
     bindDailyReview();
   }
   paintHomeSounds();
@@ -133,7 +133,7 @@ function bindLessons(soundId, level = state.level) {
   app.querySelectorAll('[data-lesson]').forEach((b) => {
     b.onclick = () => {
       const stage = b.dataset.lesson;
-      if (stage === 'words') startSoundSheet(soundId, soundSheetSections(soundId).find((section) => section.id !== 'single')?.id || 'all');
+      if (stage === 'words') renderSound(soundId);
       else startLesson(soundId, stage);
     };
   });
@@ -141,8 +141,8 @@ function bindLessons(soundId, level = state.level) {
 }
 function startLesson(soundId, stage) {
   const ids = state.library.lessons?.[soundId]?.[stage] || [];
-  if (!ids.length) return;
-  startSession([soundId], [], ids, stage === 'sentences' ? 'sentence' : 'syllable', false, false,
+  if (!ids.length) return Promise.resolve();
+  return startSession([soundId], [], ids, stage === 'sentences' ? 'sentence' : 'syllable', false, false,
     { type: 'lesson', soundId, stage });
 }
 
@@ -226,6 +226,7 @@ async function playListeningQuestion(game) {
 
 function renderListeningGame(game, autoPlay = false) {
   if (game.index >= game.questions.length) {
+    if (typeof finishCoachDrillIfNeeded === 'function' && finishCoachDrillIfNeeded()) return;
     setView('listening', `<section class="page listening-page">
       ${pageHeader('听一听，分一分', 'home')}
       <div class="panel listening-panel">
@@ -285,7 +286,7 @@ function renderListeningGame(game, autoPlay = false) {
       ${game.solved ? `<button class="primary" id="listen-next">${game.index + 1 === game.questions.length ? '完成啦' : '下一个'}${icon('next')}</button>` : ''}
     </div>
   </section>`;
-  on('#page-back', () => renderSound(game.soundId));
+  on('#page-back', () => { if (!(typeof finishCoachDrillIfNeeded === 'function' && finishCoachDrillIfNeeded())) renderSound(game.soundId); });
   on('#listen-replay', () => { unlockAudio(); playListeningQuestion(game); });
   app.querySelectorAll('[data-listen-answer]').forEach((b) => {
     b.onclick = () => {
@@ -328,39 +329,54 @@ function dataPair(game, q, suffix) {
   }).filter(Boolean);
 }
 
-// Sequential short rounds preserve the order of the complete word list.
-function fullPracticeList(soundIds, level) {
-  const result = [];
-  const seen = new Set();
-  const lists = [...new Set(soundIds)].map((id) => level === 'syllable'
-    ? (state.library.syllablePractice[id] || []).map((wordId) => items.get(wordId)).filter(Boolean)
-    : state.library.words.filter((word) => word.sound === id));
-  // Alternate between selected sounds so a short combined round includes each one.
-  const ordered = lists.length > 1
-    ? Array.from({ length: Math.max(0, ...lists.map((l) => l.length)) }, (_, i) => lists.map((l) => l[i]).filter(Boolean)).flat()
-    : (lists[0] || []);
-  for (const word of ordered) {
-    if (!seen.has(word.id)) { seen.add(word.id); result.push(word); }
+function practicePoolForSound(soundId, level) {
+  if (level === 'syllable') {
+    return (state.library.syllablePractice[soundId] || []).map((wordId) => items.get(wordId)).filter(Boolean);
   }
-  return result;
+  if (typeof soundSheetList === 'function') return soundSheetList(soundId, 'all');
+  return (state.library.words || []).filter((word) => word.sound === soundId);
+}
+
+function multiQuotaNote() {
+  const selected = [...state.selected];
+  if (!selected.length) return '选择一个或多个声母、韵母后开始。每个音会随机抽取设定数量的字词。';
+  const total = selected.reduce((sum, id) => sum + Math.min(practiceSoundQuota(), practicePoolForSound(id, state.level).length), 0);
+  return `已选 ${selected.length} 个音。这次随机练 ${total} 个，每组 ${practiceGroupSize()} 个。`;
+}
+
+function cardMainHasMoreWork(plan) {
+  const done = new Set(plan.doneIds || []);
+  if ((plan.wordIds || []).some((id) => !done.has(id))) return true;
+  const sounds = plan.sounds || [];
+  const index = sounds.indexOf(plan.soundId);
+  return index >= 0 && index < sounds.length - 1;
 }
 
 function roundDoneHtml(early) {
   const plan = state.sessionPlan;
-  if (!plan || early) return '';
+  if (!plan) return '';
+  if (early && plan.type !== 'card-main') return '';
   if (plan.type === 'sheet' || plan.type === 'sheet-review') return soundSheetDoneHtml(plan);
   let message = '';
   let primary = '';
-  if (plan.type === 'round') {
-    if (plan.nextWordId) {
-      message = plan.remaining > 0
-        ? `这一组练完了，后面还有 ${plan.remaining} 个。想继续，还是休息一下？`
-        : '这一组练完了。想继续，还是休息一下？';
+  if (plan.type === 'card-main') {
+    const done = new Set(plan.doneIds || []);
+    const pending = (plan.wordIds || []).filter((id) => !done.has(id));
+    if (pending.length) {
+      message = `第 ${plan.groupIndex} 组练完了。共 ${plan.groupCount} 组。`;
       primary = `<button class="primary" id="next-round">${icon('play')}继续下一组</button>`;
+    } else if (cardMainHasMoreWork(plan)) {
+      message = '这个音练完了。接着练下一个音。';
+      primary = `<button class="primary" id="next-round">${icon('play')}继续下一个音</button>`;
     } else {
-      message = '这一轮全部练完啦！可以休息一下，也可以从头再练。';
-      primary = `<button class="primary" id="next-round">${icon('repeat')}从头再练一组</button>`;
+      message = '今天的主练完成啦。';
+      primary = `<button class="primary" id="next-round">${icon('play')}去做每日小测</button>`;
     }
+  } else if (plan.type === 'round') {
+    message = practiceDoneMessage(plan.remaining || 0);
+    primary = plan.remaining > 0
+      ? `<button class="primary" id="next-round">${icon('play')}继续下一组</button>`
+      : `<button class="primary" id="next-round">${icon('repeat')}再练一次</button>`;
   } else if (plan.type === 'lesson') {
     const index = lessonStages.findIndex((s) => s.id === plan.stage);
     const next = lessonStages.slice(index + 1).find((s) => s.id === 'words' || state.library.lessons?.[plan.soundId]?.[s.id]?.length);
@@ -379,13 +395,18 @@ function bindRoundDone() {
   on('#rest-round', renderHome);
   on('#next-round', () => {
     if (!plan) return;
-    if (plan.type === 'round') {
-      if (plan.nextWordId) startSession(plan.sounds, [], [plan.nextWordId], plan.level, false, false, { sequential: true });
-      else startSession(plan.sounds, [], [], plan.level, false, true);
+    if (plan.type === 'card-main') {
+      if (cardMainHasMoreWork(plan)) startCardMain();
+      else if (typeof renderDailyPractice === 'function') renderDailyPractice();
+      else renderHome();
+    } else if (plan.type === 'round') {
+      if (plan.remaining > 0 && plan.taskWordIds?.length) {
+        startSession(plan.sounds, [], [], plan.level, false, false, { taskWordIds: plan.taskWordIds, groupOffset: plan.groupOffset });
+      } else startSession(plan.sounds, [], [], plan.level, false, true);
     } else if (plan.type === 'lesson') {
       const index = lessonStages.findIndex((s) => s.id === plan.stage);
       const next = lessonStages.slice(index + 1).find((s) => s.id === 'words' || state.library.lessons?.[plan.soundId]?.[s.id]?.length);
-      if (next?.id === 'words') startSoundSheet(plan.soundId, soundSheetSections(plan.soundId).find((section) => section.id !== 'single')?.id || 'all');
+      if (next?.id === 'words') renderSound(plan.soundId);
       else if (next) startLesson(plan.soundId, next.id);
     } else if (plan.type === 'daily') {
       startDailyReview();

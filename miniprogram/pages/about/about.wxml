@@ -2,7 +2,7 @@
   <view class="card">
     <view class="heading">怎么用</view>
     <view>选一个声母，看发音方法和例词，由家长陪孩子一起读。</view>
-    <view wx:if="{{online}}">评分由机器给出，只供家庭练习参考，不能代替专业人员的判断。</view>
+    <view wx:if="{{online}}">识别结果只供家庭练习参考，拿不准时可以暂不判断，不能代替专业人员的判断。</view>
     <view wx:else>本工具免费，只供家庭练习参考，不提供评分，也不能代替专业人员的判断。</view>
   </view>
 

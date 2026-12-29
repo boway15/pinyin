@@ -1,0 +1,3429 @@
+{
+  "disclaimer": "这些办法只供家庭练习参考，有持续困难时请咨询言语治疗师。",
+  "presets": [
+    {
+      "id": "g-anchor",
+      "label": "已会 g，带出 k / h 和后鼻音",
+      "hint": "先发出清楚的 g，再借同一舌根感觉练 k、h 和后鼻音。",
+      "sounds": [
+        "g",
+        "k",
+        "h",
+        "ang",
+        "eng",
+        "ing",
+        "ong",
+        "iang",
+        "uang",
+        "ueng",
+        "iong"
+      ],
+      "focusTrickIds": {
+        "g": "g-tip-hold",
+        "k": "k-from-g",
+        "h": "h-tip-hold",
+        "ang": "ang-tip-hold",
+        "eng": "eng-tip-hold",
+        "ing": "ing-tip-hold",
+        "ong": "ong-tip-hold",
+        "iang": "iang-tip-hold",
+        "uang": "uang-tip-hold",
+        "ueng": "ueng-tip-hold",
+        "iong": "iong-tip-hold"
+      }
+    },
+    {
+      "id": "l-n",
+      "primary": "l",
+      "label": "l 和 n 分不清",
+      "hint": "先把舌尖抬到上牙后面。l 的气从舌头两边走，n 的声音从鼻子走。",
+      "sounds": [
+        "l",
+        "n"
+      ],
+      "focusTrickIds": {
+        "l": "l-swab",
+        "n": "n-swab"
+      }
+    },
+    {
+      "id": "r-curl",
+      "primary": "r",
+      "label": "r 不会翘舌或没振动",
+      "hint": "先摆好翘舌，再把「诗」的气流打开成「日」，并摸摸喉咙感受振动。",
+      "sounds": [
+        "r",
+        "sh"
+      ],
+      "focusTrickIds": {
+        "r": "r-from-sh",
+        "sh": "sh-swab"
+      }
+    },
+    {
+      "id": "flat-tongue",
+      "label": "z / c / s 平舌咬舌尖",
+      "hint": "舌尖平放在下牙附近，不要咬住舌尖。",
+      "sounds": [
+        "z",
+        "c",
+        "s"
+      ],
+      "focusTrickIds": {
+        "z": "z-mirror",
+        "c": "c-mirror",
+        "s": "s-mirror"
+      }
+    },
+    {
+      "id": "curl-tongue",
+      "label": "zh / ch / sh 翘舌困难",
+      "hint": "舌尖轻轻翘起，靠近上腭前部，不要卷得太靠后。",
+      "sounds": [
+        "zh",
+        "ch",
+        "sh",
+        "r"
+      ],
+      "focusTrickIds": {
+        "zh": "zh-swab",
+        "ch": "ch-swab",
+        "sh": "sh-swab",
+        "r": "r-swab"
+      }
+    },
+    {
+      "id": "aspiration",
+      "label": "送气和不送气",
+      "hint": "嘴前放小纸：不送气时纸几乎不动，送气时纸会被吹动。",
+      "sounds": [
+        "b",
+        "p",
+        "d",
+        "t",
+        "g",
+        "k",
+        "j",
+        "q",
+        "z",
+        "c",
+        "zh",
+        "ch"
+      ],
+      "focusTrickIds": {
+        "b": "b-paper",
+        "p": "p-paper",
+        "d": "d-swab",
+        "t": "t-paper",
+        "g": "g-tip-hold",
+        "k": "k-paper",
+        "j": "j-mirror",
+        "q": "q-paper",
+        "z": "z-mirror",
+        "c": "c-paper",
+        "zh": "zh-swab",
+        "ch": "ch-paper"
+      }
+    },
+    {
+      "id": "nasal-contrast",
+      "label": "前后鼻音对比",
+      "hint": "前鼻音最后舌尖抵住牙龈，后鼻音最后抬起舌根。",
+      "sounds": [
+        "an",
+        "ang",
+        "en",
+        "eng",
+        "in",
+        "ing"
+      ],
+      "focusTrickIds": {
+        "an": "an-final",
+        "ang": "ang-compare",
+        "en": "en-final",
+        "eng": "eng-compare",
+        "in": "in-final",
+        "ing": "ing-compare"
+      }
+    }
+  ],
+  "fadingGuides": {
+    "tip-hold": [
+      "先用工具轻轻稳住舌尖，稳定发出这个音。",
+      "工具只轻轻碰一下，马上拿开，再发一次。",
+      "不拿工具，自己独立发声。"
+    ],
+    "swab": [
+      "先用棉签轻轻点在目标位置，稳定发出这个音。",
+      "棉签只轻轻碰一下，马上拿开，再发一次。",
+      "不拿棉签，自己独立发声。"
+    ]
+  },
+  "sounds": {
+    "b": {
+      "tricks": [
+        {
+          "id": "b-paper",
+          "child": "嘴唇轻轻打开，嘴前的小纸几乎不动。",
+          "parent": "b 与 p 对比练时，纸片放在嘴前；打开时纸几乎不动就是不送气。",
+          "needsAdult": false,
+          "overlay": "paper",
+          "steps": [
+            {
+              "text": "上下嘴唇闭紧。",
+              "from": "open",
+              "to": "closed"
+            },
+            {
+              "text": "轻轻打开，纸几乎不动。",
+              "from": "closed",
+              "to": "open"
+            }
+          ],
+          "contrastAudio": {
+            "from": "guide-b",
+            "to": "guide-p",
+            "label": "听 波 → 坡"
+          }
+        }
+      ],
+      "starterSyllables": [
+        "syl-b-ba",
+        "syl-b-bo",
+        "syl-b-bi"
+      ],
+      "starterNote": "b 不送气，先练 ba、bo、bi 这种轻轻打开的音节。"
+    },
+    "p": {
+      "tricks": [
+        {
+          "id": "p-paper",
+          "child": "嘴唇打开时，把嘴前的小纸吹动起来。",
+          "parent": "p 要送气，嘴前放纸片，打开时纸片被吹动。",
+          "needsAdult": false,
+          "overlay": "paper",
+          "steps": [
+            {
+              "text": "上下嘴唇闭紧。",
+              "from": "open",
+              "to": "closed"
+            },
+            {
+              "text": "突然打开，吹动纸片。",
+              "from": "closed",
+              "to": "open"
+            }
+          ],
+          "contrastAudio": {
+            "from": "guide-b",
+            "to": "guide-p",
+            "label": "听 波 → 坡"
+          }
+        }
+      ],
+      "starterSyllables": [
+        "syl-p-pa",
+        "syl-p-po",
+        "syl-p-pi"
+      ],
+      "starterNote": "p 要送气，先练 pa、po、pi，打开时吹出一口气。"
+    },
+    "m": {
+      "tricks": [
+        {
+          "id": "m-nose",
+          "child": "闭上小嘴发声，摸摸鼻子感受振动。",
+          "parent": "m 是鼻音，闭嘴时摸摸鼻梁和鼻翼，应有振动感。孩子抗拒、恶心、咳嗽或哭闹时马上停。",
+          "needsAdult": false,
+          "overlay": "none",
+          "steps": [
+            {
+              "text": "轻轻闭上嘴唇。",
+              "from": "open",
+              "to": "closed"
+            },
+            {
+              "text": "保持闭嘴，让声音从鼻子出来。",
+              "from": "closed",
+              "to": "closed"
+            }
+          ]
+        },
+        {
+          "id": "m-pinch",
+          "child": "捏住鼻子试试，这个音会发不出来。",
+          "parent": "m 是鼻音，捏住鼻子发声会受阻，可帮助孩子感受鼻音。孩子抗拒、恶心、咳嗽或哭闹时马上停。",
+          "needsAdult": false,
+          "overlay": "pinch-nose",
+          "steps": [
+            {
+              "text": "轻轻闭上嘴唇。",
+              "from": "open",
+              "to": "closed"
+            },
+            {
+              "text": "捏住鼻子仍想发声会受阻。",
+              "from": "closed",
+              "to": "closed"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-m-ma",
+        "syl-m-mo",
+        "syl-m-mi"
+      ],
+      "starterNote": "m 是鼻音，先练 ma、mo、mi，闭嘴感受鼻子振动。"
+    },
+    "f": {
+      "tricks": [
+        {
+          "id": "f-hand",
+          "child": "上牙轻碰下唇，对着手背慢慢吹气。",
+          "parent": "f 是唇齿音，上牙轻触下唇，对着手背感受持续气流。孩子抗拒、恶心、咳嗽或哭闹时马上停。",
+          "needsAdult": false,
+          "overlay": "hand-breath",
+          "steps": [
+            {
+              "text": "上牙轻轻碰到下唇。",
+              "from": "open",
+              "to": "teeth"
+            },
+            {
+              "text": "对着手背慢慢吹气。",
+              "from": "teeth",
+              "to": "teeth"
+            }
+          ]
+        },
+        {
+          "id": "f-vs-h",
+          "child": "f 要上牙碰下唇，h 是张嘴哈气，对比一下。",
+          "parent": "f 唇齿音，上牙碰下唇；h 舌根音，张嘴哈气。用镜子或手背区分。孩子抗拒、恶心、咳嗽或哭闹时马上停。",
+          "needsAdult": false,
+          "overlay": "hand-breath",
+          "steps": [
+            {
+              "text": "f：上牙碰下唇吹气。",
+              "from": "open",
+              "to": "teeth"
+            },
+            {
+              "text": "h：张嘴像哈气。",
+              "from": "teeth",
+              "to": "back"
+            }
+          ],
+          "contrastAudio": {
+            "from": "guide-f",
+            "to": "guide-h",
+            "label": "听 佛 → 喝"
+          }
+        }
+      ],
+      "starterSyllables": [
+        "syl-f-fa",
+        "syl-f-fo",
+        "syl-f-fu"
+      ],
+      "starterNote": "f 上牙碰下唇，先练 fa、fo、fu。"
+    },
+    "d": {
+      "tricks": [
+        {
+          "id": "d-swab",
+          "child": "舌尖去碰上牙后面的位置。",
+          "parent": "d 舌尖中音，轻点上门牙后面牙龈，弹开时少送气。用干净圆钝的棉签轻轻点在目标位置。轻点即可，不要用力按压，也不要把棉签往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "swab",
+          "swabPlace": "gum",
+          "steps": [
+            {
+              "text": "舌尖抵住上牙后面的牙龈。",
+              "from": "open",
+              "to": "front"
+            },
+            {
+              "text": "舌尖轻轻弹开发声。",
+              "from": "front",
+              "to": "open"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-d-da",
+        "syl-d-de",
+        "syl-d-di"
+      ],
+      "starterNote": "d 不送气，先练 da、de、di。"
+    },
+    "t": {
+      "tricks": [
+        {
+          "id": "t-swab",
+          "child": "舌尖去碰上牙后面，弹开时送气。",
+          "parent": "t 与 d 位置相同，用干净圆钝的棉签轻轻点在目标位置。轻点即可，不要用力按压，也不要把棉签往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "swab",
+          "swabPlace": "gum",
+          "steps": [
+            {
+              "text": "舌尖抵住上牙后面的牙龈。",
+              "from": "open",
+              "to": "front"
+            },
+            {
+              "text": "弹开同时吹出一股气。",
+              "from": "front",
+              "to": "open"
+            }
+          ]
+        },
+        {
+          "id": "t-paper",
+          "child": "弹开舌尖时，吹动嘴前的小纸。",
+          "parent": "t 送气时用纸片确认气流。",
+          "needsAdult": false,
+          "overlay": "paper",
+          "steps": [
+            {
+              "text": "舌尖抵住牙龈。",
+              "from": "open",
+              "to": "front"
+            },
+            {
+              "text": "弹开并吹动纸片。",
+              "from": "front",
+              "to": "open"
+            }
+          ],
+          "contrastAudio": {
+            "from": "guide-d",
+            "to": "guide-t",
+            "label": "听 德 → 特"
+          }
+        }
+      ],
+      "starterSyllables": [
+        "syl-t-ta",
+        "syl-t-te",
+        "syl-t-ti"
+      ],
+      "starterNote": "t 要送气，先练 ta、te、ti。"
+    },
+    "n": {
+      "tricks": [
+        {
+          "id": "n-swab",
+          "child": "舌尖抵住后，声音从鼻子出来。",
+          "parent": "n 鼻音，用干净圆钝的棉签轻轻点在目标位置。轻点即可，不要用力按压，也不要把棉签往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "swab",
+          "swabPlace": "gum",
+          "steps": [
+            {
+              "text": "舌尖抵住上牙后面的牙龈。",
+              "from": "open",
+              "to": "front"
+            },
+            {
+              "text": "保持舌尖，声音从鼻子出来。",
+              "from": "front",
+              "to": "front"
+            }
+          ]
+        },
+        {
+          "id": "n-pinch",
+          "child": "捏住鼻子试试，这个音会发不出来。",
+          "parent": "n 是鼻音，捏住鼻子发声会受阻，可帮助孩子感受鼻音。孩子抗拒、恶心、咳嗽或哭闹时马上停。",
+          "needsAdult": false,
+          "overlay": "pinch-nose",
+          "steps": [
+            {
+              "text": "舌尖抵住上牙后面的牙龈。",
+              "from": "open",
+              "to": "front"
+            },
+            {
+              "text": "保持舌尖，声音从鼻子出来。",
+              "from": "front",
+              "to": "front"
+            }
+          ],
+          "contrastAudio": {
+            "from": "syl-l-la",
+            "to": "syl-n-na",
+            "label": "听 拉 → 拿"
+          }
+        }
+      ],
+      "starterSyllables": [
+        "syl-n-na",
+        "syl-n-ne",
+        "syl-n-ni"
+      ],
+      "starterNote": "n 舌尖抵牙龈，先练 na、ne、ni。"
+    },
+    "l": {
+      "tricks": [
+        {
+          "id": "l-swab",
+          "child": "轻点上门牙后面，让舌尖去碰。",
+          "parent": "l 边音，用干净圆钝的棉签轻轻点在目标位置。轻点即可，不要用力按压，也不要把棉签往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "swab",
+          "swabPlace": "gum",
+          "steps": [
+            {
+              "text": "舌尖抵住上牙后面的牙龈。",
+              "from": "open",
+              "to": "front"
+            },
+            {
+              "text": "气从舌头两边出来。",
+              "from": "front",
+              "to": "front"
+            }
+          ]
+        },
+        {
+          "id": "l-pinch",
+          "child": "捏住鼻子仍能发出来，和 n 对比试试。",
+          "parent": "l 是边音，捏住鼻子仍能发音；发 n 时捏住会发不出来。孩子抗拒、恶心、咳嗽或哭闹时马上停。",
+          "needsAdult": false,
+          "overlay": "pinch-nose",
+          "steps": [
+            {
+              "text": "舌尖抵住上牙后面的牙龈。",
+              "from": "open",
+              "to": "front"
+            },
+            {
+              "text": "气从舌头两边出来。",
+              "from": "front",
+              "to": "front"
+            }
+          ],
+          "contrastAudio": {
+            "from": "syl-n-na",
+            "to": "syl-l-la",
+            "label": "听 拿 → 拉"
+          }
+        },
+        {
+          "id": "l-mirror",
+          "child": "张嘴，对着镜子把舌尖抬到上牙后面。",
+          "parent": "l 边音，对着镜子看舌尖抬到上牙后面的位置，气从舌边出。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "嘴巴自然张开。",
+              "from": "open",
+              "to": "open"
+            },
+            {
+              "text": "舌尖抬到上牙后面。",
+              "from": "open",
+              "to": "front"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-l-la",
+        "syl-l-le",
+        "syl-l-lu"
+      ],
+      "starterNote": "l 边音，先练 la、le、lu，气从舌头两边出来。"
+    },
+    "g": {
+      "tricks": [
+        {
+          "id": "g-tip-hold",
+          "child": "舌尖放低，抬起舌头后面。",
+          "parent": "嘴巴张开，舌尖抵住下牙。可用干净压舌板、棉签或小勺圆钝勺背，只轻轻稳住舌尖。挡住气流的是抬起的舌根，不要压住整条舌头，也不要把工具往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "depressor",
+          "toolChoices": [
+            "depressor",
+            "swab",
+            "spoon"
+          ],
+          "steps": [
+            {
+              "text": "舌尖轻轻放低。",
+              "from": "open",
+              "to": "flat"
+            },
+            {
+              "text": "抬起舌头后面。",
+              "from": "flat",
+              "to": "back"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-g-ga",
+        "syl-g-ge",
+        "syl-g-gu"
+      ],
+      "starterNote": "g 不送气，先练 ga、ge、gu，稳住舌尖再抬舌根。"
+    },
+    "k": {
+      "tricks": [
+        {
+          "id": "k-tip-hold",
+          "child": "舌尖放低，抬起舌根再放开并送气。",
+          "parent": "嘴巴张开，舌尖抵住下牙。可用干净压舌板、棉签或小勺圆钝勺背，只轻轻稳住舌尖。挡住气流的是抬起的舌根，不要压住整条舌头，也不要把工具往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "depressor",
+          "toolChoices": [
+            "depressor",
+            "swab",
+            "spoon"
+          ],
+          "steps": [
+            {
+              "text": "舌尖轻轻放低。",
+              "from": "open",
+              "to": "flat"
+            },
+            {
+              "text": "抬起舌头后面。",
+              "from": "flat",
+              "to": "back"
+            }
+          ]
+        },
+        {
+          "id": "k-paper",
+          "child": "放开舌头后面时，吹动嘴前的小纸。",
+          "parent": "k 要送气，纸片可确认气流；舌尖稳住方式同 g。",
+          "needsAdult": false,
+          "overlay": "paper",
+          "steps": [
+            {
+              "text": "舌根抬起挡住气。",
+              "from": "flat",
+              "to": "back"
+            },
+            {
+              "text": "放开时吹动纸片。",
+              "from": "back",
+              "to": "back"
+            }
+          ],
+          "contrastAudio": {
+            "from": "guide-g",
+            "to": "guide-k",
+            "label": "听 哥 → 科"
+          }
+        },
+        {
+          "id": "k-from-g",
+          "child": "先发清楚的「哥」，再在同一位置吹一口气变成「科」。",
+          "parent": "先练已清楚的 g「哥」，同一舌根位置突然送气变成 k「科」。稳住舌尖的安全做法同 g。",
+          "needsAdult": false,
+          "overlay": "none",
+          "steps": [
+            {
+              "text": "先发哥，不送气。",
+              "from": "flat",
+              "to": "back"
+            },
+            {
+              "text": "同一位置吹气发科。",
+              "from": "back",
+              "to": "back"
+            }
+          ],
+          "contrastAudio": {
+            "from": "guide-g",
+            "to": "guide-k",
+            "label": "听 哥 → 科"
+          }
+        }
+      ],
+      "starterSyllables": [
+        "syl-k-ka",
+        "syl-k-ke",
+        "syl-k-ku"
+      ],
+      "starterNote": "k 从已会的 g 带出，先练 ka、ke、ku。"
+    },
+    "h": {
+      "tricks": [
+        {
+          "id": "h-tip-hold",
+          "child": "稳住舌尖，舌头后面靠近上腭后部，像哈气出声。",
+          "parent": "h 舌根擦音，嘴巴张开，舌尖抵住下牙。舌头后面靠近上腭后部，不要贴死。可用干净压舌板、棉签或小勺圆钝勺背，只轻轻稳住舌尖。挡住气流的是抬起的舌根，不要压住整条舌头，也不要把工具往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "depressor",
+          "toolChoices": [
+            "depressor",
+            "swab",
+            "spoon"
+          ],
+          "steps": [
+            {
+              "text": "舌尖轻轻放低。",
+              "from": "open",
+              "to": "flat"
+            },
+            {
+              "text": "抬起舌头后面。",
+              "from": "flat",
+              "to": "back"
+            }
+          ]
+        },
+        {
+          "id": "h-hand",
+          "child": "像冬天给小手哈气一样出声。",
+          "parent": "h 气流持续，对着干净手背哈气感受，镜子上可以有雾气。孩子抗拒、恶心、咳嗽或哭闹时马上停。",
+          "needsAdult": false,
+          "overlay": "hand-breath",
+          "steps": [
+            {
+              "text": "嘴巴自然张开。",
+              "from": "closed",
+              "to": "open"
+            },
+            {
+              "text": "舌根靠近上腭，气慢慢出来。",
+              "from": "open",
+              "to": "back"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-h-ha",
+        "syl-h-he",
+        "syl-h-hu"
+      ],
+      "starterNote": "h 像哈气，先练 ha、he、hu。"
+    },
+    "j": {
+      "tricks": [
+        {
+          "id": "j-mirror",
+          "child": "先对着镜子微笑，舌尖抵住下牙。",
+          "parent": "j 发音时嘴角展开，舌尖抵下牙，可看镜子确认口形。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "嘴角向两边笑。",
+              "from": "open",
+              "to": "smile"
+            },
+            {
+              "text": "舌尖抵住下牙轻轻发声。",
+              "from": "smile",
+              "to": "smile"
+            }
+          ]
+        },
+        {
+          "id": "j-from-yi",
+          "child": "先发清楚的「衣」，保持微笑再发 j。",
+          "parent": "从单韵母 i「衣」过渡，保持微笑口形再发 j。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "先发衣。",
+              "from": "open",
+              "to": "smile"
+            },
+            {
+              "text": "保持微笑发 j。",
+              "from": "smile",
+              "to": "smile"
+            }
+          ],
+          "contrastAudio": {
+            "from": "guide-i",
+            "to": "guide-j",
+            "label": "听 衣 → 鸡"
+          }
+        }
+      ],
+      "starterSyllables": [
+        "syl-j-ji",
+        "syl-j-jia",
+        "syl-j-jie"
+      ],
+      "starterNote": "j 保持微笑，先练 ji、jia、jie。"
+    },
+    "q": {
+      "tricks": [
+        {
+          "id": "q-mirror",
+          "child": "微笑着放开舌头，口形同 j。",
+          "parent": "q 与 j 口形相同，要送气。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "微笑，舌尖抵下牙。",
+              "from": "open",
+              "to": "smile"
+            },
+            {
+              "text": "放开一条缝并送气。",
+              "from": "smile",
+              "to": "smile"
+            }
+          ]
+        },
+        {
+          "id": "q-paper",
+          "child": "放开时吹动嘴前的小纸。",
+          "parent": "送气练习用纸片确认。",
+          "needsAdult": false,
+          "overlay": "paper",
+          "steps": [
+            {
+              "text": "微笑摆好口形。",
+              "from": "open",
+              "to": "smile"
+            },
+            {
+              "text": "吹动纸片。",
+              "from": "smile",
+              "to": "smile"
+            }
+          ],
+          "contrastAudio": {
+            "from": "guide-j",
+            "to": "guide-q",
+            "label": "听 鸡 → 七"
+          }
+        }
+      ],
+      "starterSyllables": [
+        "syl-q-qi",
+        "syl-q-qia",
+        "syl-q-qie"
+      ],
+      "starterNote": "q 保持微笑并送气，先练 qi、qia、qie。"
+    },
+    "x": {
+      "tricks": [
+        {
+          "id": "x-mirror",
+          "child": "微笑着像吹凉热汤，细细吹气。",
+          "parent": "x 保持微笑口形，气细细持续出来。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "嘴角向两边笑。",
+              "from": "open",
+              "to": "smile"
+            },
+            {
+              "text": "留小缝让细气流出。",
+              "from": "smile",
+              "to": "smile"
+            }
+          ]
+        },
+        {
+          "id": "x-paper",
+          "child": "小纸被细细的气推动。",
+          "parent": "x 细气流，纸片感受轻轻被推动。",
+          "needsAdult": false,
+          "overlay": "paper",
+          "steps": [
+            {
+              "text": "微笑摆好口形。",
+              "from": "open",
+              "to": "smile"
+            },
+            {
+              "text": "细气推动纸片。",
+              "from": "smile",
+              "to": "smile"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-x-xi",
+        "syl-x-xia",
+        "syl-x-xie"
+      ],
+      "starterNote": "x 保持微笑摩擦出气，先练 xi、xia、xie。"
+    },
+    "zh": {
+      "tricks": [
+        {
+          "id": "zh-swab",
+          "child": "舌尖轻轻翘起，碰上腭再放开。",
+          "parent": "翘舌音 zh，轻点上腭前部，碰上后轻轻放开，少送气。舌尖不用卷得很后。用干净圆钝的棉签轻轻点在目标位置。轻点即可，不要用力按压，也不要把棉签往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "swab",
+          "swabPlace": "palate",
+          "steps": [
+            {
+              "text": "舌尖向上翘抵住上腭前部。",
+              "from": "open",
+              "to": "curl"
+            },
+            {
+              "text": "轻轻放开，少送气。",
+              "from": "curl",
+              "to": "curl"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-zh-zha",
+        "syl-zh-zhe",
+        "syl-zh-zhi"
+      ],
+      "starterNote": "zh 翘舌不送气，先练 zha、zhe、zhi。"
+    },
+    "ch": {
+      "tricks": [
+        {
+          "id": "ch-swab",
+          "child": "舌尖翘起碰上腭，放开时送气。",
+          "parent": "ch 位置同 zh，用干净圆钝的棉签轻轻点在目标位置。轻点即可，不要用力按压，也不要把棉签往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "swab",
+          "swabPlace": "palate",
+          "steps": [
+            {
+              "text": "舌尖翘起抵住上腭前部。",
+              "from": "open",
+              "to": "curl"
+            },
+            {
+              "text": "放开并送气。",
+              "from": "curl",
+              "to": "curl"
+            }
+          ]
+        },
+        {
+          "id": "ch-paper",
+          "child": "放开时吹动嘴前的小纸。",
+          "parent": "ch 送气用纸片确认。",
+          "needsAdult": false,
+          "overlay": "paper",
+          "steps": [
+            {
+              "text": "舌尖翘起挡住气。",
+              "from": "open",
+              "to": "curl"
+            },
+            {
+              "text": "放开吹动纸片。",
+              "from": "curl",
+              "to": "curl"
+            }
+          ],
+          "contrastAudio": {
+            "from": "guide-zh",
+            "to": "guide-ch",
+            "label": "听 知 → 吃"
+          }
+        }
+      ],
+      "starterSyllables": [
+        "syl-ch-cha",
+        "syl-ch-che",
+        "syl-ch-chi"
+      ],
+      "starterNote": "ch 翘舌送气，先练 cha、che、chi。"
+    },
+    "sh": {
+      "tricks": [
+        {
+          "id": "sh-swab",
+          "child": "舌尖向上靠近上腭，不要贴紧。",
+          "parent": "sh 持续气流，用干净圆钝的棉签轻轻点在目标位置。轻点即可，不要用力按压，也不要把棉签往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "swab",
+          "swabPlace": "palate",
+          "steps": [
+            {
+              "text": "舌尖向上翘靠近上腭。",
+              "from": "open",
+              "to": "curl"
+            },
+            {
+              "text": "留缝让气持续出来。",
+              "from": "curl",
+              "to": "curl"
+            }
+          ]
+        },
+        {
+          "id": "sh-paper",
+          "child": "持续吹气，小纸持续被推动。",
+          "parent": "sh 可持续送气，纸片帮助感受气流。",
+          "needsAdult": false,
+          "overlay": "paper",
+          "steps": [
+            {
+              "text": "舌尖向上翘靠近上腭。",
+              "from": "open",
+              "to": "curl"
+            },
+            {
+              "text": "持续让气出来。",
+              "from": "curl",
+              "to": "curl"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-sh-sha",
+        "syl-sh-she",
+        "syl-sh-shi"
+      ],
+      "starterNote": "sh 翘舌摩擦，先练 sha、she、shi。"
+    },
+    "r": {
+      "tricks": [
+        {
+          "id": "r-swab",
+          "child": "舌尖向上靠近上腭，不用卷得很后。",
+          "parent": "r 翘舌，用干净圆钝的棉签轻轻点在目标位置。轻点即可，不要用力按压，也不要把棉签往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "swab",
+          "swabPlace": "palate",
+          "steps": [
+            {
+              "text": "舌尖向上翘靠近上腭。",
+              "from": "open",
+              "to": "curl"
+            },
+            {
+              "text": "轻轻发声。",
+              "from": "curl",
+              "to": "curl"
+            }
+          ]
+        },
+        {
+          "id": "r-throat",
+          "child": "发 r 时摸摸喉咙感受振动。",
+          "parent": "r 声带振动，摸喉咙与 sh 对比；sh 更多是气流声。孩子抗拒、恶心、咳嗽或哭闹时马上停。",
+          "needsAdult": false,
+          "overlay": "throat",
+          "steps": [
+            {
+              "text": "舌尖向上翘。",
+              "from": "open",
+              "to": "curl"
+            },
+            {
+              "text": "摸着喉咙发声。",
+              "from": "curl",
+              "to": "curl"
+            }
+          ],
+          "contrastAudio": {
+            "from": "guide-sh",
+            "to": "guide-r",
+            "label": "听 诗 → 日"
+          }
+        },
+        {
+          "id": "r-from-sh",
+          "child": "先吹「诗」，再把声音打开变成「日」。",
+          "parent": "从 sh「诗」过渡，同一翘舌位置把声带打开变成 r「日」。",
+          "needsAdult": false,
+          "overlay": "none",
+          "steps": [
+            {
+              "text": "先发诗的气流声。",
+              "from": "open",
+              "to": "curl"
+            },
+            {
+              "text": "声带打开发日。",
+              "from": "curl",
+              "to": "curl"
+            }
+          ],
+          "contrastAudio": {
+            "from": "guide-sh",
+            "to": "guide-r",
+            "label": "听 诗 → 日"
+          }
+        }
+      ],
+      "starterSyllables": [
+        "syl-r-re",
+        "syl-r-ri",
+        "syl-r-ru"
+      ],
+      "starterNote": "r 翘舌并振动声带，先练 re、ri、ru。"
+    },
+    "z": {
+      "tricks": [
+        {
+          "id": "z-mirror",
+          "child": "牙齿靠近，舌尖平放挡住气再放开。",
+          "parent": "z 平舌音，对着镜子看牙齿靠近、舌尖平放。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "舌尖平放抵住上牙背面。",
+              "from": "open",
+              "to": "flat"
+            },
+            {
+              "text": "挡住气再轻轻放开。",
+              "from": "flat",
+              "to": "flat"
+            }
+          ]
+        },
+        {
+          "id": "z-swab",
+          "child": "提示舌尖在牙齿里面，不要伸出牙外。",
+          "parent": "平舌 z，轻点下牙内侧。用干净圆钝的棉签轻轻点在目标位置。轻点即可，不要用力按压，也不要把棉签往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "swab",
+          "swabPlace": "lower-teeth",
+          "steps": [
+            {
+              "text": "舌尖平放抵牙内侧。",
+              "from": "open",
+              "to": "flat"
+            },
+            {
+              "text": "轻轻放开发声。",
+              "from": "flat",
+              "to": "flat"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-z-za",
+        "syl-z-ze",
+        "syl-z-zi"
+      ],
+      "starterNote": "z 平舌不送气，先练 za、ze、zi，舌尖不要咬住。"
+    },
+    "c": {
+      "tricks": [
+        {
+          "id": "c-mirror",
+          "child": "舌尖平放，放开时吹出一口气。",
+          "parent": "c 与 z 口形相同，要送气。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "舌尖平放抵牙。",
+              "from": "open",
+              "to": "flat"
+            },
+            {
+              "text": "放开并送气。",
+              "from": "flat",
+              "to": "flat"
+            }
+          ]
+        },
+        {
+          "id": "c-paper",
+          "child": "放开时吹动嘴前的小纸。",
+          "parent": "送气练习用纸片确认。",
+          "needsAdult": false,
+          "overlay": "paper",
+          "steps": [
+            {
+              "text": "舌尖挡住气。",
+              "from": "open",
+              "to": "flat"
+            },
+            {
+              "text": "吹动纸片。",
+              "from": "flat",
+              "to": "flat"
+            }
+          ],
+          "contrastAudio": {
+            "from": "guide-z",
+            "to": "guide-c",
+            "label": "听 资 → 次"
+          }
+        },
+        {
+          "id": "c-swab",
+          "child": "提示舌尖在牙齿里面。",
+          "parent": "平舌 c，用干净圆钝的棉签轻轻点在目标位置。轻点即可，不要用力按压，也不要把棉签往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "swab",
+          "swabPlace": "lower-teeth",
+          "steps": [
+            {
+              "text": "舌尖平放抵牙内侧。",
+              "from": "open",
+              "to": "flat"
+            },
+            {
+              "text": "放开送气。",
+              "from": "flat",
+              "to": "flat"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-c-ca",
+        "syl-c-ce",
+        "syl-c-ci"
+      ],
+      "starterNote": "c 平舌送气，先练 ca、ce、ci。"
+    },
+    "s": {
+      "tricks": [
+        {
+          "id": "s-paper",
+          "child": "舌尖平放，像小蛇对着纸吹细气。",
+          "parent": "s 舌尖不要伸到牙外，纸片感受细气流。",
+          "needsAdult": false,
+          "overlay": "paper",
+          "steps": [
+            {
+              "text": "舌尖平放，牙齿靠近。",
+              "from": "open",
+              "to": "flat"
+            },
+            {
+              "text": "细细持续吹气。",
+              "from": "flat",
+              "to": "flat"
+            }
+          ]
+        },
+        {
+          "id": "s-mirror",
+          "child": "舌尖留在牙齿里面，不要伸出牙外。",
+          "parent": "s 平舌，对着镜子看舌尖平放不伸出牙外。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "牙齿靠近。",
+              "from": "open",
+              "to": "flat"
+            },
+            {
+              "text": "舌尖平放不伸出。",
+              "from": "flat",
+              "to": "flat"
+            }
+          ]
+        },
+        {
+          "id": "s-swab",
+          "child": "提示舌尖平放。",
+          "parent": "平舌 s，用干净圆钝的棉签轻轻点在目标位置。轻点即可，不要用力按压，也不要把棉签往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "swab",
+          "swabPlace": "lower-teeth",
+          "steps": [
+            {
+              "text": "舌尖平放抵牙内侧。",
+              "from": "open",
+              "to": "flat"
+            },
+            {
+              "text": "细气出声。",
+              "from": "flat",
+              "to": "flat"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-s-sa",
+        "syl-s-se",
+        "syl-s-si"
+      ],
+      "starterNote": "s 平舌摩擦，先练 sa、se、si。"
+    },
+    "y": {
+      "tricks": [
+        {
+          "id": "y-mirror",
+          "child": "对着镜子像微笑一样发「衣」。",
+          "parent": "y 练习可从单韵母 i 的口形开始，嘴角展开发衣。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "嘴角向两边展开。",
+              "from": "open",
+              "to": "smile"
+            },
+            {
+              "text": "轻轻发出衣的音。",
+              "from": "smile",
+              "to": "smile"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-y-yi",
+        "syl-y-ya",
+        "syl-y-ye"
+      ],
+      "starterNote": "y 从衣开始，先练 yi、ya、ye。"
+    },
+    "w": {
+      "tricks": [
+        {
+          "id": "w-mirror",
+          "child": "对着镜子像吹气一样发「乌」。",
+          "parent": "w 练习可从单韵母 u 的圆唇口形开始。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "嘴唇拢圆向前。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "轻轻发出乌的音。",
+              "from": "round",
+              "to": "round"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-w-wu",
+        "syl-w-wa",
+        "syl-w-wo"
+      ],
+      "starterNote": "w 从乌开始，先练 wu、wa、wo。"
+    },
+    "a": {
+      "tricks": [
+        {
+          "id": "a-mirror",
+          "child": "对着镜子把口形做得慢、做得清楚。",
+          "parent": "a 是开口度最大的单韵母，对着镜子慢慢做清楚。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "先摆好起始口形。",
+              "from": "closed",
+              "to": "open"
+            },
+            {
+              "text": "保持口形拉长声音。",
+              "from": "open",
+              "to": "open"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-a-a",
+        "syl-a-ba",
+        "syl-a-ma"
+      ],
+      "starterNote": "a 张大嘴，先练啊、八、妈。"
+    },
+    "o": {
+      "tricks": [
+        {
+          "id": "o-mirror",
+          "child": "对着镜子把口形做得慢、做得清楚。",
+          "parent": "o 是圆唇元音，对着镜子慢慢做清楚。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "先摆好起始口形。",
+              "from": "closed",
+              "to": "round"
+            },
+            {
+              "text": "保持口形拉长声音。",
+              "from": "round",
+              "to": "round"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-o-o",
+        "syl-o-bo",
+        "syl-o-po"
+      ],
+      "starterNote": "o 嘴唇拢圆，先练喔、波、坡。"
+    },
+    "e": {
+      "tricks": [
+        {
+          "id": "e-mirror",
+          "child": "对着镜子把口形做得慢、做得清楚。",
+          "parent": "e 不圆唇，对着镜子慢慢做清楚。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "先摆好起始口形。",
+              "from": "closed",
+              "to": "flat"
+            },
+            {
+              "text": "保持口形拉长声音。",
+              "from": "flat",
+              "to": "flat"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-e-e",
+        "syl-e-ge",
+        "syl-e-ke"
+      ],
+      "starterNote": "e 嘴巴半开，先练鹅、哥、科。"
+    },
+    "i": {
+      "tricks": [
+        {
+          "id": "i-mirror",
+          "child": "对着镜子把口形做得慢、做得清楚。",
+          "parent": "i 不圆唇，对着镜子慢慢做清楚。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "先摆好起始口形。",
+              "from": "closed",
+              "to": "smile"
+            },
+            {
+              "text": "保持口形拉长声音。",
+              "from": "smile",
+              "to": "smile"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-i-yi",
+        "syl-i-bi",
+        "syl-i-di"
+      ],
+      "starterNote": "i 嘴角拉开，先练衣、笔、弟。"
+    },
+    "u": {
+      "tricks": [
+        {
+          "id": "u-mirror",
+          "child": "对着镜子把口形做得慢、做得清楚。",
+          "parent": "u 是圆唇元音，对着镜子慢慢做清楚。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "先摆好起始口形。",
+              "from": "closed",
+              "to": "round"
+            },
+            {
+              "text": "保持口形拉长声音。",
+              "from": "round",
+              "to": "round"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-u-wu",
+        "syl-u-bu",
+        "syl-u-gu"
+      ],
+      "starterNote": "u 嘴唇拢圆，先练屋、不、鼓。"
+    },
+    "v": {
+      "tricks": [
+        {
+          "id": "v-mirror",
+          "child": "对着镜子把 ü 的口形做得慢、做得清楚。",
+          "parent": "ü 与 i 舌位相同，对着镜子确认圆唇口形。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "先摆发 i 的样子。",
+              "from": "smile",
+              "to": "smile"
+            },
+            {
+              "text": "嘴唇拢圆发声。",
+              "from": "smile",
+              "to": "round"
+            }
+          ]
+        },
+        {
+          "id": "v-yi-round",
+          "child": "先摆「衣」，再把嘴唇拢圆发 ü。",
+          "parent": "ü 先摆 i「衣」的舌位，再把嘴唇拢圆，对着镜子连贯练习。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "先发衣的舌位。",
+              "from": "open",
+              "to": "smile"
+            },
+            {
+              "text": "嘴唇拢圆发 ü。",
+              "from": "smile",
+              "to": "round"
+            }
+          ],
+          "contrastAudio": {
+            "from": "guide-i",
+            "to": "guide-v",
+            "label": "听 衣 → 迂"
+          }
+        }
+      ],
+      "starterSyllables": [
+        "syl-v-yu",
+        "syl-v-nv",
+        "syl-v-lv"
+      ],
+      "starterNote": "ü 先摆衣再拢圆嘴唇，先练鱼、女、绿。"
+    },
+    "ai": {
+      "tricks": [
+        {
+          "id": "ai-slide",
+          "child": "口形从前面的音慢慢滑到后面的音。",
+          "parent": "复韵母动作要连贯，前音轻短后音清晰。",
+          "needsAdult": false,
+          "overlay": "none",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "open",
+              "to": "open"
+            },
+            {
+              "text": "口形滑到后面的音。",
+              "from": "open",
+              "to": "smile"
+            }
+          ]
+        },
+        {
+          "id": "ai-mirror",
+          "child": "对着镜子，看着口形慢慢滑过去。",
+          "parent": "用镜子观察口形从前音滑向后音，动作连贯。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "open",
+              "to": "open"
+            },
+            {
+              "text": "口形滑到后面的音。",
+              "from": "open",
+              "to": "smile"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-ai-ai",
+        "syl-ai-bai",
+        "syl-ai-dai"
+      ],
+      "starterNote": "ai 从 a 滑到 i，先练爱、白、袋。"
+    },
+    "ei": {
+      "tricks": [
+        {
+          "id": "ei-slide",
+          "child": "口形从前面的音慢慢滑到后面的音。",
+          "parent": "复韵母动作要连贯，前音轻短后音清晰。",
+          "needsAdult": false,
+          "overlay": "none",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "flat",
+              "to": "flat"
+            },
+            {
+              "text": "口形滑到后面的音。",
+              "from": "flat",
+              "to": "smile"
+            }
+          ]
+        },
+        {
+          "id": "ei-mirror",
+          "child": "对着镜子，看着口形慢慢滑过去。",
+          "parent": "用镜子观察口形从前音滑向后音，动作连贯。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "flat",
+              "to": "flat"
+            },
+            {
+              "text": "口形滑到后面的音。",
+              "from": "flat",
+              "to": "smile"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-ei-ei",
+        "syl-ei-bei",
+        "syl-ei-gei"
+      ],
+      "starterNote": "ei 从 e 滑到 i，先练诶、杯、给。"
+    },
+    "ui": {
+      "tricks": [
+        {
+          "id": "ui-slide",
+          "child": "口形从前面的音慢慢滑到后面的音。",
+          "parent": "复韵母动作要连贯，前音轻短后音清晰。",
+          "needsAdult": false,
+          "overlay": "none",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "round",
+              "to": "round"
+            },
+            {
+              "text": "口形滑到后面的音。",
+              "from": "round",
+              "to": "smile"
+            }
+          ]
+        },
+        {
+          "id": "ui-mirror",
+          "child": "对着镜子，看着口形慢慢滑过去。",
+          "parent": "用镜子观察口形从前音滑向后音，动作连贯。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "round",
+              "to": "round"
+            },
+            {
+              "text": "口形滑到后面的音。",
+              "from": "round",
+              "to": "smile"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-ui-wei",
+        "syl-ui-dui",
+        "syl-ui-gui"
+      ],
+      "starterNote": "ui 从 u 滑到 i，先练喂、对、龟。"
+    },
+    "ao": {
+      "tricks": [
+        {
+          "id": "ao-slide",
+          "child": "口形从前面的音慢慢滑到后面的音。",
+          "parent": "复韵母动作要连贯，前音轻短后音清晰。",
+          "needsAdult": false,
+          "overlay": "none",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "open",
+              "to": "open"
+            },
+            {
+              "text": "口形滑到后面的音。",
+              "from": "open",
+              "to": "round"
+            }
+          ]
+        },
+        {
+          "id": "ao-mirror",
+          "child": "对着镜子，看着口形慢慢滑过去。",
+          "parent": "用镜子观察口形从前音滑向后音，动作连贯。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "open",
+              "to": "open"
+            },
+            {
+              "text": "口形滑到后面的音。",
+              "from": "open",
+              "to": "round"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-ao-ao",
+        "syl-ao-bao",
+        "syl-ao-dao"
+      ],
+      "starterNote": "ao 从 a 滑到 o，先练袄、包、刀。"
+    },
+    "ou": {
+      "tricks": [
+        {
+          "id": "ou-slide",
+          "child": "口形从前面的音慢慢滑到后面的音。",
+          "parent": "复韵母动作要连贯，前音轻短后音清晰。",
+          "needsAdult": false,
+          "overlay": "none",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "口形滑到后面的音。",
+              "from": "round",
+              "to": "flat"
+            }
+          ]
+        },
+        {
+          "id": "ou-mirror",
+          "child": "对着镜子，看着口形慢慢滑过去。",
+          "parent": "用镜子观察口形从前音滑向后音，动作连贯。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "口形滑到后面的音。",
+              "from": "round",
+              "to": "flat"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-ou-ou",
+        "syl-ou-dou",
+        "syl-ou-gou"
+      ],
+      "starterNote": "ou 从 o 滑到 u，先练鸥、豆、狗。"
+    },
+    "iu": {
+      "tricks": [
+        {
+          "id": "iu-slide",
+          "child": "口形从前面的音慢慢滑到后面的音。",
+          "parent": "复韵母动作要连贯，前音轻短后音清晰。",
+          "needsAdult": false,
+          "overlay": "none",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "smile",
+              "to": "smile"
+            },
+            {
+              "text": "口形滑到后面的音。",
+              "from": "smile",
+              "to": "round"
+            }
+          ]
+        },
+        {
+          "id": "iu-mirror",
+          "child": "对着镜子，看着口形慢慢滑过去。",
+          "parent": "用镜子观察口形从前音滑向后音，动作连贯。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "smile",
+              "to": "smile"
+            },
+            {
+              "text": "口形滑到后面的音。",
+              "from": "smile",
+              "to": "round"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-iu-you",
+        "syl-iu-niu",
+        "syl-iu-liu"
+      ],
+      "starterNote": "iu 从 i 滑到 u，先练优、牛、六。"
+    },
+    "ie": {
+      "tricks": [
+        {
+          "id": "ie-slide",
+          "child": "口形从前面的音慢慢滑到后面的音。",
+          "parent": "复韵母动作要连贯，前音轻短后音清晰。",
+          "needsAdult": false,
+          "overlay": "none",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "smile",
+              "to": "smile"
+            },
+            {
+              "text": "口形滑到后面的音。",
+              "from": "smile",
+              "to": "flat"
+            }
+          ]
+        },
+        {
+          "id": "ie-mirror",
+          "child": "对着镜子，看着口形慢慢滑过去。",
+          "parent": "用镜子观察口形从前音滑向后音，动作连贯。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "smile",
+              "to": "smile"
+            },
+            {
+              "text": "口形滑到后面的音。",
+              "from": "smile",
+              "to": "flat"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-ie-ye",
+        "syl-ie-bie",
+        "syl-ie-die"
+      ],
+      "starterNote": "ie 从 i 滑到 e，先练爷、别、爹。"
+    },
+    "ve": {
+      "tricks": [
+        {
+          "id": "ve-slide",
+          "child": "口形从前面的音慢慢滑到后面的音。",
+          "parent": "复韵母动作要连贯，前音轻短后音清晰。",
+          "needsAdult": false,
+          "overlay": "none",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "round",
+              "to": "round"
+            },
+            {
+              "text": "口形滑到后面的音。",
+              "from": "round",
+              "to": "flat"
+            }
+          ]
+        },
+        {
+          "id": "ve-mirror",
+          "child": "对着镜子，看着口形慢慢滑过去。",
+          "parent": "用镜子观察口形从前音滑向后音，动作连贯。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "round",
+              "to": "round"
+            },
+            {
+              "text": "口形滑到后面的音。",
+              "from": "round",
+              "to": "flat"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-ve-yue",
+        "syl-ve-nve",
+        "syl-ve-lve"
+      ],
+      "starterNote": "üe 从 ü 滑到 e，先练月、虐、略。"
+    },
+    "ia": {
+      "tricks": [
+        {
+          "id": "ia-slide",
+          "child": "口形从前面的音慢慢滑到后面的音。",
+          "parent": "复韵母动作要连贯，前音轻短后音清晰。",
+          "needsAdult": false,
+          "overlay": "none",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "smile",
+              "to": "smile"
+            },
+            {
+              "text": "口形滑到后面的音。",
+              "from": "smile",
+              "to": "open"
+            }
+          ]
+        },
+        {
+          "id": "ia-mirror",
+          "child": "对着镜子，看着口形慢慢滑过去。",
+          "parent": "用镜子观察口形从前音滑向后音，动作连贯。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "smile",
+              "to": "smile"
+            },
+            {
+              "text": "口形滑到后面的音。",
+              "from": "smile",
+              "to": "open"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-ia-ya",
+        "syl-ia-jia",
+        "syl-ia-xia"
+      ],
+      "starterNote": "ia 从 i 滑到 a，先练鸭、家、虾。"
+    },
+    "iao": {
+      "tricks": [
+        {
+          "id": "iao-slide",
+          "child": "口形从前面的音慢慢滑到后面的音。",
+          "parent": "复韵母动作要连贯，前音轻短后音清晰。",
+          "needsAdult": false,
+          "overlay": "none",
+          "steps": [
+            {
+              "text": "先发 i。",
+              "from": "smile",
+              "to": "smile"
+            },
+            {
+              "text": "再张大嘴发 a。",
+              "from": "smile",
+              "to": "open"
+            },
+            {
+              "text": "最后收拢圆唇。",
+              "from": "open",
+              "to": "round"
+            }
+          ]
+        },
+        {
+          "id": "iao-mirror",
+          "child": "对着镜子，看着口形慢慢滑过去。",
+          "parent": "用镜子观察口形从前音滑向后音，动作连贯。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "先发 i。",
+              "from": "smile",
+              "to": "smile"
+            },
+            {
+              "text": "再张大嘴发 a。",
+              "from": "smile",
+              "to": "open"
+            },
+            {
+              "text": "最后收拢圆唇。",
+              "from": "open",
+              "to": "round"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-iao-yao",
+        "syl-iao-biao",
+        "syl-iao-jiao"
+      ],
+      "starterNote": "iao 从 i 滑到 ao，先练腰、标、脚。"
+    },
+    "ua": {
+      "tricks": [
+        {
+          "id": "ua-slide",
+          "child": "口形从前面的音慢慢滑到后面的音。",
+          "parent": "复韵母动作要连贯，前音轻短后音清晰。",
+          "needsAdult": false,
+          "overlay": "none",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "round",
+              "to": "round"
+            },
+            {
+              "text": "口形滑到后面的音。",
+              "from": "round",
+              "to": "open"
+            }
+          ]
+        },
+        {
+          "id": "ua-mirror",
+          "child": "对着镜子，看着口形慢慢滑过去。",
+          "parent": "用镜子观察口形从前音滑向后音，动作连贯。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "round",
+              "to": "round"
+            },
+            {
+              "text": "口形滑到后面的音。",
+              "from": "round",
+              "to": "open"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-ua-wa",
+        "syl-ua-gua",
+        "syl-ua-hua"
+      ],
+      "starterNote": "ua 从 u 滑到 a，先练蛙、瓜、花。"
+    },
+    "uo": {
+      "tricks": [
+        {
+          "id": "uo-slide",
+          "child": "口形从前面的音慢慢滑到后面的音。",
+          "parent": "复韵母动作要连贯，前音轻短后音清晰。",
+          "needsAdult": false,
+          "overlay": "none",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "口形滑到后面的音。",
+              "from": "round",
+              "to": "open"
+            }
+          ]
+        },
+        {
+          "id": "uo-mirror",
+          "child": "对着镜子，看着口形慢慢滑过去。",
+          "parent": "用镜子观察口形从前音滑向后音，动作连贯。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "口形滑到后面的音。",
+              "from": "round",
+              "to": "open"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-uo-wo",
+        "syl-uo-duo",
+        "syl-uo-guo"
+      ],
+      "starterNote": "uo 从 u 滑到 o，先练窝、多、锅。"
+    },
+    "uai": {
+      "tricks": [
+        {
+          "id": "uai-slide",
+          "child": "口形从前面的音慢慢滑到后面的音。",
+          "parent": "复韵母动作要连贯，前音轻短后音清晰。",
+          "needsAdult": false,
+          "overlay": "none",
+          "steps": [
+            {
+              "text": "先把嘴唇拢圆。",
+              "from": "round",
+              "to": "round"
+            },
+            {
+              "text": "再张大嘴发出 a。",
+              "from": "round",
+              "to": "open"
+            },
+            {
+              "text": "嘴巴慢慢合小，嘴角向两边展开。",
+              "from": "open",
+              "to": "smile"
+            }
+          ]
+        },
+        {
+          "id": "uai-mirror",
+          "child": "对着镜子，看着口形慢慢滑过去。",
+          "parent": "用镜子观察口形从前音滑向后音，动作连贯。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "先把嘴唇拢圆。",
+              "from": "round",
+              "to": "round"
+            },
+            {
+              "text": "再张大嘴发出 a。",
+              "from": "round",
+              "to": "open"
+            },
+            {
+              "text": "嘴巴慢慢合小，嘴角向两边展开。",
+              "from": "open",
+              "to": "smile"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-uai-wai",
+        "syl-uai-guai",
+        "syl-uai-kuai"
+      ],
+      "starterNote": "uai 从 u 滑到 ai，先练歪、乖、快。"
+    },
+    "an": {
+      "tricks": [
+        {
+          "id": "an-final",
+          "child": "最后舌尖抵住牙龈，声音从鼻子出来。",
+          "parent": "前鼻韵母收到最后，舌尖抵住上牙后面的牙龈，声音从鼻子出来。",
+          "needsAdult": false,
+          "overlay": "none",
+          "steps": [
+            {
+              "text": "先发前面的音。",
+              "from": "open",
+              "to": "open"
+            },
+            {
+              "text": "舌尖抵牙龈，声音从鼻子出。",
+              "from": "open",
+              "to": "front"
+            }
+          ],
+          "contrastAudio": {
+            "from": "guide-an",
+            "to": "guide-ang",
+            "label": "听 安 → 昂"
+          }
+        },
+        {
+          "id": "an-pinch",
+          "child": "捏住鼻子试试，鼻音会发闷、发不出来。",
+          "parent": "捏住鼻子对比，前鼻韵母收到最后鼻子应有振动；捏住后声音发闷。孩子抗拒、恶心、咳嗽或哭闹时马上停。",
+          "needsAdult": false,
+          "overlay": "pinch-nose",
+          "steps": [
+            {
+              "text": "先发前面的音。",
+              "from": "open",
+              "to": "open"
+            },
+            {
+              "text": "保持舌尖，声音从鼻子出来。",
+              "from": "open",
+              "to": "front"
+            }
+          ]
+        },
+        {
+          "id": "an-swab",
+          "child": "收到最后，让舌尖去碰上牙后面的位置。",
+          "parent": "收到最后轻点上门牙后面的牙龈，提示舌尖抬起。用干净圆钝的棉签轻轻点在目标位置。轻点即可，不要用力按压，也不要把棉签往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "swab",
+          "swabPlace": "gum",
+          "steps": [
+            {
+              "text": "先发前面的音。",
+              "from": "open",
+              "to": "open"
+            },
+            {
+              "text": "舌尖抵牙龈发声。",
+              "from": "open",
+              "to": "front"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-an-an",
+        "syl-an-ban",
+        "syl-an-dan"
+      ],
+      "starterNote": "an 最后舌尖抵牙龈，先练安、班、蛋。"
+    },
+    "en": {
+      "tricks": [
+        {
+          "id": "en-final",
+          "child": "最后舌尖抵住牙龈，声音从鼻子出来。",
+          "parent": "前鼻韵母收到最后，舌尖抵住上牙后面的牙龈，声音从鼻子出来。",
+          "needsAdult": false,
+          "overlay": "none",
+          "steps": [
+            {
+              "text": "先发前面的音。",
+              "from": "open",
+              "to": "flat"
+            },
+            {
+              "text": "舌尖抵牙龈，声音从鼻子出。",
+              "from": "flat",
+              "to": "front"
+            }
+          ],
+          "contrastAudio": {
+            "from": "syl-en-fen",
+            "to": "syl-eng-feng",
+            "label": "听 分 → 风"
+          }
+        },
+        {
+          "id": "en-pinch",
+          "child": "捏住鼻子试试，鼻音会发闷、发不出来。",
+          "parent": "捏住鼻子对比，前鼻韵母收到最后鼻子应有振动；捏住后声音发闷。孩子抗拒、恶心、咳嗽或哭闹时马上停。",
+          "needsAdult": false,
+          "overlay": "pinch-nose",
+          "steps": [
+            {
+              "text": "先发前面的音。",
+              "from": "open",
+              "to": "flat"
+            },
+            {
+              "text": "保持舌尖，声音从鼻子出来。",
+              "from": "flat",
+              "to": "front"
+            }
+          ]
+        },
+        {
+          "id": "en-swab",
+          "child": "收到最后，让舌尖去碰上牙后面的位置。",
+          "parent": "收到最后轻点上门牙后面的牙龈，提示舌尖抬起。用干净圆钝的棉签轻轻点在目标位置。轻点即可，不要用力按压，也不要把棉签往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "swab",
+          "swabPlace": "gum",
+          "steps": [
+            {
+              "text": "先发前面的音。",
+              "from": "open",
+              "to": "flat"
+            },
+            {
+              "text": "舌尖抵牙龈发声。",
+              "from": "flat",
+              "to": "front"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-en-en",
+        "syl-en-ben",
+        "syl-en-gen"
+      ],
+      "starterNote": "en 最后舌尖抵牙龈，先练恩、奔、根。"
+    },
+    "in": {
+      "tricks": [
+        {
+          "id": "in-final",
+          "child": "最后舌尖抵住牙龈，声音从鼻子出来。",
+          "parent": "前鼻韵母收到最后，舌尖抵住上牙后面的牙龈，声音从鼻子出来。",
+          "needsAdult": false,
+          "overlay": "none",
+          "steps": [
+            {
+              "text": "先发前面的音。",
+              "from": "open",
+              "to": "smile"
+            },
+            {
+              "text": "舌尖抵牙龈，声音从鼻子出。",
+              "from": "smile",
+              "to": "front"
+            }
+          ],
+          "contrastAudio": {
+            "from": "guide-in",
+            "to": "guide-ing",
+            "label": "听 因 → 英"
+          }
+        },
+        {
+          "id": "in-pinch",
+          "child": "捏住鼻子试试，鼻音会发闷、发不出来。",
+          "parent": "捏住鼻子对比，前鼻韵母收到最后鼻子应有振动；捏住后声音发闷。孩子抗拒、恶心、咳嗽或哭闹时马上停。",
+          "needsAdult": false,
+          "overlay": "pinch-nose",
+          "steps": [
+            {
+              "text": "先发前面的音。",
+              "from": "open",
+              "to": "smile"
+            },
+            {
+              "text": "保持舌尖，声音从鼻子出来。",
+              "from": "smile",
+              "to": "front"
+            }
+          ]
+        },
+        {
+          "id": "in-swab",
+          "child": "收到最后，让舌尖去碰上牙后面的位置。",
+          "parent": "收到最后轻点上门牙后面的牙龈，提示舌尖抬起。用干净圆钝的棉签轻轻点在目标位置。轻点即可，不要用力按压，也不要把棉签往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "swab",
+          "swabPlace": "gum",
+          "steps": [
+            {
+              "text": "先发前面的音。",
+              "from": "open",
+              "to": "smile"
+            },
+            {
+              "text": "舌尖抵牙龈发声。",
+              "from": "smile",
+              "to": "front"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-in-yin",
+        "syl-in-bin",
+        "syl-in-jin"
+      ],
+      "starterNote": "in 最后舌尖抵牙龈，先练音、宾、金。"
+    },
+    "un": {
+      "tricks": [
+        {
+          "id": "un-final",
+          "child": "最后舌尖抵住牙龈，声音从鼻子出来。",
+          "parent": "前鼻韵母收到最后，舌尖抵住上牙后面的牙龈，声音从鼻子出来。",
+          "needsAdult": false,
+          "overlay": "none",
+          "steps": [
+            {
+              "text": "先发前面的音。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "舌尖抵牙龈，声音从鼻子出。",
+              "from": "round",
+              "to": "front"
+            }
+          ]
+        },
+        {
+          "id": "un-pinch",
+          "child": "捏住鼻子试试，鼻音会发闷、发不出来。",
+          "parent": "捏住鼻子对比，前鼻韵母收到最后鼻子应有振动；捏住后声音发闷。孩子抗拒、恶心、咳嗽或哭闹时马上停。",
+          "needsAdult": false,
+          "overlay": "pinch-nose",
+          "steps": [
+            {
+              "text": "先发前面的音。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "保持舌尖，声音从鼻子出来。",
+              "from": "round",
+              "to": "front"
+            }
+          ]
+        },
+        {
+          "id": "un-swab",
+          "child": "收到最后，让舌尖去碰上牙后面的位置。",
+          "parent": "收到最后轻点上门牙后面的牙龈，提示舌尖抬起。用干净圆钝的棉签轻轻点在目标位置。轻点即可，不要用力按压，也不要把棉签往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "swab",
+          "swabPlace": "gum",
+          "steps": [
+            {
+              "text": "先发前面的音。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "舌尖抵牙龈发声。",
+              "from": "round",
+              "to": "front"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-un-wen",
+        "syl-un-dun",
+        "syl-un-gun"
+      ],
+      "starterNote": "un 从 u 收到前鼻音，先练温、吨、滚。"
+    },
+    "vn": {
+      "tricks": [
+        {
+          "id": "vn-final",
+          "child": "最后舌尖抵住牙龈，声音从鼻子出来。",
+          "parent": "前鼻韵母收到最后，舌尖抵住上牙后面的牙龈，声音从鼻子出来。",
+          "needsAdult": false,
+          "overlay": "none",
+          "steps": [
+            {
+              "text": "先发前面的音。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "舌尖抵牙龈，声音从鼻子出。",
+              "from": "round",
+              "to": "front"
+            }
+          ]
+        },
+        {
+          "id": "vn-pinch",
+          "child": "捏住鼻子试试，鼻音会发闷、发不出来。",
+          "parent": "捏住鼻子对比，前鼻韵母收到最后鼻子应有振动；捏住后声音发闷。孩子抗拒、恶心、咳嗽或哭闹时马上停。",
+          "needsAdult": false,
+          "overlay": "pinch-nose",
+          "steps": [
+            {
+              "text": "先发前面的音。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "保持舌尖，声音从鼻子出来。",
+              "from": "round",
+              "to": "front"
+            }
+          ]
+        },
+        {
+          "id": "vn-swab",
+          "child": "收到最后，让舌尖去碰上牙后面的位置。",
+          "parent": "收到最后轻点上门牙后面的牙龈，提示舌尖抬起。用干净圆钝的棉签轻轻点在目标位置。轻点即可，不要用力按压，也不要把棉签往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "swab",
+          "swabPlace": "gum",
+          "steps": [
+            {
+              "text": "先发前面的音。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "舌尖抵牙龈发声。",
+              "from": "round",
+              "to": "front"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-vn-yun",
+        "syl-vn-jun",
+        "syl-vn-qun"
+      ],
+      "starterNote": "ün 从 ü 收到前鼻音，先练云、军、群。"
+    },
+    "ian": {
+      "tricks": [
+        {
+          "id": "ian-final",
+          "child": "最后舌尖抵住牙龈，声音从鼻子出来。",
+          "parent": "前鼻韵母收到最后，舌尖抵住上牙后面的牙龈，声音从鼻子出来。",
+          "needsAdult": false,
+          "overlay": "none",
+          "steps": [
+            {
+              "text": "先发前面的音。",
+              "from": "open",
+              "to": "smile"
+            },
+            {
+              "text": "舌尖抵牙龈，声音从鼻子出。",
+              "from": "smile",
+              "to": "front"
+            }
+          ]
+        },
+        {
+          "id": "ian-pinch",
+          "child": "捏住鼻子试试，鼻音会发闷、发不出来。",
+          "parent": "捏住鼻子对比，前鼻韵母收到最后鼻子应有振动；捏住后声音发闷。孩子抗拒、恶心、咳嗽或哭闹时马上停。",
+          "needsAdult": false,
+          "overlay": "pinch-nose",
+          "steps": [
+            {
+              "text": "先发前面的音。",
+              "from": "open",
+              "to": "smile"
+            },
+            {
+              "text": "保持舌尖，声音从鼻子出来。",
+              "from": "smile",
+              "to": "front"
+            }
+          ]
+        },
+        {
+          "id": "ian-swab",
+          "child": "收到最后，让舌尖去碰上牙后面的位置。",
+          "parent": "收到最后轻点上门牙后面的牙龈，提示舌尖抬起。用干净圆钝的棉签轻轻点在目标位置。轻点即可，不要用力按压，也不要把棉签往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "swab",
+          "swabPlace": "gum",
+          "steps": [
+            {
+              "text": "先发前面的音。",
+              "from": "open",
+              "to": "smile"
+            },
+            {
+              "text": "舌尖抵牙龈发声。",
+              "from": "smile",
+              "to": "front"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-ian-yan",
+        "syl-ian-bian",
+        "syl-ian-jian"
+      ],
+      "starterNote": "ian 最后收到前鼻音，先练烟、边、尖。"
+    },
+    "uan": {
+      "tricks": [
+        {
+          "id": "uan-final",
+          "child": "最后舌尖抵住牙龈，声音从鼻子出来。",
+          "parent": "前鼻韵母收到最后，舌尖抵住上牙后面的牙龈，声音从鼻子出来。",
+          "needsAdult": false,
+          "overlay": "none",
+          "steps": [
+            {
+              "text": "先发前面的音。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "舌尖抵牙龈，声音从鼻子出。",
+              "from": "round",
+              "to": "front"
+            }
+          ]
+        },
+        {
+          "id": "uan-pinch",
+          "child": "捏住鼻子试试，鼻音会发闷、发不出来。",
+          "parent": "捏住鼻子对比，前鼻韵母收到最后鼻子应有振动；捏住后声音发闷。孩子抗拒、恶心、咳嗽或哭闹时马上停。",
+          "needsAdult": false,
+          "overlay": "pinch-nose",
+          "steps": [
+            {
+              "text": "先发前面的音。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "保持舌尖，声音从鼻子出来。",
+              "from": "round",
+              "to": "front"
+            }
+          ]
+        },
+        {
+          "id": "uan-swab",
+          "child": "收到最后，让舌尖去碰上牙后面的位置。",
+          "parent": "收到最后轻点上门牙后面的牙龈，提示舌尖抬起。用干净圆钝的棉签轻轻点在目标位置。轻点即可，不要用力按压，也不要把棉签往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "swab",
+          "swabPlace": "gum",
+          "steps": [
+            {
+              "text": "先发前面的音。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "舌尖抵牙龈发声。",
+              "from": "round",
+              "to": "front"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-uan-wan",
+        "syl-uan-duan",
+        "syl-uan-guan"
+      ],
+      "starterNote": "uan 最后收到前鼻音，先练弯、端、关。"
+    },
+    "van": {
+      "tricks": [
+        {
+          "id": "van-final",
+          "child": "最后舌尖抵住牙龈，声音从鼻子出来。",
+          "parent": "前鼻韵母收到最后，舌尖抵住上牙后面的牙龈，声音从鼻子出来。",
+          "needsAdult": false,
+          "overlay": "none",
+          "steps": [
+            {
+              "text": "先发前面的音。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "舌尖抵牙龈，声音从鼻子出。",
+              "from": "round",
+              "to": "front"
+            }
+          ]
+        },
+        {
+          "id": "van-pinch",
+          "child": "捏住鼻子试试，鼻音会发闷、发不出来。",
+          "parent": "捏住鼻子对比，前鼻韵母收到最后鼻子应有振动；捏住后声音发闷。孩子抗拒、恶心、咳嗽或哭闹时马上停。",
+          "needsAdult": false,
+          "overlay": "pinch-nose",
+          "steps": [
+            {
+              "text": "先发前面的音。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "保持舌尖，声音从鼻子出来。",
+              "from": "round",
+              "to": "front"
+            }
+          ]
+        },
+        {
+          "id": "van-swab",
+          "child": "收到最后，让舌尖去碰上牙后面的位置。",
+          "parent": "收到最后轻点上门牙后面的牙龈，提示舌尖抬起。用干净圆钝的棉签轻轻点在目标位置。轻点即可，不要用力按压，也不要把棉签往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "swab",
+          "swabPlace": "gum",
+          "steps": [
+            {
+              "text": "先发前面的音。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "舌尖抵牙龈发声。",
+              "from": "round",
+              "to": "front"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-van-yuan",
+        "syl-van-juan",
+        "syl-van-quan"
+      ],
+      "starterNote": "üan 从 ü 收到前鼻音，先练圆、捐、圈。"
+    },
+    "ang": {
+      "tricks": [
+        {
+          "id": "ang-tip-hold",
+          "child": "轻轻稳住舌尖，抬起舌头后面，让声音从鼻子出来。",
+          "parent": "后鼻韵母 ang，从 g 的感觉借舌根。先摆口形，最后抬舌根鼻音收音。嘴巴张开，舌尖抵住下牙。可用干净压舌板、棉签或小勺圆钝勺背，只轻轻稳住舌尖。挡住气流的是抬起的舌根，不要压住整条舌头，也不要把工具往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "depressor",
+          "toolChoices": [
+            "depressor",
+            "swab",
+            "spoon"
+          ],
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "open",
+              "to": "open"
+            },
+            {
+              "text": "抬起舌根，声音从鼻子出。",
+              "from": "open",
+              "to": "back"
+            }
+          ]
+        },
+        {
+          "id": "ang-pinch",
+          "child": "收到最后摸摸鼻子，或捏住鼻子感受鼻音。",
+          "parent": "后鼻韵母收到最后鼻子有振动；捏住后声音发闷。孩子抗拒、恶心、咳嗽或哭闹时马上停。",
+          "needsAdult": false,
+          "overlay": "pinch-nose",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "open",
+              "to": "open"
+            },
+            {
+              "text": "抬起舌根鼻音收音。",
+              "from": "open",
+              "to": "back"
+            }
+          ]
+        },
+        {
+          "id": "ang-compare",
+          "child": "和 an 对比：an 舌尖抵牙龈，ang 最后抬舌根。",
+          "parent": "ang 与 an 对比练：an 最后舌尖抵牙龈，ang 最后抬起舌根鼻音收音。",
+          "needsAdult": false,
+          "overlay": "none",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "open",
+              "to": "open"
+            },
+            {
+              "text": "对比鼻音收尾。",
+              "from": "open",
+              "to": "back"
+            }
+          ],
+          "contrastAudio": {
+            "from": "guide-an",
+            "to": "guide-ang",
+            "label": "听 安 → 昂"
+          }
+        }
+      ],
+      "starterSyllables": [
+        "syl-g-gang",
+        "syl-k-kang",
+        "syl-h-hang"
+      ],
+      "starterNote": "ang 可借 g/k/h 的舌根感觉，先练缸、康、航。"
+    },
+    "eng": {
+      "tricks": [
+        {
+          "id": "eng-tip-hold",
+          "child": "轻轻稳住舌尖，抬起舌头后面，让声音从鼻子出来。",
+          "parent": "后鼻韵母 eng，从 g 的感觉借舌根。先摆口形，最后抬舌根鼻音收音。嘴巴张开，舌尖抵住下牙。可用干净压舌板、棉签或小勺圆钝勺背，只轻轻稳住舌尖。挡住气流的是抬起的舌根，不要压住整条舌头，也不要把工具往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "depressor",
+          "toolChoices": [
+            "depressor",
+            "swab",
+            "spoon"
+          ],
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "open",
+              "to": "flat"
+            },
+            {
+              "text": "抬起舌根，声音从鼻子出。",
+              "from": "flat",
+              "to": "back"
+            }
+          ]
+        },
+        {
+          "id": "eng-pinch",
+          "child": "收到最后摸摸鼻子，或捏住鼻子感受鼻音。",
+          "parent": "后鼻韵母收到最后鼻子有振动；捏住后声音发闷。孩子抗拒、恶心、咳嗽或哭闹时马上停。",
+          "needsAdult": false,
+          "overlay": "pinch-nose",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "open",
+              "to": "flat"
+            },
+            {
+              "text": "抬起舌根鼻音收音。",
+              "from": "flat",
+              "to": "back"
+            }
+          ]
+        },
+        {
+          "id": "eng-compare",
+          "child": "和 en 对比：en 舌尖抵牙龈，eng 最后抬舌根。",
+          "parent": "eng 与 en 对比练：en 最后舌尖抵牙龈，eng 最后抬起舌根。",
+          "needsAdult": false,
+          "overlay": "none",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "open",
+              "to": "flat"
+            },
+            {
+              "text": "对比鼻音收尾。",
+              "from": "flat",
+              "to": "back"
+            }
+          ],
+          "contrastAudio": {
+            "from": "syl-en-fen",
+            "to": "syl-eng-feng",
+            "label": "听 分 → 风"
+          }
+        }
+      ],
+      "starterSyllables": [
+        "syl-eng-deng",
+        "syl-eng-beng",
+        "syl-eng-feng"
+      ],
+      "starterNote": "eng 用灯的后半段示范，先练灯、崩、风。"
+    },
+    "ing": {
+      "tricks": [
+        {
+          "id": "ing-tip-hold",
+          "child": "轻轻稳住舌尖，抬起舌头后面，让声音从鼻子出来。",
+          "parent": "后鼻韵母 ing，从 g 的感觉借舌根。先摆口形，最后抬舌根鼻音收音。嘴巴张开，舌尖抵住下牙。可用干净压舌板、棉签或小勺圆钝勺背，只轻轻稳住舌尖。挡住气流的是抬起的舌根，不要压住整条舌头，也不要把工具往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "depressor",
+          "toolChoices": [
+            "depressor",
+            "swab",
+            "spoon"
+          ],
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "open",
+              "to": "smile"
+            },
+            {
+              "text": "抬起舌根，声音从鼻子出。",
+              "from": "smile",
+              "to": "back"
+            }
+          ]
+        },
+        {
+          "id": "ing-pinch",
+          "child": "收到最后摸摸鼻子，或捏住鼻子感受鼻音。",
+          "parent": "后鼻韵母收到最后鼻子有振动；捏住后声音发闷。孩子抗拒、恶心、咳嗽或哭闹时马上停。",
+          "needsAdult": false,
+          "overlay": "pinch-nose",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "open",
+              "to": "smile"
+            },
+            {
+              "text": "抬起舌根鼻音收音。",
+              "from": "smile",
+              "to": "back"
+            }
+          ]
+        },
+        {
+          "id": "ing-compare",
+          "child": "和 in 对比：in 舌尖抵牙龈，ing 最后抬舌根。",
+          "parent": "ing 与 in 对比练：in 最后舌尖抵牙龈，ing 最后抬起舌根鼻音收音。",
+          "needsAdult": false,
+          "overlay": "none",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "open",
+              "to": "smile"
+            },
+            {
+              "text": "对比鼻音收尾。",
+              "from": "smile",
+              "to": "back"
+            }
+          ],
+          "contrastAudio": {
+            "from": "guide-in",
+            "to": "guide-ing",
+            "label": "听 因 → 英"
+          }
+        }
+      ],
+      "starterSyllables": [
+        "syl-ing-ying",
+        "syl-ing-bing",
+        "syl-ing-ding"
+      ],
+      "starterNote": "ing 先微笑再抬舌根，先练英、冰、丁。"
+    },
+    "ong": {
+      "tricks": [
+        {
+          "id": "ong-tip-hold",
+          "child": "轻轻稳住舌尖，抬起舌头后面，让声音从鼻子出来。",
+          "parent": "后鼻韵母 ong，从 g 的感觉借舌根。先摆口形，最后抬舌根鼻音收音。嘴巴张开，舌尖抵住下牙。可用干净压舌板、棉签或小勺圆钝勺背，只轻轻稳住舌尖。挡住气流的是抬起的舌根，不要压住整条舌头，也不要把工具往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "depressor",
+          "toolChoices": [
+            "depressor",
+            "swab",
+            "spoon"
+          ],
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "抬起舌根，声音从鼻子出。",
+              "from": "round",
+              "to": "back"
+            }
+          ]
+        },
+        {
+          "id": "ong-pinch",
+          "child": "收到最后摸摸鼻子，或捏住鼻子感受鼻音。",
+          "parent": "后鼻韵母收到最后鼻子有振动；捏住后声音发闷。孩子抗拒、恶心、咳嗽或哭闹时马上停。",
+          "needsAdult": false,
+          "overlay": "pinch-nose",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "抬起舌根鼻音收音。",
+              "from": "round",
+              "to": "back"
+            }
+          ]
+        },
+        {
+          "id": "ong-compare",
+          "child": "想想「东」的后半段，舌尖放在下牙附近，最后抬舌根。",
+          "parent": "ong 可用「东」的后半段示范，舌尖放在下牙附近，最后抬起舌根鼻音收音。",
+          "needsAdult": false,
+          "overlay": "none",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "对比鼻音收尾。",
+              "from": "round",
+              "to": "back"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-ong-gong",
+        "syl-ong-kong",
+        "syl-ong-hong",
+        "syl-ong-dong"
+      ],
+      "starterNote": "ong 可借 g/k/h 带出，先练工、空、红、东。"
+    },
+    "iang": {
+      "tricks": [
+        {
+          "id": "iang-tip-hold",
+          "child": "轻轻稳住舌尖，先摆口形，最后抬舌根鼻音收音。",
+          "parent": "复合后鼻韵母 iang，从 g 借舌根。嘴巴张开，舌尖抵住下牙。可用干净压舌板、棉签或小勺圆钝勺背，只轻轻稳住舌尖。挡住气流的是抬起的舌根，不要压住整条舌头，也不要把工具往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "depressor",
+          "toolChoices": [
+            "depressor",
+            "swab",
+            "spoon"
+          ],
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "open",
+              "to": "smile"
+            },
+            {
+              "text": "抬起舌根，声音从鼻子出。",
+              "from": "smile",
+              "to": "back"
+            }
+          ]
+        },
+        {
+          "id": "iang-pinch",
+          "child": "收到最后摸摸鼻子，或捏住鼻子感受鼻音。",
+          "parent": "后鼻韵母收到最后鼻子有振动；捏住后声音发闷。孩子抗拒、恶心、咳嗽或哭闹时马上停。",
+          "needsAdult": false,
+          "overlay": "pinch-nose",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "open",
+              "to": "smile"
+            },
+            {
+              "text": "抬起舌根鼻音收音。",
+              "from": "smile",
+              "to": "back"
+            }
+          ]
+        },
+        {
+          "id": "iang-mouth",
+          "child": "先微笑再张大嘴，最后抬舌根鼻音收音。",
+          "parent": "先微笑再张大嘴，最后抬舌根鼻音收音。与单韵母口形衔接要清楚。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "先摆好微笑的口形。",
+              "from": "open",
+              "to": "smile"
+            },
+            {
+              "text": "再把嘴巴张大。",
+              "from": "smile",
+              "to": "open"
+            },
+            {
+              "text": "抬起舌根鼻音收音。",
+              "from": "open",
+              "to": "back"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-iang-yang",
+        "syl-iang-jiang",
+        "syl-iang-liang"
+      ],
+      "starterNote": "iang 先微笑再抬舌根，先练羊、江、亮。"
+    },
+    "uang": {
+      "tricks": [
+        {
+          "id": "uang-tip-hold",
+          "child": "轻轻稳住舌尖，先摆口形，最后抬舌根鼻音收音。",
+          "parent": "复合后鼻韵母 uang，从 g 借舌根。嘴巴张开，舌尖抵住下牙。可用干净压舌板、棉签或小勺圆钝勺背，只轻轻稳住舌尖。挡住气流的是抬起的舌根，不要压住整条舌头，也不要把工具往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "depressor",
+          "toolChoices": [
+            "depressor",
+            "swab",
+            "spoon"
+          ],
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "抬起舌根，声音从鼻子出。",
+              "from": "round",
+              "to": "back"
+            }
+          ]
+        },
+        {
+          "id": "uang-pinch",
+          "child": "收到最后摸摸鼻子，或捏住鼻子感受鼻音。",
+          "parent": "后鼻韵母收到最后鼻子有振动；捏住后声音发闷。孩子抗拒、恶心、咳嗽或哭闹时马上停。",
+          "needsAdult": false,
+          "overlay": "pinch-nose",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "抬起舌根鼻音收音。",
+              "from": "round",
+              "to": "back"
+            }
+          ]
+        },
+        {
+          "id": "uang-mouth",
+          "child": "先圆唇再张大嘴，最后抬舌根鼻音收音。",
+          "parent": "先圆唇再张大嘴，最后抬舌根鼻音收音。与单韵母口形衔接要清楚。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "先把嘴唇拢圆。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "再把嘴巴张大。",
+              "from": "round",
+              "to": "open"
+            },
+            {
+              "text": "抬起舌根鼻音收音。",
+              "from": "open",
+              "to": "back"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-uang-wang",
+        "syl-uang-guang",
+        "syl-uang-kuang"
+      ],
+      "starterNote": "uang 先拢圆再抬舌根，先练汪、光、筐。"
+    },
+    "ueng": {
+      "tricks": [
+        {
+          "id": "ueng-tip-hold",
+          "child": "轻轻稳住舌尖，先摆口形，最后抬舌根鼻音收音。",
+          "parent": "复合后鼻韵母 ueng，从 g 借舌根。嘴巴张开，舌尖抵住下牙。可用干净压舌板、棉签或小勺圆钝勺背，只轻轻稳住舌尖。挡住气流的是抬起的舌根，不要压住整条舌头，也不要把工具往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "depressor",
+          "toolChoices": [
+            "depressor",
+            "swab",
+            "spoon"
+          ],
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "抬起舌根，声音从鼻子出。",
+              "from": "round",
+              "to": "back"
+            }
+          ]
+        },
+        {
+          "id": "ueng-pinch",
+          "child": "收到最后摸摸鼻子，或捏住鼻子感受鼻音。",
+          "parent": "后鼻韵母收到最后鼻子有振动；捏住后声音发闷。孩子抗拒、恶心、咳嗽或哭闹时马上停。",
+          "needsAdult": false,
+          "overlay": "pinch-nose",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "抬起舌根鼻音收音。",
+              "from": "round",
+              "to": "back"
+            }
+          ]
+        },
+        {
+          "id": "ueng-mouth",
+          "child": "先圆唇再张开，最后抬舌根鼻音收音。",
+          "parent": "先圆唇再张开，最后抬舌根鼻音收音。与单韵母口形衔接要清楚。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "先把嘴唇拢圆。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "再把嘴巴张开。",
+              "from": "round",
+              "to": "open"
+            },
+            {
+              "text": "抬起舌根鼻音收音。",
+              "from": "open",
+              "to": "back"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-ueng-weng",
+        "syl-ueng-c55e1",
+        "syl-ueng-c74ee"
+      ],
+      "starterNote": "ueng 从翁开始，先摆圆唇再抬舌根。"
+    },
+    "iong": {
+      "tricks": [
+        {
+          "id": "iong-tip-hold",
+          "child": "轻轻稳住舌尖，先摆口形，最后抬舌根鼻音收音。",
+          "parent": "复合后鼻韵母 iong，从 g 借舌根。嘴巴张开，舌尖抵住下牙。可用干净压舌板、棉签或小勺圆钝勺背，只轻轻稳住舌尖。挡住气流的是抬起的舌根，不要压住整条舌头，也不要把工具往口腔深处送。孩子抗拒、恶心、咳嗽或哭闹时马上停，并拿开工具。",
+          "needsAdult": true,
+          "overlay": "depressor",
+          "toolChoices": [
+            "depressor",
+            "swab",
+            "spoon"
+          ],
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "抬起舌根，声音从鼻子出。",
+              "from": "round",
+              "to": "back"
+            }
+          ]
+        },
+        {
+          "id": "iong-pinch",
+          "child": "收到最后摸摸鼻子，或捏住鼻子感受鼻音。",
+          "parent": "后鼻韵母收到最后鼻子有振动；捏住后声音发闷。孩子抗拒、恶心、咳嗽或哭闹时马上停。",
+          "needsAdult": false,
+          "overlay": "pinch-nose",
+          "steps": [
+            {
+              "text": "先发前面的口形。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "抬起舌根鼻音收音。",
+              "from": "round",
+              "to": "back"
+            }
+          ]
+        },
+        {
+          "id": "iong-mouth",
+          "child": "先拢圆接近 ü 的口形，最后抬舌根鼻音收音。",
+          "parent": "先拢圆接近 ü 的口形，最后抬舌根鼻音收音。与单韵母口形衔接要清楚。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "摆好前面的口形。",
+              "from": "open",
+              "to": "round"
+            },
+            {
+              "text": "连贯收到后鼻音。",
+              "from": "round",
+              "to": "back"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-iong-yong",
+        "syl-iong-jiong",
+        "syl-iong-xiong"
+      ],
+      "starterNote": "iong 先拢圆再抬舌根，先练拥、窘、熊。"
+    },
+    "er": {
+      "tricks": [
+        {
+          "id": "er-mirror",
+          "child": "发声时舌尖轻轻上翘，不要碰上腭。",
+          "parent": "er 卷舌与元音同时，对着镜子看舌尖轻轻上翘不要顶上腭。",
+          "needsAdult": false,
+          "overlay": "mirror",
+          "steps": [
+            {
+              "text": "嘴巴自然张开。",
+              "from": "open",
+              "to": "open"
+            },
+            {
+              "text": "舌尖轻轻上翘发声。",
+              "from": "open",
+              "to": "curl"
+            }
+          ]
+        }
+      ],
+      "starterSyllables": [
+        "syl-er-er",
+        "syl-er-er2",
+        "syl-er-er4"
+      ],
+      "starterNote": "er 卷舌同时发声，先练耳、儿、二。"
+    }
+  },
+  "mouthExercises": [
+    {
+      "id": "blow",
+      "title": "吹气",
+      "child": "慢慢吹一口气。",
+      "from": "round",
+      "to": "open",
+      "overlay": "paper"
+    },
+    {
+      "id": "puff",
+      "title": "鼓腮",
+      "child": "两边腮帮鼓起来，再慢慢放开。",
+      "from": "closed",
+      "to": "puff",
+      "overlay": "none"
+    },
+    {
+      "id": "press-lips",
+      "title": "抿紧嘴唇",
+      "child": "嘴唇闭紧，再放松。",
+      "from": "open",
+      "to": "closed",
+      "overlay": "none"
+    },
+    {
+      "id": "smile",
+      "title": "咧嘴笑",
+      "child": "嘴角向两边拉开。",
+      "from": "open",
+      "to": "smile",
+      "overlay": "mirror"
+    },
+    {
+      "id": "tongue-out",
+      "title": "伸出舌头再收回",
+      "child": "舌头伸出来，再收回去。",
+      "from": "open",
+      "to": "tongue-out",
+      "overlay": "none"
+    },
+    {
+      "id": "tongue-up",
+      "title": "舌尖向上抬",
+      "child": "舌尖向上抬一抬。",
+      "from": "open",
+      "to": "tongue-up",
+      "overlay": "none"
+    },
+    {
+      "id": "tongue-side",
+      "title": "舌头左右摆",
+      "child": "舌头先向一边，再向另一边。",
+      "from": "tongue-left",
+      "to": "tongue-right",
+      "overlay": "none"
+    },
+    {
+      "id": "open-close",
+      "title": "张大嘴再闭上",
+      "child": "嘴巴张大，再闭上。",
+      "from": "closed",
+      "to": "open",
+      "overlay": "none"
+    }
+  ]
+}

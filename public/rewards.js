@@ -45,6 +45,13 @@ function cardIsGood(index) {
   return isGoodResult(state.attemptsByIndex[index]?.assessment);
 }
 
+function cardDecisionState(index) {
+  const observation = state.observationsByIndex?.[index];
+  if (observation === 'unsure') return 'uncertain';
+  if (observation === 'interference') return 'retry';
+  return practiceDecision(state.attemptsByIndex[index]?.assessment)?.state || '';
+}
+
 function sessionFlowerCount() {
   return (state.session?.words || []).filter((_, i) => {
     if (!cardWasPracticed(i)) return false;
@@ -146,10 +153,9 @@ function showReward(kind, allowAudio = true, preferredClip = '', onComplete = nu
 }
 
 function attemptRewardKind(attempt, mark) {
-  if (mark === 'stable') return 'good';
-  if (mark === 'unstable') return 'try';
-  if (!attempt?.assessment || attempt.assessError) return 'neutral';
-  return attempt.assessment.noSpeech ? 'silent' : isGoodResult(attempt.assessment) ? 'good' : 'try';
+  if (mark === 'skip') return 'neutral';
+  if (!attempt && !mark) return 'neutral';
+  return 'good';
 }
 
 function rewardAssessment(attempt) {
@@ -164,6 +170,18 @@ function rewardAssessment(attempt) {
 }
 
 function advancePractice(kind = null) {
+  if (state.sessionPlan?.type === 'sheet-word' && state.index + 1 >= state.session.words.length) {
+    const soundId = state.sessionPlan.soundId;
+    if (Object.keys(state.attemptsByIndex).length || Object.keys(state.marksByIndex).length) {
+      saveSessionStatus(state.session, 'completed');
+    }
+    const show = () => renderSound(soundId);
+    if (kind) {
+      const duration = showReward(kind, true, '', show);
+      if (!duration) show();
+    } else show();
+    return;
+  }
   if (state.index + 1 >= state.session.words.length) {
     renderDone(false, kind);
     return;
@@ -172,7 +190,7 @@ function advancePractice(kind = null) {
     goToCard(state.index + 1);
     return;
   }
-  const autoPlay = state.autoPlayDemo;
+  const autoPlay = typeof shouldPlayPracticeDemo === 'function' ? shouldPlayPracticeDemo() : state.autoPlayDemo;
   goToCard(state.index + 1, false, false);
   const token = state.viewToken;
   const follow = autoPlay || state.autoRecord !== false;
@@ -226,6 +244,12 @@ function summaryIssues(index) {
   const result = attempt?.assessment;
   const mark = state.marksByIndex[index];
   const issues = [];
+  const decision = practiceDecision(result);
+  if (decision) {
+    if (decision.state === 'retry_audio') issues.push({ key: '建议重录', text: decision.message || '这段录音建议重录。' });
+    else if (decision.state !== 'matched') issues.push({ key: '暂不判断', text: '这次暂不判断发音。' });
+    return issues;
+  }
   const display = (s) => String(s).replace(/v/g, 'ü').replace(/^-i$/, 'i');
   if (result?.noSpeech) {
     issues.push({ key: '没有听清楚声音', text: '这次没有听清楚，下次可以靠近一些，大声、慢慢地说。' });
@@ -281,12 +305,13 @@ function summaryItemHtml(index) {
   const attempt = state.attemptsByIndex[index];
   const result = attempt?.assessment;
   const issues = summaryIssues(index);
-  const score = result && !result.noSpeech && typeof result.score === 'number' ? `${esc(result.score)} 分` : '';
+  const decision = practiceDecision(result);
+  const label = decision ? practiceStatusLabel(decision.state === 'retry_audio' ? 'retry' : decision.state) : '';
   return `<li class="summary-word">
     <div class="summary-word-head">
       <span class="summary-picture" aria-hidden="true">${esc(pictureFor(word))}</span>
       <div><strong>${esc(summaryWordText(word))}</strong>${state.showPinyin ? `<span class="summary-pinyin">${esc(word.pinyin)}</span>` : ''}</div>
-      ${score ? `<span class="summary-score">${score}</span>` : ''}
+      ${label ? `<span class="summary-score">${esc(label)}</span>` : ''}
     </div>
     <ul class="summary-issues">${issues.filter((issue) => issue.text).map((issue) => `<li>${esc(issue.text)}</li>`).join('')}</ul>
     <div class="summary-listen">
@@ -335,28 +360,23 @@ function practiceSummaryHtml() {
     </article>`;
   }).join('');
 
+  const replays = practiceSummaryCandidates(words, state.attemptsByIndex, state.observationsByIndex || {});
+  const undecided = practiced.filter((i) => ['uncertain', 'retry'].includes(cardDecisionState(i)));
   let empty = '';
-  if (!review.length) {
-    if (pending) empty = '评分完成后，这里会显示需要再练的地方。';
-    else if (!practiced.length) empty = '这次还没有练习记录，下次继续练构音，学拼音，把话说清楚吧。';
-    else if (unscored.length) empty = '还有一些录音没有评分，暂时不能总结这些词的发音。';
-    else empty = '这次练过的词都读得很清楚，继续保持！';
-  }
+  if (!practiced.length) empty = '这次还没有练习记录，下次继续练构音，学拼音，把话说清楚吧。';
+  else if (undecided.length === practiced.length) empty = '本组已练习，暂不判断发音。';
+  else empty = '本组已练习。回听是可选的，不需要一次听完。';
 
   return `<section class="practice-summary" aria-labelledby="summary-title">
     <h2 id="summary-title">这次练习的总结</h2>
-    ${pending ? '<p class="note" role="status">还有录音正在评分，总结会自动更新…</p>' : ''}
-    ${improved.length ? `<div class="summary-positive">🌱 再试一次后读清楚了：${improved.map((i) => esc(summaryWordText(words[i]))).join('、')}</div>` : ''}
-    ${groupHtml}
+    ${pending ? '<p class="note" role="status">还有录音正在处理，总结会自动更新…</p>' : ''}
     ${empty ? `<p class="summary-empty">${empty}</p>` : ''}
-    ${unscored.length ? `<div class="summary-unscored"><h3>还没有评分的词</h3><ul>${unscored.map((i) => {
-      const a = state.attemptsByIndex[i];
-      return `<li><strong>${esc(summaryWordText(words[i]))}</strong><span>${a?.assessing ? '正在评分…' : a?.assessError ? esc(a.assessError) : '未评分'}</span>
-        ${a && !a.assessing ? `<button class="text-btn" data-summary-assess="${i}">评分</button>` : ''}</li>`;
-    }).join('')}</ul></div>` : ''}
-    ${good.length ? `<details class="summary-good" data-summary-details="good"><summary>读得清楚的 ${good.length} 个词</summary><div class="summary-good-words">${good.map((i) => `<span>${redFlowerSvg()}${esc(summaryWordText(words[i]))}</span>`).join('')}</div></details>` : ''}
-    ${untouched || skipped ? `<p class="note summary-remaining">${untouched ? `本次还有 ${untouched} 个词没有练习。` : ''}${skipped ? `跳过了 ${skipped} 个词。` : ''}这些词不计入发音问题。</p>` : ''}
-    <p class="note summary-disclaimer">自动识别结果仅供参考，主要比较声母和韵母，不作为诊断。家长的记录优先。</p>
+    ${replays.length ? `<div class="summary-replays"><h3>可以回听的录音</h3><p class="note">最多推荐 3 条，听不听都可以。</p><ul>${replays.map((item) => `
+      <li><strong>${esc(summaryWordText(item.word))}</strong>
+        <button class="secondary" data-summary-demo="${item.index}">${icon('speaker')}听示范</button>
+        <button class="secondary" data-summary-child="${item.index}">${icon('play')}听录音</button></li>`).join('')}</ul></div>` : ''}
+    ${untouched || skipped ? `<p class="note summary-remaining">${untouched ? `本次还有 ${untouched} 个词没有练习。` : ''}${skipped ? `跳过了 ${skipped} 个词。` : ''}</p>` : ''}
+    <p class="note summary-disclaimer">自动识别只作家庭练习参考，不能代替家长或专业人员的判断。</p>
   </section>`;
 }
 
@@ -396,6 +416,10 @@ function bindPracticeSummary() {
 
 function leavePractice() {
   if (state.uploading || savingMark) return;
+  if (typeof finishCoachDrillIfNeeded === 'function' && coachReturnActive()) {
+    finishCoachDrillIfNeeded();
+    return;
+  }
   discardAutoRecording();
   const leave = () => {
     if (Object.keys(state.attemptsByIndex).length || Object.keys(state.marksByIndex).length) {
@@ -412,11 +436,13 @@ function leavePractice() {
   }
   stopAudio();
   clearRewardVisual();
+  const sheetWord = state.sessionPlan?.type === 'sheet-word';
+  const finishLabel = sheetWord ? '结束这次练习' : '结束练习，看看总结';
   const dialog = modal('今天先练到这里吗？', `
     <div class="parent-menu single">
-      <button class="primary" id="finish-early">结束练习，看看总结</button>
+      <button class="primary" id="finish-early">${finishLabel}</button>
       <button class="secondary" id="keep-practicing">继续练习</button>
-      <button class="secondary" id="leave-practice">${isSoundSheetPlan() ? '返回练习清单' : '返回词语列表'}</button>
+      <button class="secondary" id="leave-practice">${isSoundSheetPlan() ? '返回练习清单' : state.sessionPlan?.type === 'card-main' ? '返回首页' : '返回词语列表'}</button>
     </div>`);
   dialog.querySelector('#finish-early').onclick = () => {
     dialog.close();
@@ -443,7 +469,7 @@ function continueEarlyPractice() {
   setView('practice', '');
   state.index = index;
   renderCard();
-  if (state.autoPlayDemo) playDemo(currentWord().id);
+  if (typeof shouldPlayPracticeDemo === 'function' ? shouldPlayPracticeDemo() : state.autoPlayDemo) playDemo(currentWord().id);
   else {
     prepareCurrentDemo();
     scheduleAutoRecord(false);

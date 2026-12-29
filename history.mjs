@@ -1,4 +1,7 @@
 import { hasScore, isClearResult, withPronunciationFeedback } from './assessment.mjs';
+import {
+  applyPracticeDecision, effectiveStatus, isObservation, publicAssessment,
+} from './practice-decision.mjs';
 
 function average(values) {
   const scores = values.filter((v) => typeof v === 'number' && Number.isFinite(v));
@@ -9,10 +12,14 @@ function parseJson(value, fallback) {
   try { return value ? JSON.parse(value) : fallback; } catch { return fallback; }
 }
 
+function usesPracticeDecision(words) {
+  return words.some((word) => word.attempts?.some((attempt) => attempt.assessment?.decision?.version === 1 || attempt.observation));
+}
+
 function aggregateIssues(words) {
   const groups = new Map();
   for (const word of words) {
-    if (word.status === 'skip' || word.mark === 'stable') continue;
+    if (word.status === 'skip' || word.mark === 'stable' || word.status === 'matched' || word.status === 'uncertain' || word.status === 'retry' || word.status === 'legacy') continue;
     const seen = new Set();
     for (const issue of word.issues) {
       if (seen.has(issue.key)) continue;
@@ -31,8 +38,9 @@ function aggregateIssues(words) {
 
 function summarize(words) {
   const practiced = words.filter((w) => w.status !== 'skip');
-  const score = average(practiced.map((w) => w.score));
-  const firstScore = average(practiced.map((w) => w.firstScore));
+  const modern = usesPracticeDecision(words);
+  const score = modern ? null : average(practiced.map((w) => w.score));
+  const firstScore = modern ? null : average(practiced.map((w) => w.firstScore));
   const paired = practiced.filter((w) => w.retried && w.firstScore !== null && w.score !== null);
   const stats = {
     practiced: practiced.length,
@@ -45,18 +53,33 @@ function summarize(words) {
     good: practiced.filter((w) => w.status === 'good').length,
     review: practiced.filter((w) => w.status === 'review').length,
     pending: practiced.filter((w) => w.status === 'pending').length,
+    matched: practiced.filter((w) => w.status === 'matched').length,
+    uncertain: practiced.filter((w) => w.status === 'uncertain').length,
+    retry: practiced.filter((w) => w.status === 'retry').length,
+    reference: practiced.filter((w) => w.status === 'matched' || w.status === 'good').length,
     improved: practiced.filter((w) => w.improved).length,
     score,
     firstScore,
-    retryChange: paired.length
+    retryChange: !modern && paired.length
       ? Math.round(paired.reduce((sum, w) => sum + w.score - w.firstScore, 0) / paired.length)
       : null,
   };
   const evaluated = stats.good + stats.review;
-  stats.clearRate = evaluated ? Math.round(stats.good / evaluated * 100) : null;
+  stats.clearRate = modern ? null : (evaluated ? Math.round(stats.good / evaluated * 100) : null);
   let label = '暂无评分';
   let kind = 'neutral';
-  if (score !== null) {
+  if (modern) {
+    if (!stats.practiced) label = '暂无练习';
+    else if ((stats.uncertain || stats.retry || stats.pending) && !stats.reference) {
+      label = '本组已练习，暂不判断发音';
+      kind = 'neutral';
+    } else if (stats.uncertain || stats.retry || stats.pending || stats.matched) {
+      label = '本组已练习';
+      kind = 'neutral';
+    } else {
+      label = '本组已练习';
+    }
+  } else if (score !== null) {
     if (score >= 90) { label = '发音清楚'; kind = 'good'; }
     else if (score >= 80) { label = '表现良好'; kind = 'good'; }
     else if (score >= 70) { label = '比较接近，需要巩固'; kind = 'close'; }
@@ -72,9 +95,18 @@ function summarize(words) {
   }
   const parts = [];
   if (stats.practiced) {
-    parts.push(`练习了 ${stats.practiced} 个词，其中 ${stats.good} 个读得清楚，${stats.review} 个需要再练。`);
-    if (stats.improved) parts.push(`${stats.improved} 个词在重练后读清楚了。`);
-    if (stats.pending) parts.push(`${stats.pending} 个词尚未评分。`);
+    if (modern) {
+      parts.push(`本组已练习 ${stats.practiced} 个词，共 ${stats.attempts} 次尝试。`);
+      if (stats.reference) parts.push(`其中 ${stats.reference} 个词可以参考。`);
+      if (stats.uncertain) parts.push(`${stats.uncertain} 个词暂不判断。`);
+      if (stats.retry) parts.push(`${stats.retry} 个词建议重录。`);
+      if (stats.pending) parts.push(`${stats.pending} 个词尚未评分。`);
+      if (stats.uncertain && !stats.reference && !stats.review) parts.push('本组已练习，暂不判断发音。');
+    } else {
+      parts.push(`练习了 ${stats.practiced} 个词，其中 ${stats.good} 个读得清楚，${stats.review} 个需要再练。`);
+      if (stats.improved) parts.push(`${stats.improved} 个词在重练后读清楚了。`);
+      if (stats.pending) parts.push(`${stats.pending} 个词尚未评分。`);
+    }
   } else {
     parts.push('这次没有实际练习的词语。');
   }
@@ -105,6 +137,10 @@ export function createHistory({ db, wordById, soundById, guides, currentChild = 
       note TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
+  `);
+  const reviewColumns = db.prepare('PRAGMA table_info(attempt_reviews)').all().map((c) => c.name);
+  if (!reviewColumns.includes('observation')) db.exec('ALTER TABLE attempt_reviews ADD COLUMN observation TEXT');
+  db.exec(`
     CREATE TABLE IF NOT EXISTS assessment_errors (
       attempt_id TEXT PRIMARY KEY,
       audio_file TEXT NOT NULL,
@@ -129,22 +165,29 @@ export function createHistory({ db, wordById, soundById, guides, currentChild = 
     throw error;
   }
 
+  function presentAssessment(stored, word, observation) {
+    if (!stored) return null;
+    const described = Array.isArray(stored.issues) && stored.effect && stored.feedbackVersion === 2
+      ? stored : withPronunciationFeedback(stored, word, word ? soundById(word.sound) : null);
+    if (described?.decision?.version === 1 && word) {
+      return publicAssessment(applyPracticeDecision(described, word, soundById(word.sound), observation));
+    }
+    return publicAssessment(described);
+  }
+
   function describeAttempt(row) {
+    const word = wordById(row.word_id);
     const stored = row.assessment_result && row.assessment_audio === row.audio_file
       ? parseJson(row.assessment_result, null) : null;
-    const assessment = stored
-      ? (Array.isArray(stored.issues) && stored.effect && stored.feedbackVersion === 2 ? stored : withPronunciationFeedback(stored))
-      : null;
+    const observation = row.observation || null;
+    const assessment = presentAssessment(stored, word, observation);
     const score = hasScore(assessment) ? assessment.score : null;
     const parentScore = typeof row.parent_score === 'number' ? row.parent_score : null;
-    let status = 'pending';
-    if (row.mark === 'skip') status = 'skip';
-    else if (row.mark === 'stable') status = 'good';
-    else if (row.mark === 'unstable') status = 'review';
-    else if (parentScore !== null) status = parentScore >= 80 ? 'good' : 'review';
-    else if (assessment) status = isClearResult(assessment) ? 'good' : 'review';
+    const status = effectiveStatus({ mark: row.mark, parentScore, assessment, observation });
+    const decided = assessment?.decision?.version === 1;
 
-    const issues = [...(assessment?.issues || [])];
+    const issues = decided || status === 'uncertain' || status === 'retry' || status === 'matched' || status === 'legacy'
+      ? [] : [...(assessment?.issues || [])];
     if (row.mark === 'unstable' || (row.mark !== 'stable' && row.mark !== 'skip' && parentScore !== null && parentScore < 80)) {
       issues.push({ key: '家长记录需要再练', text: '家长记录：这个词还需要再练。', type: 'parent', target: false });
     }
@@ -153,12 +196,20 @@ export function createHistory({ db, wordById, soundById, guides, currentChild = 
     else if (row.mark === 'stable') effect = '读得清楚';
     else if (row.mark === 'unstable') effect = '需要继续练习';
     else if (parentScore !== null) effect = parentScore >= 80 ? '家长评分：读得清楚' : '家长评分：需要继续练习';
+    else if (observation === 'understood') effect = '家长：我能听懂';
+    else if (observation === 'unclear') effect = '家长：我听不太清楚';
+    else if (status === 'uncertain') effect = '暂不判断';
+    else if (status === 'retry') effect = '建议重录';
+    else if (status === 'matched') effect = '这次听到了';
+    else if (status === 'legacy') effect = '旧版参考分';
     return {
       id: row.id,
       createdAt: row.created_at,
       mark: row.mark || null,
+      observation,
       audioUrl: row.audio_file ? `/media/recordings/${row.audio_file}` : null,
-      score,
+      score: decided ? null : score,
+      legacyScore: decided ? null : score,
       parentScore,
       parentNote: row.parent_note || '',
       status,
@@ -172,6 +223,7 @@ export function createHistory({ db, wordById, soundById, guides, currentChild = 
         provider: assessment.provider || '',
         warning: assessment.warning || '',
         details: assessment.details || [],
+        ...(assessment.decision ? { decision: assessment.decision } : {}),
         ...(assessment.tone ? { tone: assessment.tone } : {}),
         ...(assessment.extraSpeech ? { extraSpeech: true, unrelatedCount: assessment.unrelatedCount } : {}),
       } : null,
@@ -195,7 +247,7 @@ export function createHistory({ db, wordById, soundById, guides, currentChild = 
         `).all();
     const query = `
       SELECT a.*, s.result AS assessment_result, s.audio_file AS assessment_audio,
-        r.parent_score, r.note AS parent_note,
+        r.parent_score, r.note AS parent_note, r.observation,
         e.error AS assessment_error, e.audio_file AS error_audio
       FROM attempts a
       LEFT JOIN assessments s ON s.attempt_id = a.id
@@ -239,6 +291,7 @@ export function createHistory({ db, wordById, soundById, guides, currentChild = 
           firstScore,
           parentScore: latest.status === 'skip' ? null : latest.parentScore,
           mark: latest.mark,
+          observation: latest.observation,
           status: latest.status,
           effect: latest.effect,
           issues: latest.issues,
@@ -312,7 +365,7 @@ export function createHistory({ db, wordById, soundById, guides, currentChild = 
   function progress(library) {
     const rows = db.prepare(`
       SELECT a.*, s.result AS assessment_result, s.audio_file AS assessment_audio,
-        r.parent_score, r.note AS parent_note,
+        r.parent_score, r.note AS parent_note, r.observation,
         e.error AS assessment_error, e.audio_file AS error_audio
       FROM attempts a
       LEFT JOIN assessments s ON s.attempt_id = a.id
@@ -324,7 +377,15 @@ export function createHistory({ db, wordById, soundById, guides, currentChild = 
     const latest = new Map();
     for (const row of rows) {
       if (!wordById(row.word_id)) continue;
-      const { status } = describeAttempt(row);
+      const { status, assessment } = describeAttempt(row);
+      if (status === 'uncertain' || status === 'retry' || status === 'pending' || status === 'skip' || status === 'matched') continue;
+      if (status === 'legacy') {
+        if (isClearResult(assessment)) {
+          latest.delete(row.word_id);
+          latest.set(row.word_id, 'good');
+        }
+        continue;
+      }
       if (status !== 'good' && status !== 'review') continue;
       latest.delete(row.word_id);
       latest.set(row.word_id, status);
@@ -497,7 +558,7 @@ export function createHistory({ db, wordById, soundById, guides, currentChild = 
     };
     const rows = [[
       '练习编号', '练习开始时间', '词语', '拼音', '练习音', '第几次', '记录时间',
-      '自动评分', '练习效果', '识别内容', '发音问题', '家长标记', '家长评分', '家长词语备注', '本次练习家长备注',
+      '自动评分', '练习效果', '识别内容', '发音问题', '家长标记', '家长观察', '家长评分', '家长词语备注', '本次练习家长备注',
     ]];
     const marks = { stable: '读得清楚', unstable: '需要再练', skip: '跳过' };
     for (const report of selected) {
@@ -507,7 +568,7 @@ export function createHistory({ db, wordById, soundById, guides, currentChild = 
           rows.push([
             report.id, report.createdAt, word.text, word.pinyin, soundById(word.sound)?.label || word.sound,
             i + 1, a.createdAt, a.score, a.effect, a.assessment?.recognized || '',
-            a.issues.map((issue) => issue.text).join('；'), marks[a.mark] || '', a.parentScore,
+            a.issues.map((issue) => issue.text).join('；'), marks[a.mark] || '', a.observation || '', a.parentScore,
             a.parentNote, viewById.get(report.id)?.parentNote || '',
           ]);
         });
@@ -527,7 +588,7 @@ export function createHistory({ db, wordById, soundById, guides, currentChild = 
         json(res, 404, { error: '没有找到这次练习记录' });
         return true;
       }
-      const am = pathname.match(/^\/api\/attempts\/([a-f0-9]+)\/review$/);
+      const am = pathname.match(/^\/api\/attempts\/([a-f0-9]+)\/(?:review|observation)$/);
       if (am && !db.prepare('SELECT a.id FROM attempts a JOIN sessions s ON s.id = a.session_id WHERE a.id = ? AND s.child_id = ?').get(am[1], cid)) {
         json(res, 404, { error: '没有找到这次练习记录' });
         return true;
@@ -631,6 +692,34 @@ export function createHistory({ db, wordById, soundById, guides, currentChild = 
       }
       saveSession(db.prepare('SELECT session_id FROM attempts WHERE id = ?').get(id).session_id);
       json(res, 200, { ok: true });
+      return true;
+    }
+
+    const observationMatch = pathname.match(/^\/api\/attempts\/([a-f0-9]+)\/observation$/);
+    if (observationMatch && req.method === 'POST') {
+      const id = observationMatch[1];
+      const body = JSON.parse((await readBody(req)).toString('utf8') || '{}');
+      const attempt = db.prepare('SELECT id, word_id, audio_file FROM attempts WHERE id = ?').get(id);
+      if (!attempt) {
+        json(res, 404, { error: '没有找到这次练习记录' });
+        return true;
+      }
+      const observation = body.observation === undefined ? undefined : body.observation;
+      if (!Object.prototype.hasOwnProperty.call(body, 'observation') || !isObservation(observation)) {
+        json(res, 400, { error: '观察内容无效' });
+        return true;
+      }
+      db.prepare(`
+        INSERT INTO attempt_reviews (attempt_id, parent_score, note, observation, updated_at) VALUES (?, NULL, '', ?, ?)
+        ON CONFLICT(attempt_id) DO UPDATE SET observation = excluded.observation, updated_at = excluded.updated_at
+      `).run(id, observation, new Date().toISOString());
+      const stored = db.prepare('SELECT result, audio_file FROM assessments WHERE attempt_id = ?').get(id);
+      const word = wordById(attempt.word_id);
+      const assessment = stored && stored.audio_file === attempt.audio_file
+        ? presentAssessment(parseJson(stored.result, null), word, observation)
+        : null;
+      saveSession(db.prepare('SELECT session_id FROM attempts WHERE id = ?').get(id).session_id);
+      json(res, 200, { observation, decision: assessment?.decision || null });
       return true;
     }
     return false;

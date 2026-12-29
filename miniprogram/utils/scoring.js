@@ -35,14 +35,37 @@ async function assess(attemptId) {
 
 function view(result) {
   if (!result) return null;
+  const decision = result.decision && result.decision.version === 1 ? result.decision : null;
   const scored = !result.noSpeech && typeof result.score === 'number';
+  let message = '可以再听示范，或点下一个继续。';
+  let clear = false;
+  if (decision) {
+    clear = decision.state === 'matched' && decision.action === 'continue';
+    message = decision.message || (decision.state === 'matched' ? '这次听到了。'
+      : decision.state === 'retry_audio' ? (result.feedback || '这段录音还不能用来判断，可以再说一次，或进入下一个。')
+        : '谢谢你说给我听。');
+  } else if (result.noSpeech && result.feedback) {
+    message = result.feedback;
+  }
   return {
     scored,
     score: scored ? result.score : null,
-    clear: scored && result.score >= 80,
-    feedback: result.feedback || (scored ? '' : '没有听清楚，请再说一次。'),
-    heard: scored ? result.recognized || '' : '',
+    clear,
+    decision,
+    message,
+    feedback: message,
+    heard: '',
+    parentMessage: decision ? (decision.parentMessage || '') : '',
+    observation: result.observation || null,
   };
 }
 
-module.exports = { createSession, upload, assess, view };
+async function observe(attemptId, observation) {
+  return api.request({
+    path: `/api/attempts/${attemptId}/observation`,
+    method: 'POST',
+    data: { observation },
+  });
+}
+
+module.exports = { createSession, upload, assess, view, observe };

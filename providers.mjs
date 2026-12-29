@@ -31,11 +31,23 @@ function itemText(item) {
   return text;
 }
 
+function toneNumber(py) {
+  const raw = String(py || '');
+  const marked = raw.normalize('NFD');
+  if (marked.includes('\u0304')) return 1;
+  if (marked.includes('\u0301')) return 2;
+  if (marked.includes('\u030c')) return 3;
+  if (marked.includes('\u0300')) return 4;
+  const numbered = raw.match(/[1-5]/);
+  if (numbered) return numbered[0] === '5' ? 0 : Number(numbered[0]);
+  return 0;
+}
+
 function hanParts(text) {
   const han = [...String(text || '')].filter(isHan).join('');
   if (!han) return [];
   const pys = pinyin(han, { type: 'array', toneType: 'symbol' });
-  return [...han].map((ch, i) => ({ ch, ...parse(pys[i]) }));
+  return [...han].map((ch, i) => ({ ch, ...parse(pys[i]), tone: toneNumber(pys[i]) }));
 }
 
 function recognizedParts(text) {
@@ -43,7 +55,7 @@ function recognizedParts(text) {
   if (/\p{Script=Han}/u.test(value)) return hanParts(value);
   return value.toLowerCase().split(/[\s,，。.!！?？;；、'’]+/u)
     .map((s) => s.replace(/[0-9]/g, '')).filter((s) => /^[a-züǖǘǚǜv:]+$/u.test(s))
-    .map((ch) => ({ ch, ...parse(ch) }));
+    .map((ch) => ({ ch, ...parse(ch), tone: toneNumber(ch) }));
 }
 
 function prepare(item = {}) {
@@ -60,9 +72,9 @@ function prepare(item = {}) {
     ? item.pinyin.map(String)
     : String(item.pinyin || '').trim().split(/[\s|]+/u).filter(Boolean);
   if (supplied.length === expected.length) {
-    expected = expected.map((e, i) => ({ ch: e.ch, ...parse(supplied[i]) }));
+    expected = expected.map((e, i) => ({ ch: e.ch, ...parse(supplied[i]), tone: toneNumber(supplied[i]) }));
   }
-  const kind = item.targetKind === 'final' ? 'final' : 'initial';
+  const kind = item.targetKind === 'final' ? 'final' : item.targetKind === 'tone' ? 'tone' : 'initial';
   const preserveGlides = kind === 'initial' && ['y', 'w'].includes(plain(item.targetSound));
   let target = 0;
   if (Number.isInteger(item.targetIndex)) {
@@ -71,7 +83,8 @@ function prepare(item = {}) {
   } else if (item.mark && chars.includes(item.mark)) {
     target = Math.max(0, positions.indexOf(chars.indexOf(item.mark)));
   } else if (item.targetSound) {
-    const found = expected.findIndex((e) => e[kind] === plain(item.targetSound));
+    const wanted = kind === 'tone' ? String(item.targetSound) : plain(item.targetSound).replace(/ü/g, 'v');
+    const found = expected.findIndex((e) => kind === 'tone' ? String(e.tone) === wanted : e[kind === 'final' ? 'final' : 'initial'] === wanted);
     if (found >= 0) target = found;
   }
   if (target < 0 || target >= expected.length) target = -1;
@@ -92,7 +105,7 @@ function matchHeard(e, h) {
   if (!e || !h || h.ch !== e.ch || h.plain === e.plain || !isHan(h.ch)) return h;
   const alternatives = pinyin(h.ch, { multiple: true, type: 'array', toneType: 'symbol' });
   const match = alternatives.find((py) => plain(py) === e.plain);
-  return match ? { ch: h.ch, ...parse(match) } : h;
+  return match ? { ch: h.ch, ...parse(match), tone: toneNumber(match) } : h;
 }
 
 function sameSyllable(e, h) {
@@ -151,13 +164,14 @@ const GENERIC_ALIASES = new Set(['动物', '小动物', '海洋动物', '食物'
 export function aliasPreservesTarget(item, aliasText, parts = null) {
   const alias = String(aliasText || '').trim();
   if (!alias || GENERIC_ALIASES.has(alias)) return false;
-  const kind = item?.targetKind === 'final' ? 'final' : 'initial';
-  const target = plain(item?.targetSound);
+  const kind = item?.targetKind === 'final' ? 'final' : item?.targetKind === 'tone' ? 'tone' : 'initial';
+  const target = kind === 'tone' ? String(item?.targetSound || '') : plain(item?.targetSound).replace(/ü/g, 'v');
   if (!target) return false;
   const heard = Array.isArray(parts) && parts.length ? parts : recognizedParts(alias);
   return heard.some((part) => {
     if (!part) return false;
     if (kind === 'final') return part.final === target;
+    if (kind === 'tone') return String(part.tone || toneNumber(part.py)) === target;
     const preserveGlides = ['y', 'w'].includes(target);
     return initialOf(part, preserveGlides) === target || part.initial === target;
   });
@@ -248,6 +262,7 @@ function analyze(item, p, actual, recognized, stage) {
   const h = pairs[target];
   const phone = (part) => {
     if (!part) return null;
+    if (kind === 'tone') return part.tone ? String(part.tone) : null;
     return kind === 'final' ? part.final : initialOf(part, preserveGlides);
   };
   const finish = (verdict, confidence, detected = phone(h), warning) => ({
@@ -255,7 +270,17 @@ function analyze(item, p, actual, recognized, stage) {
     ...(warning ? { warning } : {}),
   });
 
-  if (exactWord) return finish('correct', 0.9, phone(e));
+  if (exactWord) {
+    if (kind === 'tone') {
+      const heardTone = h?.tone || actual[target]?.tone || 0;
+      if (!e.tone || !heardTone) return finish('uncertain', 0.2, null, '声调证据不足，请家长回听后再判断。');
+      if (e.tone !== heardTone || (h && h.ch && e.ch && h.ch !== e.ch)) {
+        if (h?.ch && e.ch && h.ch !== e.ch) return finish('uncertain', 0.2, null, '听到的字和目标字不同，请家长回听后再判断声调。');
+        return finish('substitution', 0.7, String(heardTone));
+      }
+    }
+    return finish('correct', 0.9, phone(e));
+  }
 
   const others = expected.map((_, i) => i).filter((i) => i !== target);
   const exactOthers = others.filter((i) => details[i].status === 'good').length;
@@ -294,6 +319,15 @@ function analyze(item, p, actual, recognized, stage) {
 
   const ei = initialOf(e, preserveGlides);
   const hi = initialOf(h, preserveGlides);
+
+  if (kind === 'tone') {
+    if (!e.tone || !h.tone) return finish('uncertain', 0.2, null, '声调证据不足，请家长回听后再判断。');
+    if (e.plain === h.plain || e.ch === h.ch) {
+      if (e.tone === h.tone) return finish('correct', 0.8, String(h.tone));
+      return finish('substitution', 0.7, String(h.tone));
+    }
+    return finish('uncertain', 0.2, null, '听到的字和目标字不同，请家长回听后再判断声调。');
+  }
 
   if (kind === 'final') {
     if (e.final === h.final) return finish('correct', ei === hi ? 0.85 : 0.65, h.final,

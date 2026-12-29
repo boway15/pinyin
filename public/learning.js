@@ -9,36 +9,69 @@ const tongueShapes = {
   flat: 'M90 153 C104 137 128 137 151 143 C178 148 201 143 213 155 C224 167 221 183 215 194 L139 185 C111 181 91 170 90 153Z',
   open: 'M91 170 C115 159 151 157 181 160 C207 162 220 173 215 194 L139 188 C111 185 94 181 91 170Z',
   round: 'M91 166 C113 158 139 151 160 139 C181 126 201 128 213 143 C224 159 222 180 215 194 L139 185 C112 181 94 176 91 166Z',
+  'tongue-out': 'M70 176 C78 168 96 166 118 170 C150 176 176 168 198 160 C220 154 228 176 215 194 L139 185 C108 184 82 186 70 176Z',
+  'tongue-up': 'M96 118 C104 104 118 112 128 128 C150 146 181 140 202 149 C220 158 222 178 215 194 L139 185 C112 178 94 150 96 118Z',
+  'tongue-left': 'M78 150 C96 132 120 128 148 136 C176 144 198 140 214 154 C226 166 222 184 215 194 L139 185 C108 180 86 172 78 150Z',
+  'tongue-right': 'M100 162 C118 154 146 146 172 132 C196 120 214 128 220 150 C226 168 222 184 215 194 L139 185 C116 182 104 176 100 162Z',
+  puff: 'M91 166 C113 158 139 151 160 139 C181 126 201 128 213 143 C224 159 222 180 215 194 L139 185 C112 181 94 176 91 166Z',
 };
 const contactPoints = {
   front: [96, 120], back: [207, 108], smile: [139, 111],
   curl: [119, 113], flat: [94, 145], open: [151, 160], round: [190, 132],
 };
 
-function articulationSvg(soundId) {
-  const guide = state.library.guides[soundId];
-  const visual = guide.visual;
-  const nasal = ['m', 'n'].includes(soundId) || /n$|ng$/.test(soundId);
-  const aspirated = ['p', 't', 'k', 'q', 'ch', 'c', 'h', 'f', 'x', 's', 'sh'].includes(soundId);
-  const point = contactPoints[visual];
-  let lips;
-  if (visual === 'closed') {
-    lips = '<path d="M-25 0 Q-12 -15 0 -7 Q12 -15 25 0 Q12 15 0 13 Q-12 15 -25 0Z" fill="#c98265"/><path d="M-24 0 Q0 4 24 0" fill="none" stroke="#68432f" stroke-width="3"/>';
-  } else if (visual === 'teeth') {
-    lips = '<path d="M-26 -2 Q0 -20 26 -2 Q0 24 -26 -2Z" fill="#c98265"/><path d="M-17 -5 H17 V5 H-17Z" fill="#fff9e9" stroke="#8b6b48"/><path d="M-6 -5V5 M5 -5V5" stroke="#bca985"/>';
-  } else if (visual === 'round') {
-    const small = ['u', 'v', 'vn'].includes(soundId);
-    lips = `<ellipse rx="${small ? 16 : 22}" ry="${small ? 16 : 23}" fill="#c98265"/><ellipse rx="${small ? 7 : 12}" ry="${small ? 7 : 13}" fill="#68432f"/>`;
-  } else if (visual === 'smile') {
-    lips = '<path d="M-29 -5 Q0 0 29 -5 Q20 20 0 20 Q-20 20 -29 -5Z" fill="#c98265"/><path d="M-19 -1 Q0 3 19 -1 Q12 9 0 9 Q-12 9 -19 -1Z" fill="#fff9e9"/>';
-  } else if (visual === 'open') {
-    lips = '<ellipse rx="24" ry="27" fill="#c98265"/><ellipse rx="16" ry="19" fill="#68432f"/><path d="M-13 10 Q0 0 13 10 Q0 23 -13 10Z" fill="#dc967b"/>';
-  } else {
-    lips = '<ellipse rx="27" ry="16" fill="#c98265"/><ellipse rx="19" ry="8" fill="#68432f"/><path d="M-16 -4 H16 V1 H-16Z" fill="#fff9e9"/>';
+function assistOverlaySvg(overlay, aspirated = false, swabPlace = 'gum') {
+  if (overlay === 'paper') {
+    const drift = aspirated ? ' assist-paper--drift' : '';
+    return `<rect class="assist-paper${drift}" x="8" y="146" width="18" height="24" rx="2" fill="#fffdf6" stroke="#8c542e"/>`;
   }
+  if (overlay === 'swab') {
+    const place = {
+      tip: { x1: 18, y1: 176, x2: 86, y2: 168, cx: 88, cy: 167 },
+      gum: { x1: 18, y1: 168, x2: 78, y2: 132, cx: 80, cy: 130 },
+      palate: { x1: 22, y1: 150, x2: 118, y2: 112, cx: 120, cy: 110 },
+      'lower-teeth': { x1: 18, y1: 178, x2: 86, y2: 170, cx: 88, cy: 169 },
+    }[swabPlace] || { x1: 18, y1: 168, x2: 78, y2: 132, cx: 80, cy: 130 };
+    return `<path class="assist-swab" d="M${place.x1} ${place.y1} L${place.x2} ${place.y2}" stroke="#d9c7a2" stroke-width="4" stroke-linecap="round"/><circle cx="${place.cx}" cy="${place.cy}" r="5" fill="#f4efe2" stroke="#8c542e"/>`;
+  }
+  if (overlay === 'depressor') return '<path class="assist-depressor" d="M16 176 L86 168" stroke="#e7d3a1" stroke-width="7" stroke-linecap="round"/>';
+  if (overlay === 'spoon') return '<path class="assist-spoon" d="M18 178 L70 170" stroke="#c0c7ce" stroke-width="5" stroke-linecap="round"/><ellipse class="assist-spoon" cx="84" cy="168" rx="14" ry="8" fill="#d9dee3" stroke="#6d767e"/>';
+  if (overlay === 'pinch-nose') return '<path class="assist-pinch" d="M52 112 Q64 104 74 114" fill="none" stroke="#8c542e" stroke-width="3"/>';
+  if (overlay === 'throat') return '<circle class="assist-throat" cx="214" cy="188" r="8" fill="#f6d77e" opacity=".8"/>';
+  if (overlay === 'mirror') return '<rect class="assist-mirror" x="248" y="36" width="36" height="48" rx="16" fill="#e7f2f4" stroke="#6d8b90"/>';
+  if (overlay === 'hand-breath') return '<path class="assist-hand" d="M18 150 q10 -8 18 0 q8 -8 16 2" fill="none" stroke="#c98265" stroke-width="3"/>';
+  return '';
+}
+
+function articulationLips(visual, soundId) {
+  if (visual === 'closed') {
+    return '<path d="M-25 0 Q-12 -15 0 -7 Q12 -15 25 0 Q12 15 0 13 Q-12 15 -25 0Z" fill="#c98265"/><path d="M-24 0 Q0 4 24 0" fill="none" stroke="#68432f" stroke-width="3"/>';
+  }
+  if (visual === 'teeth') {
+    return '<path d="M-26 -2 Q0 -20 26 -2 Q0 24 -26 -2Z" fill="#c98265"/><path d="M-17 -5 H17 V5 H-17Z" fill="#fff9e9" stroke="#8b6b48"/><path d="M-6 -5V5 M5 -5V5" stroke="#bca985"/>';
+  }
+  if (visual === 'puff') {
+    return '<ellipse rx="26" ry="28" fill="#c98265"/><ellipse rx="15" ry="17" fill="#68432f"/>';
+  }
+  if (visual === 'round') {
+    const small = soundId && ['u', 'v', 'vn'].includes(soundId);
+    return `<ellipse rx="${small ? 16 : 22}" ry="${small ? 16 : 23}" fill="#c98265"/><ellipse rx="${small ? 7 : 12}" ry="${small ? 7 : 13}" fill="#68432f"/>`;
+  }
+  if (visual === 'smile') {
+    return '<path d="M-29 -5 Q0 0 29 -5 Q20 20 0 20 Q-20 20 -29 -5Z" fill="#c98265"/><path d="M-19 -1 Q0 3 19 -1 Q12 9 0 9 Q-12 9 -19 -1Z" fill="#fff9e9"/>';
+  }
+  if (visual === 'open') {
+    return '<ellipse rx="24" ry="27" fill="#c98265"/><ellipse rx="16" ry="19" fill="#68432f"/><path d="M-13 10 Q0 0 13 10 Q0 23 -13 10Z" fill="#dc967b"/>';
+  }
+  return '<ellipse rx="27" ry="16" fill="#c98265"/><ellipse rx="19" ry="8" fill="#68432f"/><path d="M-16 -4 H16 V1 H-16Z" fill="#fff9e9"/>';
+}
+
+function articulationMarkup({ visual, overlay = 'none', label, nasal, aspirated, soundId, swabPlace = 'gum' }) {
+  const point = contactPoints[visual];
+  const lips = articulationLips(visual, soundId);
   const lipPoint = visual === 'teeth' ? [70, 137] : [70, 151];
   const marker = point || lipPoint;
-  return `<svg class="articulation" viewBox="0 0 320 240" role="img" aria-label="${esc(getSound(soundId).label)} 的发音口形和舌头位置示意图">
+  return `<svg class="articulation" viewBox="0 0 320 240" role="img" aria-label="${esc(label)}">
     <rect width="320" height="240" rx="22" fill="#f5efd9"/>
     <path d="M112 232 L113 207 C87 207 76 194 78 179 L65 171 C61 165 69 160 73 156 L62 148 C58 142 68 137 74 133 L43 124 C36 120 47 110 65 98 C73 87 70 66 80 49 C99 17 151 10 192 20 C250 33 277 77 269 130 C265 166 244 185 234 232Z" fill="#f0d3ad" stroke="#927050" stroke-width="3" stroke-linejoin="round"/>
     <path d="M119 65 Q130 58 141 65" fill="none" stroke="#684b33" stroke-width="4" stroke-linecap="round"/>
@@ -52,15 +85,112 @@ function articulationSvg(soundId) {
     <path d="M64 143 Q73 132 80 137 L79 149 Q69 153 64 148Z" fill="#bd795d"/>
     <path d="M65 164 Q75 157 81 165 L80 177 Q69 178 65 170Z" fill="#bd795d"/>
     <circle class="diagram-pulse" cx="${marker[0]}" cy="${marker[1]}" r="10" fill="#f6d77e" opacity=".65"/>
-    <circle cx="${marker[0]}" cy="${marker[1]}" r="4.5" fill="#fff3bd" stroke="#8c542e" stroke-width="1.5"/>
+    <circle class="diagram-contact" cx="${marker[0]}" cy="${marker[1]}" r="4.5" fill="#fff3bd" stroke="#8c542e" stroke-width="1.5"/>
     ${nasal
       ? '<path class="diagram-air" d="M224 151 C231 112 215 87 185 85 C139 81 94 104 40 119 M49 110 L36 120 L51 127" fill="none" stroke="#596d38" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'
       : `<path class="diagram-air" d="M57 153 H19 M29 ${aspirated ? 142 : 146} L17 153 L29 ${aspirated ? 164 : 160}" fill="none" stroke="#596d38" stroke-width="${aspirated ? 4.5 : 3}" stroke-linecap="round" stroke-linejoin="round"/>
          ${aspirated ? '<path class="diagram-air" d="M52 137 L28 132 M52 174 L28 180" fill="none" stroke="#596d38" stroke-width="3" stroke-linecap="round"/>' : ''}`}
+    <g class="assist-overlay-layer">${assistOverlaySvg(overlay, aspirated, swabPlace)}</g>
     <g class="diagram-lips" transform="translate(270 190)"><circle r="43" fill="#fcf6e8" stroke="#e3d6bb" stroke-width="2"/>${lips}</g>
     <text x="157" y="173" text-anchor="middle" fill="#513626" font-size="15" font-weight="700">舌头</text>
     <text x="163" y="94" text-anchor="middle" fill="#684b33" font-size="13">上腭</text>
   </svg>`;
+}
+
+function articulationSvg(soundId) {
+  const guide = state.library.guides[soundId];
+  const visual = guide.visual;
+  const nasal = ['m', 'n'].includes(soundId) || /n$|ng$/.test(soundId);
+  const aspirated = ['p', 't', 'k', 'q', 'ch', 'c', 'h', 'f', 'x', 's', 'sh'].includes(soundId);
+  return articulationMarkup({
+    visual,
+    overlay: 'none',
+    label: `${getSound(soundId).label} 的发音口形和舌头位置示意图`,
+    nasal,
+    aspirated,
+    soundId,
+  });
+}
+
+function assistFigureSvg({ pose, overlay = 'none', label = '口形示意图', soundId = null, swabPlace = 'gum' }) {
+  const visual = tongueShapes[pose] ? pose : 'open';
+  const nasal = soundId && (['m', 'n'].includes(soundId) || /n$|ng$/.test(soundId));
+  const aspirated = soundId
+    ? ['p', 't', 'k', 'q', 'ch', 'c', 'h', 'f', 'x', 's', 'sh'].includes(soundId)
+    : overlay === 'paper';
+  return articulationMarkup({ visual, overlay, label, nasal: !!nasal, aspirated, soundId, swabPlace });
+}
+
+function sampleAssistPath(svg, d) {
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', d);
+  path.setAttribute('visibility', 'hidden');
+  svg.appendChild(path);
+  const length = path.getTotalLength();
+  const points = [];
+  for (let i = 0; i < 64; i++) {
+    const p = path.getPointAtLength(length * i / 64);
+    points.push([p.x, p.y]);
+  }
+  path.remove();
+  return points;
+}
+
+function assistFigureContact(visual) {
+  return contactPoints[visual] || (visual === 'teeth' ? [70, 137] : [70, 151]);
+}
+
+function updateAssistFigure(svg, frame, { animate = true } = {}) {
+  if (!svg || !frame) return;
+  const visual = tongueShapes[frame.pose] ? frame.pose : 'open';
+  const overlay = frame.overlay || 'none';
+  const swabPlace = frame.swabPlace || 'gum';
+  const soundId = frame.soundId || null;
+  const aspirated = soundId
+    ? ['p', 't', 'k', 'q', 'ch', 'c', 'h', 'f', 'x', 's', 'sh'].includes(soundId)
+    : overlay === 'paper';
+  const tongue = svg.querySelector('.diagram-tongue');
+  const target = tongueShapes[visual] || tongueShapes.open;
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  if (svg.assistMorphFrame) {
+    cancelAnimationFrame(svg.assistMorphFrame);
+    svg.assistMorphFrame = 0;
+  }
+  if (tongue) {
+    const from = tongue.getAttribute('d');
+    if (animate && from && from !== target && !reduced && typeof tongue.getTotalLength === 'function') {
+      const a = sampleAssistPath(svg, from);
+      const b = sampleAssistPath(svg, target);
+      const started = performance.now();
+      const morph = (now) => {
+        if (!svg.isConnected) return;
+        const t = Math.min(1, (now - started) / 420);
+        const e = t * t * (3 - 2 * t);
+        if (t === 1) tongue.setAttribute('d', target);
+        else {
+          tongue.setAttribute('d', a.map((p, i) =>
+            `${i ? 'L' : 'M'}${(p[0] + (b[i][0] - p[0]) * e).toFixed(1)} ${(p[1] + (b[i][1] - p[1]) * e).toFixed(1)}`).join(' ') + 'Z');
+          svg.assistMorphFrame = requestAnimationFrame(morph);
+        }
+      };
+      svg.assistMorphFrame = requestAnimationFrame(morph);
+    } else {
+      tongue.setAttribute('d', target);
+    }
+  }
+  const lipsHost = svg.querySelector('.diagram-lips');
+  if (lipsHost) {
+    lipsHost.innerHTML = `<circle r="43" fill="#fcf6e8" stroke="#e3d6bb" stroke-width="2"/>${articulationLips(visual, soundId)}`;
+  }
+  const marker = assistFigureContact(visual);
+  svg.querySelectorAll('.diagram-pulse, .diagram-contact').forEach((circle) => {
+    circle.setAttribute('cx', marker[0]);
+    circle.setAttribute('cy', marker[1]);
+  });
+  const layer = svg.querySelector('.assist-overlay-layer');
+  if (layer) layer.innerHTML = assistOverlaySvg(overlay, aspirated, swabPlace);
+  svg.dataset.assistPose = visual;
+  svg.dataset.assistOverlay = overlay;
 }
 
 function guideHtml(soundId) {
@@ -142,11 +272,13 @@ function renderSound(soundId, level = state.level) {
       <h2>学一学怎么发音</h2>
       ${guideHtml(soundId)}
     </div>
+    <button type="button" class="secondary wide" id="sound-assist">看 ${esc(sound.label)} 的发音妙招</button>
     ${lessonsHtml(soundId, level)}
     ${soundSheetHtml(soundId)}
   </section>`);
   bindBack();
   bindGuide(app);
+  on('#sound-assist', () => renderAssist({ tab: 'tricks', soundId, fromSound: soundId }));
   bindLessons(soundId, level);
   bindSoundSheet(soundId);
   updateLearningProgressUI();
@@ -257,27 +389,16 @@ function assessmentHtml(attempt) {
     return `<div class="assessment pending">${attempt.assessError ? `<span>${esc(attempt.assessError)}</span>` : ''}
       <button class="text-btn" id="retry-assess">${attempt.assessError ? '重新评分' : '看看读得准不准'}</button></div>`;
   }
-  if (result.noSpeech) {
-    return `<div class="assessment"><p class="assessment-feedback">${esc(result.feedback)}</p></div>`;
-  }
-  const stars = result.score >= 90 ? 3 : result.score >= 70 ? 2 : result.score >= 40 ? 1 : 0;
-  const next = result.practiceNext;
-  const nextHtml = next && next.action !== 'record' && next.action !== 'retry'
-    ? `<div class="practice-next"><p>${esc(next.hint)}</p><button type="button" class="secondary" id="practice-next">${esc(next.label)}</button></div>`
-    : next?.hint ? `<p class="assessment-note">${esc(next.hint)}</p>` : '';
+  const decision = typeof practiceDecision === 'function' ? practiceDecision(result) : null;
+  const message = typeof practiceChildMessage === 'function' ? practiceChildMessage(result) : (result.feedback || '谢谢你说给我听。');
+  const retry = decision?.state === 'retry_audio';
+  const tone = decision?.action === 'listen_tone';
   return `<div class="assessment">
-    <div class="assessment-head">
-      <span class="assessment-stars" aria-label="${stars} 颗星">${'★'.repeat(stars)}<span>${'★'.repeat(3 - stars)}</span></span>
-      <strong>${esc(result.score)}<small> 分</small></strong>
-    </div>
-    <div class="assessment-chars">${(result.details || []).map((d) => `
-      <span class="assess-char ${esc(d.status)}"><small>${esc(d.pinyin)}</small><b>${esc(d.char)}</b>
-        <small>${d.status === 'good' ? '✓ 清楚' : d.heard ? `听到 ${esc(d.heardPinyin)}` : '没听清'}</small></span>`).join('')}</div>
-    <p class="assessment-feedback">${esc(result.feedback)}</p>
-    ${result.tone && result.tone.message && result.tone.message !== result.feedback ? `<p class="assessment-note">${esc(result.tone.message)}</p>` : ''}
-    ${(result.issues || []).length ? `<div class="h-live-issues"><strong>需要注意</strong><ul>${result.issues.slice(0, 3).map((issue) => `<li>${esc(issue.text)}</li>`).join('')}</ul>${result.issues.length > 3 ? `<details><summary>还有 ${result.issues.length - 3} 项</summary><ul>${result.issues.slice(3).map((issue) => `<li>${esc(issue.text)}</li>`).join('')}</ul></details>` : ''}</div>` : ''}
-    ${nextHtml}
-    <p class="assessment-note">听到的是：${esc(result.recognized || '未识别')} · ${result.provider === 'local' ? '本地识别' : '大模型评分'}，仅供参考</p>
+    <p class="assessment-feedback">${esc(message)}</p>
+    ${retry || !decision || decision.state === 'uncertain' || tone ? `<div class="practice-choice">
+      <button type="button" class="secondary" id="practice-listen-demo">再听示范</button>
+      <button type="button" class="primary" id="practice-manual-next">${state.index + 1 >= state.session.words.length ? '完成啦' : '下一个'}</button>
+    </div>` : ''}
     ${result.warning ? `<p class="assessment-note">${esc(result.warning)}</p>` : ''}
   </div>`;
 }
@@ -306,6 +427,8 @@ async function assessAttempt(attempt) {
     if (container) {
       container.innerHTML = assessmentHtml(attempt);
       on('#retry-assess', () => assessAttempt(attempt));
+      on('#practice-listen-demo', () => { const word = currentWord(); if (word) playDemo(word.id); });
+      on('#practice-manual-next', () => nextCard());
       on('#practice-next', () => startRecommendedPractice(attempt.assessment?.practiceNext));
     }
   };
@@ -315,7 +438,7 @@ async function assessAttempt(attempt) {
     if (token === state.viewToken && !savingMark) attempt.rewarded = false;
     if (state.session === session && session) {
       const index = session.words.findIndex((_, i) => state.attemptsByIndex[i] === attempt);
-      if (index >= 0 && attempt.assessment && !isGoodResult(attempt.assessment)) {
+      if (index >= 0 && attempt.assessment && practiceDecision(attempt.assessment)?.state === 'retry_audio') {
         state.previouslyDifficult ||= new Set();
         state.previouslyDifficult.add(index);
       }

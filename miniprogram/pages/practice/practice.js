@@ -7,7 +7,7 @@ const session = require('../../utils/session.js');
 const scoring = require('../../utils/scoring.js');
 
 const toast = (title) => wx.showToast({ title, icon: 'none' });
-const NO_SCORE = { scoring: false, result: null, scoreError: '', uploaded: false };
+const NO_SCORE = { scoring: false, result: null, scoreError: '', uploaded: false, observation: '' };
 
 Page({
   data: {

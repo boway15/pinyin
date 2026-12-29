@@ -9,6 +9,8 @@ import { synthesizeToFile, promoteDemoSynthesis } from './tts.mjs';
 import { allSyllables, syllablesFor, extraWords } from './syllables.mjs';
 import { createRequire } from 'node:module';
 import { assessRecording, withPronunciationFeedback } from './assessment.mjs';
+import { applyPracticeDecision, publicAssessment } from './practice-decision.mjs';
+import { COACH_LINES, coachPlan, coachSpeechItems } from './coach.mjs';
 import { createHistory } from './history.mjs';
 import { buildCurriculum } from './curriculum.mjs';
 import { buildHospital } from './hospital.mjs';
@@ -66,6 +68,7 @@ const library = JSON.parse(fs.readFileSync(contentPath, 'utf8'));
 library.words.push(...extraWords);
 library.syllables = allSyllables();
 library.guides = JSON.parse(fs.readFileSync(path.join(root, 'content', 'guides.json'), 'utf8'));
+library.assist = JSON.parse(fs.readFileSync(path.join(root, 'content', 'assist.json'), 'utf8'));
 const { pinyin: toPinyin } = createRequire(import.meta.url)('pinyin-pro');
 library.guides.o.char = '噢';
 library.guides.o.pinyin = 'ō';
@@ -163,6 +166,7 @@ library.hospital = hospital.sheets;
 library.hospitalItems = hospital.items;
 addPictures([...library.lessonItems, ...library.hospitalItems], library.words);
 guideItems.push(...hospital.guideItems);
+guideItems.push(...coachSpeechItems());
 
 const itemIndex = new Map([...library.words, ...library.syllables, ...guideItems].map((item) => [item.id, item]));
 for (const item of [...library.lessonItems, ...library.hospitalItems]) {
@@ -248,7 +252,22 @@ function publicAssessmentConfig() {
 function savedAssessment(id, audioFile) {
   const row = db.prepare('SELECT audio_file, result FROM assessments WHERE attempt_id = ?').get(id);
   if (!row || row.audio_file !== audioFile) return null;
-  return JSON.parse(row.result);
+  const stored = JSON.parse(row.result);
+  const attempt = db.prepare('SELECT word_id FROM attempts WHERE id = ?').get(id);
+  const word = wordById(attempt?.word_id);
+  const observation = db.prepare('SELECT observation FROM attempt_reviews WHERE attempt_id = ?').get(id)?.observation || null;
+  if (stored?.decision?.version === 1 && word) {
+    return publicAssessment(applyPracticeDecision(stored, word, soundById(word.sound), observation));
+  }
+  return publicAssessment(stored);
+}
+
+function readObservation(id) {
+  try {
+    return db.prepare('SELECT observation FROM attempt_reviews WHERE attempt_id = ?').get(id)?.observation || null;
+  } catch {
+    return null;
+  }
 }
 
 function demoRate(row) {
@@ -622,6 +641,21 @@ function wordById(id) {
   return itemIndex.get(id);
 }
 
+function sessionCard(word) {
+  if (!word) return null;
+  const guide = library.guides[word.sound];
+  if (word.level === 'guide' && guide?.audioId === word.id) {
+    return { ...word, level: 'syllable', speak: guide.char, text: guide.char };
+  }
+  return word;
+}
+
+function isPlayableSessionCard(word, soundIds) {
+  if (!word || !soundIds.includes(word.sound)) return false;
+  if (word.level === 'guide') return library.guides[word.sound]?.audioId === word.id;
+  return true;
+}
+
 function soundById(id) {
   return library.sounds.find((sound) => sound.id === id);
 }
@@ -781,7 +815,7 @@ async function handleRequest(req, res) {
       const demoRates = Object.fromEntries(demoRows.map((row) => [row.word_id, demoRate(row)]));
       const demoUpgrades = demoRows.filter(needsUpgrade).map((row) => row.word_id);
       const demoSources = Object.fromEntries(demoRows.map((row) => [row.word_id, row.source]));
-      const payload = { ...library, demos, demoUrls, demoRates, demoSources, demoUpgrades };
+      const payload = { ...library, demos, demoUrls, demoRates, demoSources, demoUpgrades, coachLines: COACH_LINES };
       if (/\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
         const compressed = zlib.gzipSync(JSON.stringify(payload));
         res.writeHead(200, {
@@ -852,37 +886,42 @@ async function handleRequest(req, res) {
       });
 
       const picked = [];
-      if (Array.isArray(body.wordIds) && body.wordIds.length) {
+      const explicitIds = Array.isArray(body.wordIds) && body.wordIds.length ? body.wordIds : null;
+      if (explicitIds) {
         const selectedIds = new Set();
-        for (const id of body.wordIds) {
+        for (const id of explicitIds) {
           const word = wordById(id);
-          if (word && word.level !== 'guide' && soundIds.includes(word.sound) && !selectedIds.has(id)) {
-            selectedIds.add(id);
-            picked.push(id);
+          if (!isPlayableSessionCard(word, soundIds)) {
+            json(res, 400, { error: '练习内容无效' });
+            return;
           }
+          if (selectedIds.has(id)) continue;
+          selectedIds.add(id);
+          picked.push(id);
         }
-      }
-      if (allWords && !picked.length) {
-        // Use the same words and order as the demonstration list.
-        const included = new Set();
-        for (const soundId of new Set(soundIds)) {
-          for (const word of practicePool(soundId, level)) {
-            if (!included.has(word.id)) {
-              included.add(word.id);
-              picked.push(word.id);
+      } else {
+        if (allWords) {
+          // Use the same words and order as the demonstration list.
+          const included = new Set();
+          for (const soundId of new Set(soundIds)) {
+            for (const word of practicePool(soundId, level)) {
+              if (!included.has(word.id)) {
+                included.add(word.id);
+                picked.push(word.id);
+              }
             }
           }
         }
-      }
-      let added = picked.length === 0;
-      while (picked.length < limit && added) {
-        added = false;
-        for (const queue of queues) {
-          const next = queue.shift();
-          if (!next || picked.includes(next.id)) continue;
-          picked.push(next.id);
-          added = true;
-          if (picked.length >= limit) break;
+        let added = picked.length === 0;
+        while (picked.length < limit && added) {
+          added = false;
+          for (const queue of queues) {
+            const next = queue.shift();
+            if (!next || picked.includes(next.id)) continue;
+            picked.push(next.id);
+            added = true;
+            if (picked.length >= limit) break;
+          }
         }
       }
       if (!picked.length) {
@@ -912,7 +951,7 @@ async function handleRequest(req, res) {
       }
       json(res, 200, {
         id,
-        words: picked.map((wordId) => wordById(wordId)),
+        words: picked.map((wordId) => sessionCard(wordById(wordId))),
       });
       return;
     }
@@ -1132,7 +1171,8 @@ async function handleRequest(req, res) {
             consentWarning = '今天的云端评测次数已用完，已使用本地识别。';
           }
         }
-        const result = withPronunciationFeedback(await assessRecording(wav, word, soundById(word.sound), library.guides[word.sound], config), word, soundById(word.sound));
+        const sound = soundById(word.sound);
+        const result = withPronunciationFeedback(await assessRecording(wav, word, sound, library.guides[word.sound], config), word, sound);
         if (consentWarning) result.warning = [consentWarning, result.warning].filter(Boolean).join(' ');
         const current = db.prepare('SELECT audio_file FROM attempts WHERE id = ?').get(attemptId);
         if (!current || current.audio_file !== attempt.audio_file) {
@@ -1145,7 +1185,13 @@ async function handleRequest(req, res) {
         `).run(attemptId, attempt.audio_file, JSON.stringify(result), new Date().toISOString());
         db.prepare('DELETE FROM assessment_errors WHERE attempt_id = ?').run(attemptId);
         history.saveAttempt(attemptId);
-        json(res, 200, result);
+        const observation = readObservation(attemptId);
+        const effective = publicAssessment(applyPracticeDecision(result, word, sound, observation));
+        json(res, 200, {
+          ...effective,
+          observation,
+          coach: coachPlan(effective, word, sound, library.discrimination?.[word.sound]?.sounds || [], library.sounds.map((item) => item.id)),
+        });
       } catch (error) {
         const current = db.prepare('SELECT audio_file FROM attempts WHERE id = ?').get(attemptId);
         if (!current || current.audio_file !== attempt.audio_file) {
@@ -1164,8 +1210,10 @@ async function handleRequest(req, res) {
 
     if (url.pathname === '/api/history' && req.method === 'GET') {
       const rows = db.prepare(`
-        SELECT attempts.id, attempts.created_at, attempts.word_id, attempts.mark, attempts.audio_file, sessions.sounds
+        SELECT attempts.id, attempts.created_at, attempts.word_id, attempts.mark, attempts.audio_file, sessions.sounds,
+          attempt_reviews.observation
         FROM attempts JOIN sessions ON sessions.id = attempts.session_id
+        LEFT JOIN attempt_reviews ON attempt_reviews.attempt_id = attempts.id
         WHERE sessions.child_id = ?
         ORDER BY attempts.created_at DESC
         LIMIT 80
@@ -1176,6 +1224,7 @@ async function handleRequest(req, res) {
           word: wordById(row.word_id),
           sound: soundById(wordById(row.word_id)?.sound),
           audioUrl: row.audio_file ? `/media/recordings/${row.audio_file}` : null,
+          observation: row.observation || null,
           assessment: savedAssessment(row.id, row.audio_file),
         })),
       });
