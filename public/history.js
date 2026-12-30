@@ -12,10 +12,11 @@ function historyTime(iso) {
   });
 }
 function historyNumber(score, summary) {
-  if (summary && summary.score === null && (summary.matched || summary.uncertain || summary.retry || summary.reference)) {
-    return `<span class="h-no-score">${esc(summary.effect?.label || '本组已练习')}</span>`;
+  if (typeof score === 'number') return `${esc(score)}<small> 分</small>`;
+  if (summary && (summary.uncertain || summary.retry)) {
+    return `<span class="h-no-score">${esc(summary.effect?.label || '暂不判断')}</span>`;
   }
-  return typeof score === 'number' ? `${esc(score)}<small> 分</small>` : '<span class="h-no-score">暂无评分</span>';
+  return '<span class="h-no-score">暂无评分</span>';
 }
 function historyChange(change, prefix = '') {
   if (typeof change !== 'number') return '';
@@ -124,14 +125,14 @@ async function renderHistory(options = {}) {
     <div class="h-stats">
       <div><strong>${o.sessions}</strong><span>练习次数</span></div>
       <div><strong>${o.practiced}</strong><span>累计练习词次</span></div>
-      <div><strong>${o.latestScore ?? '—'}</strong><span>${o.latestScore === null ? '暂无旧版参考分' : '最近一次旧版参考分'}</span></div>
-      <div><strong>${o.score ?? '—'}</strong><span>${o.score === null ? '暂无旧版平均分' : '旧版平均分'}</span></div>
+      <div><strong>${o.latestScore ?? '—'}</strong><span>最近一次分数</span></div>
+      <div><strong>${o.score ?? '—'}</strong><span>平均分</span></div>
     </div>
 
     ${data.total ? `
     <div class="panel">
-      <div class="h-heading"><h2>${data.trend.length ? '分数变化' : '练习记录'}</h2>${o.change !== null ? historyChange(o.change, '最近一次比首次') : ''}</div>
-      ${data.trend.length ? historyChart(data.trend) : '<p class="note">新的练习记录按每次听到、暂不判断和建议重录来看，不再用平均分表示。</p>'}
+      <div class="h-heading"><h2>分数变化</h2>${o.change !== null ? historyChange(o.change, '最近一次比首次') : ''}</div>
+      ${historyChart(data.trend)}
     </div>
     <div class="panel">
       <details class="h-section" open>
@@ -139,7 +140,7 @@ async function renderHistory(options = {}) {
         <div class="h-sound-list">${data.bySound.map((s) => `
           <button class="h-sound" data-history-sound="${esc(s.sound)}">
             <span class="h-sound-head"><strong>${esc(historySounds([s.sound]))}</strong><span class="note">${s.sessions} 次练习</span></span>
-            <span>${s.latestScore === null ? '按练习判断查看' : s.change !== null ? `首次 ${s.firstScore} 分 → 最近 ${s.latestScore} 分` : `最近 ${s.latestScore} 分`}</span>
+            <span>${s.latestScore === null ? '暂无自动评分' : s.change !== null ? `首次 ${s.firstScore} 分 → 最近 ${s.latestScore} 分` : `最近 ${s.latestScore} 分`}</span>
             ${s.change !== null ? historyChange(s.change) : ''}
             <span class="note">${s.issues.length ? `最近仍需关注：${esc(s.issues.map((i) => i.key).join('、'))}` : '最近一次未记录发音问题'}</span>
           </button>`).join('') || '<p class="note">还没有实际练习的音。</p>'}
@@ -178,7 +179,7 @@ async function renderHistory(options = {}) {
       <span>第 ${data.page} / ${data.pages} 页，共 ${data.total} 次</span>
       <button class="secondary small" id="h-next" ${data.page >= data.pages ? 'disabled' : ''}>下一页</button>
     </div>` : ''}
-    <p class="note">${data.trend.length ? '旧版参考分为每个词最后一次录音的自动评分平均值。没有听清、未评分和跳过的词不计入平均分。' : '练习结果只作家庭参考，不判断孩子已经掌握或需要专项纠正。'}家长的观察可以随时修改或撤销。</p>
+    <p class="note">分数为每个词最后一次有效录音的自动评分平均值。录音异常、低置信度、未评分和跳过的词不计入平均分。自动评分仅供参考，家长的判断优先。</p>
   </section>` );
   bindBack();
   if (options.preserveScroll) window.scrollTo(0, previousScroll);
@@ -247,16 +248,25 @@ function bindHistoryOpen(sound = '') {
 }
 
 function historyAttemptHtml(a, index, word) {
+  const scoreText = a.status === 'retry'
+    ? '建议重录'
+    : a.score !== null
+      ? (a.status === 'uncertain' ? `${a.score} 分 · 建议回听` : `${a.score} 分`)
+      : a.assessment?.noSpeech
+        ? '没有听清楚'
+        : a.status === 'uncertain'
+          ? '暂不判断'
+          : '未自动评分';
   return `<div class="h-attempt">
     <div class="h-heading">
       <strong>第 ${index + 1} 次${a.audioUrl ? '录音' : '记录'}</strong>
-      <span>${a.assessment?.decision?.version === 1 ? esc(practiceStatusLabel(a.status)) : a.score !== null ? `${esc(a.score)} 分 · 旧版参考分` : a.assessment?.noSpeech ? '没有听清楚' : '未自动评分'}</span>
+      <span>${esc(scoreText)}</span>
     </div>
     <p class="note">${esc(historyTime(a.createdAt))} · ${esc(a.effect)}${a.mark ? ` · 家长标记：${esc(markNames[a.mark])}` : ''}${a.observation ? ` · 家长观察：${esc(({ understood: '我能听懂', unclear: '我听不太清楚', unsure: '我也拿不准', interference: '录音有干扰' })[a.observation] || a.observation)}` : ''}${a.parentScore !== null ? ` · 家长评分：${esc(a.parentScore)} 分` : ''}</p>
     ${a.assessment && !a.assessment.noSpeech ? `<p class="note">识别内容：${esc(a.assessment.recognized || '未识别')} · ${a.assessment.provider === 'local' ? '本地识别' : '大模型评分'}</p>` : ''}
     ${a.assessment?.decision?.parentMessage ? `<p class="note">${esc(a.assessment.decision.parentMessage)}</p>` : ''}
     ${a.issues.length ? `<ul class="h-issues">${a.issues.map((i) => `<li>${i.target ? '<b>重点音：</b>' : ''}${esc(i.text)}</li>`).join('')}</ul>` : ''}
-    ${a.assessment?.decision?.version === 1 ? '' : a.assessment?.feedback ? `<p class="note">${esc(a.assessment.feedback)}</p>` : ''}
+    ${a.status !== 'uncertain' && a.assessment?.feedback ? `<p class="note">${esc(a.assessment.feedback)}</p>` : ''}
     ${a.assessment?.warning ? `<p class="note">${esc(a.assessment.warning)}</p>` : ''}
     ${a.error ? `<p class="note">${esc(a.error)}</p>` : ''}
     ${a.parentNote ? `<p class="h-parent-preview">家长备注：${esc(a.parentNote)}</p>` : ''}
@@ -302,7 +312,10 @@ async function renderHistoryDetail(id, options = {}) {
         <span>练习 <b>${data.practiced}</b> 个词</span>
         <span>尝试 <b>${data.attempts}</b> 次</span>
         <span>录音 <b>${data.recordings}</b> 段</span>
-        ${data.score === null ? `<span>可参考 <b>${data.reference || 0}</b></span><span>暂不判断 <b>${data.uncertain || 0}</b></span><span>建议重录 <b>${data.retry || 0}</b></span>` : `<span>读得清楚 <b>${data.good}</b></span><span>需要再练 <b>${data.review}</b></span>`}
+        <span>读得清楚 <b>${data.good}</b></span>
+        <span>需要再练 <b>${data.review}</b></span>
+        ${data.uncertain ? `<span>暂不判断 <b>${data.uncertain}</b></span>` : ''}
+        ${data.retry ? `<span>建议重录 <b>${data.retry}</b></span>` : ''}
         ${data.skipped ? `<span>跳过 <b>${data.skipped}</b></span>` : ''}
         ${data.parentScore !== null ? `<span>家长平均评分 <b>${data.parentScore}</b> 分</span>` : ''}
       </div>
@@ -505,16 +518,25 @@ function doneHistoryHtml() {
   const scores = [];
   state.session.words.forEach((_, i) => {
     if (state.marksByIndex[i] === 'skip') return;
+    const obs = state.observationsByIndex?.[i];
+    if (obs === 'unsure' || obs === 'interference') return;
     const result = state.attemptsByIndex[i]?.assessment;
+    const decision = typeof practiceDecision === 'function' ? practiceDecision(result) : null;
+    if (decision && (decision.state === 'uncertain' || decision.state === 'retry_audio')) return;
     if (result && !result.noSpeech && typeof result.score === 'number') scores.push(result.score);
   });
   const hasRecords = Object.keys(state.attemptsByIndex).length || Object.keys(state.marksByIndex).length;
   if (!hasRecords) return '';
-  const practiced = state.session.words.filter((_, i) => cardWasPracticed(i)).length;
+  const score = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
+  const review = state.session.words.some((_, i) => cardNeedsReview(i));
+  const pending = state.session.words.some((_, i) => cardWasPracticed(i) && !state.marksByIndex[i] && !state.attemptsByIndex[i]?.assessment);
   const undecided = state.session.words.filter((_, i) => ['uncertain', 'retry'].includes(cardDecisionState(i))).length;
-  const effect = !practiced ? '练习已记录' : undecided ? '本组已练习，暂不判断发音' : '本组已练习';
+  let effect = '练习已记录';
+  if (score !== null) effect = score >= 90 ? '发音清楚' : score >= 80 ? '表现良好' : score >= 70 ? '比较接近，需要巩固' : '需要继续练习';
+  else if (undecided) effect = '本组已练习，建议回听';
+  else if (!pending) effect = review ? '需要继续练习' : '读得清楚';
   return `<div class="h-done">
-    <div><span>练过的词</span><strong>${practiced}</strong></div>
+    <div><span>本次平均分</span><strong>${score === null ? '暂无评分' : `${score} 分`}</strong></div>
     <div><span>练习效果</span><strong class="h-done-effect">${esc(effect)}</strong></div>
     <button class="text-btn" id="done-history">${icon('lock')}家长查看本次记录</button>
   </div>`;

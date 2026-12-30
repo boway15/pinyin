@@ -33,11 +33,13 @@ export function soundEvalStatus({ scored = 0, correct = 0, errorCount = 0, stimu
   if (correct >= 2 && scored >= 2) return 'stable';
   return 'insufficient';
 }
-export function nextEvalState(state, verdict) {
-  if (state === 'repeat') return 'done';
-  if (verdict === 'correct') return 'done';
-  if (state === 'naming' && (verdict === 'alias' || verdict === 'uncertain')) return 'hint';
+export function visibleEvalState(state) {
   if (state === 'hint') return 'repeat';
+  return state || 'naming';
+}
+export function nextEvalState(state, verdict) {
+  if (visibleEvalState(state) === 'repeat') return 'done';
+  if (verdict === 'correct') return 'done';
   return 'repeat';
 }
 export function pendingReviewCount(records = []) {
@@ -206,6 +208,11 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
   if (!planColumns.includes('card_quota')) {
     db.exec('ALTER TABLE training_plans ADD COLUMN card_quota INTEGER NOT NULL DEFAULT 32');
   }
+  const evalColumns = db.prepare('PRAGMA table_info(evaluations)').all().map((column) => column.name);
+  if (!evalColumns.includes('prompt_mode')) {
+    db.exec("ALTER TABLE evaluations ADD COLUMN prompt_mode TEXT NOT NULL DEFAULT 'naming'");
+  }
+  db.exec("UPDATE evaluations SET prompt_mode = 'read' WHERE status = 'active' AND prompt_mode != 'read'");
   if (!setting('retention_started_at')) saveSetting('retention_started_at', nowIso());
 
   const one = (sql, ...args) => db.prepare(sql).get(...args);
@@ -340,7 +347,7 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
       const repeats = records.filter((r) => r.stage === 'repeat');
       const validNaming = naming[0] || null;
       return {
-        item, state: states[item.id] || 'naming',
+        item, state: visibleEvalState(states[item.id] || 'naming'),
         naming: effective(validNaming), repeat: effective(repeats[repeats.length - 1]),
         records: records.map(recordView),
       };
@@ -488,6 +495,7 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
       if (child?.ageMonths != null && child.ageMonths < ageNorm(sound) && !therapist.includes(sound)) score -= 50;
       return score;
     };
+    const readMode = promptModeOf(ev) === 'read';
     const recommended = [...candidates].sort((a, b) => rank(b) - rank(a)).slice(0, 2).map((sound) => {
       const s = sounds.find((x) => x.sound === sound);
       const listen = listeningBySound[sound];
@@ -499,7 +507,8 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
           : listeningWeak.has(sound) && !['stimulable','needs_work'].includes(s?.status)
             ? `听辨 ${listen.correct}/${listen.answered}，发音练习时加练分辨这个音`
             : s?.status === 'stimulable' ? '听过示范后能够读对，适合先减少提示'
-            : s?.status === 'stable' ? '自主命名已经比较稳定，可以从词语开始'
+            : s?.status === 'stable'
+              ? (readMode ? '看字朗读已经比较稳定，可以从词语开始' : '自主命名已经比较稳定，可以从词语开始')
             : '先练习把这个音发出来',
       };
     });
@@ -569,6 +578,10 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
     return report;
   }
 
+  function promptModeOf(ev) {
+    return ev?.prompt_mode === 'read' ? 'read' : 'naming';
+  }
+
   function summary(ev) {
     const items = parse(ev.items_json, []);
     const states = parse(ev.states_json, {});
@@ -580,6 +593,7 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
       completed: items.filter((i) => ['done','skipped'].includes(states[i.id])).length,
       accuracy: report?.summary?.accuracy ?? null,
       recommended: report?.recommended?.map((r) => r.sound) || [],
+      promptMode: promptModeOf(ev),
     };
   }
 
@@ -590,14 +604,11 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
     let current = null;
     if (ev.status === 'active' && index >= 0) {
       const i = items[index];
-      const state = states[i.id] || 'naming';
+      const state = visibleEvalState(states[i.id] || 'naming');
       current = {
         id: i.id, index, segment: i.segment || 1, state,
         imageUrl: i.imageUrl || null, emoji: i.emoji || '🌼',
-        namingPrompt: i.namingPrompt, namingAudioId: i.namingAudioId,
-        hintPrompt: state === 'hint' ? i.hintPrompt : null,
-        hintAudioId: state === 'hint' ? i.hintAudioId : null,
-        ...(state === 'repeat' ? { text: i.text, pinyin: i.pinyin, audioId: i.id } : {}),
+        text: i.text, pinyin: i.pinyin, audioId: i.id,
       };
     }
     const listening = parse(ev.listening_json, []);
@@ -708,8 +719,8 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
     if (!families.getChild(cid)) fail(409, '孩子档案已删除');
     const id = newId(), now = nowIso();
     const engine = `${status.primary}:${status.providers[status.primary]?.modelVersion || 'unknown'}`;
-    run(`INSERT INTO evaluations (id, child_id, type, bank_version, engine_version, status, items_json, states_json, targets_json, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, 'active', ?, '{}', ?, ?, ?)`,
+    run(`INSERT INTO evaluations (id, child_id, type, bank_version, engine_version, status, items_json, states_json, targets_json, prompt_mode, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, 'active', ?, '{}', ?, 'read', ?, ?)`,
       id, cid, type, String(bank.version || '1'), engine, JSON.stringify(selected), JSON.stringify(targets), now, now);
     return sessionView(one('SELECT * FROM evaluations WHERE id = ?', id));
   }
@@ -731,7 +742,7 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
       const states = parse(ev.states_json, {});
       const item = items.find((i) => !['done','skipped'].includes(states[i.id]));
       if (!item || item.id !== itemId) fail(409, '评测进度已更新，请重新打开评测');
-      const state = states[item.id] || 'naming';
+      const state = visibleEvalState(states[item.id] || 'naming');
       const expected = state === 'repeat' ? 'repeat' : 'naming';
       if (stage !== expected) fail(409, '评测步骤已更新，请重新打开评测');
       const raw = await readBody(req);
@@ -1824,10 +1835,10 @@ export function createEvaluation({ db, dataDir, bank, library, families, history
           const items = parse(latest.items_json, []), states = parse(latest.states_json, {});
           const item = items.find((i) => !['done','skipped'].includes(states[i.id]));
           if (!item || item.id !== b.itemId) fail(409, '评测进度已更新');
-          const state = states[item.id] || 'naming';
+          const state = visibleEvalState(states[item.id] || 'naming');
           let next;
           if (b.action === 'skip') next = 'skipped';
-          else if (b.action === 'unknown') next = state === 'naming' ? 'hint' : state === 'hint' ? 'repeat' : 'done';
+          else if (b.action === 'unknown') next = state === 'naming' ? 'repeat' : 'done';
           else if (b.action === 'repeat') {
             if (state === 'repeat') fail(409, '当前已经是跟读步骤');
             next = 'repeat';

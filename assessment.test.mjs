@@ -96,3 +96,24 @@ test('tone retry recommends tone practice', () => {
   }, { ...laoWord, lesson: 'tones', level: 'syllable', speak: '老' }, lSound);
   assert.equal(next.action, 'tones');
 });
+
+test('trimSilence removes long leading and trailing silence while preserving speech padding', async () => {
+  const { trimSilence } = await import('./recognition.mjs');
+  const rate = 16000;
+  const total = rate * 3;
+  const samples = new Float32Array(total);
+  // Put a 0.5s voiced burst in the middle (1.25s to 1.75s)
+  for (let i = Math.round(rate * 1.25); i < Math.round(rate * 1.75); i++) {
+    samples[i] = Math.sin(i / 10) * 0.25;
+  }
+  const trimmed = trimSilence(samples, rate);
+  assert.ok(trimmed.length < total * 0.5, 'long silence should be trimmed');
+  assert.ok(trimmed.length >= Math.round(rate * 0.7), 'speech plus padding should remain intact');
+});
+
+test('leading filler and trailing modal particle do not penalize a clear word', () => {
+  const result = compareSpeech(laoWord, '嗯老虎啊', lSound, { tip: '舌尖抬起来。' });
+  assert.equal(result.score, 100);
+  assert.equal(result.targetScore, 100);
+  assert.equal(result.extraSpeech, undefined);
+});

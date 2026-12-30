@@ -5,6 +5,7 @@ const rewardClips = {
   'short-try-1': { text: '加油呀！', duration: 730 },
   'short-try-2': { text: '继续加油！', duration: 930 },
   'short-try-3': { text: '再试一次！', duration: 860 },
+  'short-near': { text: '靠近点，再说一次。', duration: 3048 },
   'done-1': { text: '今天辛苦啦，你真棒！', duration: 2854 },
 };
 const rewardTurns = { good: 0, try: 0 };
@@ -22,9 +23,13 @@ function redFlowerSvg() {
   </svg>`;
 }
 
+function rewardClipUrl(name) {
+  return name === 'short-near' ? '/rewards/short-near.wav?v=xiaoxiao' : `/rewards/${name}.wav`;
+}
+
 function preloadRewards() {
   if (state.rewardSound === false) return;
-  Object.keys(rewardClips).forEach((name) => cacheDemoAudio(`/rewards/${name}.wav`));
+  Object.keys(rewardClips).forEach((name) => cacheDemoAudio(rewardClipUrl(name)));
 }
 
 function clearRewardVisual() {
@@ -67,7 +72,7 @@ function playRewardAudio(name, onComplete = null) {
   stopAudio();
   const token = audioToken;
   state.playingRole = 'reward';
-  player.src = `/rewards/${name}.wav`;
+  player.src = rewardClipUrl(name);
   const rate = name === 'done-1' ? 1 : .85;
   const duration = Math.ceil(clip.duration / rate);
   player.defaultPlaybackRate = rate;
@@ -111,17 +116,18 @@ function playRewardAudio(name, onComplete = null) {
 function showReward(kind, allowAudio = true, preferredClip = '', onComplete = null) {
   if (document.hidden || state.recording || state.requestingMic || document.querySelector('dialog[open]')) return 0;
   let name;
-  if (kind === 'good' || kind === 'try') {
-    const choices = kind === 'good' ? ['short-good-1', 'short-neutral'] : ['short-try-1', 'short-try-2'];
-    name = choices[rewardTurns[kind]++ % choices.length];
-  } else if (kind === 'neutral') {
+  if (kind === 'good' || kind === 'neutral') {
     name = 'short-neutral';
+  } else if (kind === 'try') {
+    name = 'short-try-1';
+  } else if (kind === 'near') {
+    name = 'short-near';
   } else {
     name = kind === 'done' ? 'done-1' : 'short-try-3';
   }
   if (preferredClip && rewardClips[preferredClip]) name = preferredClip;
   const clip = rewardClips[name];
-  const cheerful = kind === 'good' || kind === 'done' || kind === 'neutral';
+  const cheerful = kind === 'good' || kind === 'done';
   clearRewardVisual();
   const effect = document.createElement('div');
   effect.id = 'reward-effect';
@@ -144,7 +150,7 @@ function showReward(kind, allowAudio = true, preferredClip = '', onComplete = nu
   } else {
     effect.classList.add('reward-compact');
     effect.innerHTML = `<span class="reward-compact-flower">${redFlowerSvg()}</span><span>${esc(clip.text)}</span>`;
-    visibleFor = 1600;
+    visibleFor = kind === 'near' ? Math.max(1600, clip.duration) : 1600;
   }
   effect.style.animationDelay = `${visibleFor - 300}ms`;
   document.body.appendChild(effect);
@@ -153,9 +159,23 @@ function showReward(kind, allowAudio = true, preferredClip = '', onComplete = nu
 }
 
 function attemptRewardKind(attempt, mark) {
-  if (mark === 'skip') return 'neutral';
-  if (!attempt && !mark) return 'neutral';
-  return 'good';
+  if (mark === 'stable') return 'good';
+  if (mark === 'unstable') return 'try';
+  if (mark === 'skip') return 'try';
+  if (attempt?.assessError) return 'silent';
+  if (!attempt?.assessment) return 'try';
+  const result = attempt.assessment;
+  const decision = typeof practiceDecision === 'function' ? practiceDecision(result) : null;
+  if (result.noSpeech || decision?.reason === 'no_speech') return 'near';
+  if (decision?.state === 'retry_audio') return 'silent';
+  const score = typeof result.score === 'number' && Number.isFinite(result.score) ? result.score : null;
+  if (score !== null && score < 60) return 'try';
+  const unclear = decision
+    ? decision.state === 'uncertain' || decision.confidence === 'low'
+    : Boolean(typeof practiceIsLowConfidence === 'function' && practiceIsLowConfidence(result));
+  if (unclear) return 'unclear';
+  if (score !== null && score >= 60) return 'good';
+  return 'try';
 }
 
 function rewardAssessment(attempt) {
@@ -246,9 +266,18 @@ function summaryIssues(index) {
   const issues = [];
   const decision = practiceDecision(result);
   if (decision) {
-    if (decision.state === 'retry_audio') issues.push({ key: '建议重录', text: decision.message || '这段录音建议重录。' });
-    else if (decision.state !== 'matched') issues.push({ key: '暂不判断', text: '这次暂不判断发音。' });
-    return issues;
+    if (decision.state === 'retry_audio') {
+      issues.push({ key: '建议重录', text: decision.message || '这段录音建议重录。' });
+      return issues;
+    }
+    if (result?.noSpeech || decision.reason === 'no_speech') {
+      issues.push({ key: '没有听清楚声音', text: '这次没有听清楚，下次可以靠近一些，大声、慢慢地说。' });
+      return issues;
+    }
+    if (decision.state === 'uncertain') {
+      issues.push({ key: '识别把握较低', text: '这次识别把握较低，建议回听确认。' });
+      return issues;
+    }
   }
   const display = (s) => String(s).replace(/v/g, 'ü').replace(/^-i$/, 'i');
   if (result?.noSpeech) {
@@ -306,7 +335,11 @@ function summaryItemHtml(index) {
   const result = attempt?.assessment;
   const issues = summaryIssues(index);
   const decision = practiceDecision(result);
-  const label = decision ? practiceStatusLabel(decision.state === 'retry_audio' ? 'retry' : decision.state) : '';
+  const hasNum = result && !result.noSpeech && typeof result.score === 'number' && Number.isFinite(result.score);
+  let label = '';
+  if (decision?.state === 'retry_audio') label = '建议重录';
+  else if (hasNum) label = decision?.state === 'uncertain' ? `${result.score} 分 · 建议回听` : `${result.score} 分`;
+  else if (decision) label = practiceStatusLabel(decision.state);
   return `<li class="summary-word">
     <div class="summary-word-head">
       <span class="summary-picture" aria-hidden="true">${esc(pictureFor(word))}</span>
@@ -363,20 +396,32 @@ function practiceSummaryHtml() {
   const replays = practiceSummaryCandidates(words, state.attemptsByIndex, state.observationsByIndex || {});
   const undecided = practiced.filter((i) => ['uncertain', 'retry'].includes(cardDecisionState(i)));
   let empty = '';
-  if (!practiced.length) empty = '这次还没有练习记录，下次继续练构音，学拼音，把话说清楚吧。';
-  else if (undecided.length === practiced.length) empty = '本组已练习，暂不判断发音。';
-  else empty = '本组已练习。回听是可选的，不需要一次听完。';
+  if (!review.length) {
+    if (pending) empty = '评分完成后，这里会显示需要再练的地方。';
+    else if (!practiced.length) empty = '这次还没有练习记录，下次继续练构音，学拼音，把话说清楚吧。';
+    else if (undecided.length === practiced.length) empty = '本组已练习，这些录音识别把握较低或需要重录，可以回听确认。';
+    else if (unscored.length) empty = '还有一些录音没有评分，暂时不能总结这些词的发音。';
+    else empty = '这次练过的词都读得很清楚，继续保持！';
+  }
 
   return `<section class="practice-summary" aria-labelledby="summary-title">
     <h2 id="summary-title">这次练习的总结</h2>
-    ${pending ? '<p class="note" role="status">还有录音正在处理，总结会自动更新…</p>' : ''}
+    ${pending ? '<p class="note" role="status">还有录音正在评分，总结会自动更新…</p>' : ''}
+    ${improved.length ? `<div class="summary-positive">🌱 再试一次后读清楚了：${improved.map((i) => esc(summaryWordText(words[i]))).join('、')}</div>` : ''}
+    ${groupHtml}
     ${empty ? `<p class="summary-empty">${empty}</p>` : ''}
-    ${replays.length ? `<div class="summary-replays"><h3>可以回听的录音</h3><p class="note">最多推荐 3 条，听不听都可以。</p><ul>${replays.map((item) => `
+    ${unscored.length ? `<div class="summary-unscored"><h3>还没有评分的词</h3><ul>${unscored.map((i) => {
+      const a = state.attemptsByIndex[i];
+      return `<li><strong>${esc(summaryWordText(words[i]))}</strong><span>${a?.assessing ? '正在评分…' : a?.assessError ? esc(a.assessError) : '未评分'}</span>
+        ${a && !a.assessing ? `<button class="text-btn" data-summary-assess="${i}">评分</button>` : ''}</li>`;
+    }).join('')}</ul></div>` : ''}
+    ${replays.length ? `<div class="summary-replays"><h3>建议回听的录音</h3><p class="note">以下录音识别把握较低或已做家长观察，回听可选。</p><ul>${replays.map((item) => `
       <li><strong>${esc(summaryWordText(item.word))}</strong>
         <button class="secondary" data-summary-demo="${item.index}">${icon('speaker')}听示范</button>
         <button class="secondary" data-summary-child="${item.index}">${icon('play')}听录音</button></li>`).join('')}</ul></div>` : ''}
-    ${untouched || skipped ? `<p class="note summary-remaining">${untouched ? `本次还有 ${untouched} 个词没有练习。` : ''}${skipped ? `跳过了 ${skipped} 个词。` : ''}</p>` : ''}
-    <p class="note summary-disclaimer">自动识别只作家庭练习参考，不能代替家长或专业人员的判断。</p>
+    ${good.length ? `<details class="summary-good" data-summary-details="good"><summary>读得清楚的 ${good.length} 个词</summary><div class="summary-good-words">${good.map((i) => `<span>${redFlowerSvg()}${esc(summaryWordText(words[i]))}</span>`).join('')}</div></details>` : ''}
+    ${untouched || skipped ? `<p class="note summary-remaining">${untouched ? `本次还有 ${untouched} 个词没有练习。` : ''}${skipped ? `跳过了 ${skipped} 个词。` : ''}这些词不计入发音问题。</p>` : ''}
+    <p class="note summary-disclaimer">自动识别结果仅供参考，主要比较声母和韵母，不作为诊断。家长的判断优先。</p>
   </section>`;
 }
 

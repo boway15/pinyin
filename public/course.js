@@ -77,6 +77,7 @@ function updateLearningProgressUI() {
   if (daily) {
     daily.innerHTML = homePlanTargets.length ? '' : dailyReviewHtml();
     bindDailyReview();
+    if (typeof syncHomeTilesLayout === 'function') syncHomeTilesLayout();
   }
   paintHomeSounds();
   document.querySelectorAll('[data-word]').forEach((el) => {
@@ -616,7 +617,9 @@ async function playAnimatedGuide(layout, soundId, start = 0, singleStep = false)
     if (activeGuide === run && layout.isConnected) {
       const label = layout.querySelector('.guide-stage-label');
       if (label) label.textContent = '点「听讲解」，再听一次发音方法。';
-      if (error.name !== 'NotAllowedError') toast(error.message || '播放失败，请再试一次');
+      if (error.name !== 'NotAllowedError' && !(typeof playbackInterrupted === 'function' && playbackInterrupted(error))) {
+        toast('声音暂时没出来，点「听讲解」，再听一次发音方法。');
+      }
     }
   } finally {
     if (activeGuide === run) stopGuideAnimation(layout);

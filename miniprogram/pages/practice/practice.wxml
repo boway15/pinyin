@@ -13,10 +13,13 @@
     <block wx:if="{{mine}}">
       <button class="btn" disabled="{{recording}}" bindtap="playMine">{{playing === 'mine' ? '正在播放录音…' : '听我的录音'}}</button>
       <button wx:if="{{word.audio}}" class="btn" disabled="{{recording}}" bindtap="compare">先听示范，再听我的</button>
-      <view wx:if="{{scoring}}" class="card score muted">正在听你刚才说的话…</view>
+      <view wx:if="{{scoring}}" class="card score muted">正在评分…</view>
       <view wx:elif="{{result}}" class="card score">
-        <view>{{result.message}}</view>
-        <view class="muted">可以再听示范，或进入下一个。</view>
+        <view wx:if="{{result.scored}}" class="score-number {{result.clear ? 'clear' : ''}}">{{result.score}} 分</view>
+        <view wx:if="{{result.lowConfidence}}" class="muted">识别把握较低 · 建议回听</view>
+        <view>{{result.feedback}}</view>
+        <view wx:if="{{result.heard}}" class="muted">听到的是：{{result.heard}}</view>
+        <view wx:if="{{result.scored}}" class="muted">评分仅供家庭练习参考</view>
       </view>
       <block wx:elif="{{signedIn}}">
         <view wx:if="{{scoreError}}" class="center target">{{scoreError}}</view>

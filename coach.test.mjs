@@ -16,6 +16,7 @@ const gSound = { id: 'g', kind: 'initial', label: 'g' };
 const gege = { id: 'gege', text: '哥哥', pinyin: 'gē ge', sound: 'g', level: 'word', mark: '哥', targetIndex: 0 };
 const lao = { id: 'laohu', text: '老虎', pinyin: 'lǎo hǔ', sound: 'l', level: 'word', mark: '老', targetIndex: 0 };
 const lSound = { id: 'l', kind: 'initial', label: 'l' };
+const pingguo = { id: 'pingguo', text: '苹果', pinyin: 'píng guǒ', sound: 'g', level: 'word', mark: '果', targetIndex: 1 };
 
 test('a clear reading needs no coaching', () => {
   const result = assessed(lao, lSound, '老虎', { tip: '舌尖抬起来。' });
@@ -42,10 +43,12 @@ test('extra speech stays a recording check and does not start a drill', () => {
     details: [{ target: true, targetMatch: false, heard: '抛', heardPinyin: 'pāo' }],
   }, bao, bSound);
   assert.equal(result.decision.state, 'uncertain');
-  assert.equal(coachPlan(result, bao, bSound, ['b', 'p'], known), null);
+  const plan = coachPlan(result, bao, bSound, ['b', 'p'], known);
+  assert.equal(plan.kind, 'record');
+  assert.equal(plan.drill, null);
 });
 
-test('a tone retry can invite listening to the tone without a substitution drill', () => {
+test('a tone retry invites listening to the tone without a substitution drill', () => {
   const result = withPronunciationFeedback({
     score: 100, recognized: '老',
     tone: { status: 'retry', message: '听起来像第四声。' },
@@ -59,31 +62,54 @@ test('a tone retry can invite listening to the tone without a substitution drill
   assert.equal(plan.showGuide, false);
 });
 
-test('包子 heard as 抛子 stays uncertain and does not coach a substitution', () => {
+test('包子 heard as 抛子 coaches a paired b/p substitution with listening drill', () => {
   const result = assessed(bao, bSound, '抛子', { tip: '闭上小嘴。' });
-  assert.equal(result.decision.state, 'uncertain');
-  assert.equal(coachPlan(result, bao, bSound, ['b', 'p'], known), null);
+  assert.equal(result.decision.state, 'practice');
+  const plan = coachPlan(result, bao, bSound, ['b', 'p'], known);
+  assert.equal(plan.kind, 'substitution');
+  assert.equal(plan.lineId, 'coach-heard');
+  assert.equal(plan.heardSound, 'p');
+  assert.equal(plan.showGuide, true);
+  assert.equal(plan.drill, 'listen');
 });
 
-test('高 heard as 刀 does not start single-sound correction', () => {
+test('高 heard as 刀 coaches d substitution with single-sound drill when d is not in g/k pair', () => {
   const result = assessed(gao, gSound, '刀', { tip: '舌根抬起来。' });
-  assert.equal(coachPlan(result, gao, gSound, ['g', 'k'], known), null);
+  assert.equal(result.decision.state, 'practice');
+  const plan = coachPlan(result, gao, gSound, ['g', 'k'], known);
+  assert.equal(plan.kind, 'substitution');
+  assert.equal(plan.heardSound, 'd');
+  assert.equal(plan.drill, 'single');
 });
 
-test('哥哥 heard as 得得 does not guess a d substitution', () => {
+test('哥哥 heard as 得得 coaches consistent reduplication substitution d', () => {
   const result = assessed(gege, gSound, '得得', { tip: '舌根抬起来。' });
-  assert.equal(coachPlan(result, gege, gSound, ['g', 'k'], known), null);
+  assert.equal(result.decision.state, 'practice');
+  const plan = coachPlan(result, gege, gSound, ['g', 'k'], known);
+  assert.equal(plan.kind, 'substitution');
+  assert.equal(plan.heardSound, 'd');
+  assert.equal(plan.drill, 'single');
 });
 
-test('an unknown heard sound does not guess', () => {
+test('an unknown heard sound falls back to coach-heard-other without guessing', () => {
   const result = withPronunciationFeedback({
     score: 50, verdict: 'substitution', detectedPhoneme: 'xx', recognized: '呀子',
     details: [{ target: true, targetMatch: false, heard: '呀', heardPinyin: '', status: 'retry', char: '包' }],
   }, bao, bSound);
-  assert.equal(coachPlan(result, bao, bSound, ['b', 'p'], known), null);
+  const plan = coachPlan(result, bao, bSound, ['b', 'p'], known);
+  assert.equal(plan.kind, 'substitution');
+  assert.equal(plan.lineId, 'coach-heard-other');
+  assert.equal(plan.heardSound, '');
+  assert.equal(plan.drill, 'single');
 });
 
-test('a missing target sound does not start isolated correction', () => {
+test('low-confidence ASR drift like 苹果 -> 皮皮不 does not guess a substitution', () => {
+  const result = assessed(pingguo, gSound, '皮皮不', { tip: '舌根抬起来。' });
+  assert.equal(result.decision.state, 'uncertain');
+  assert.equal(coachPlan(result, pingguo, gSound, ['g', 'k'], [...known, 'p']), null);
+});
+
+test('a missing target sound coaches isolated single-sound practice', () => {
   const compared = compareSpeech(lao, '老虎', lSound, { tip: '舌尖抬起来。' });
   const result = withPronunciationFeedback({
     ...compared,
@@ -91,15 +117,25 @@ test('a missing target sound does not start isolated correction', () => {
     verdict: 'omission',
     details: compared.details.map((d) => d.target ? { ...d, heard: '', heardPinyin: '', targetMatch: false, status: 'retry' } : d),
   }, lao, lSound);
-  assert.equal(coachPlan(result, lao, lSound, ['l', 'n'], known), null);
+  const plan = coachPlan(result, lao, lSound, ['l', 'n'], known);
+  assert.equal(plan.kind, 'missing');
+  assert.equal(plan.lineId, 'coach-missing');
+  assert.equal(plan.showGuide, true);
+  assert.equal(plan.drill, 'single');
 });
 
-test('an otherwise unclear word does not start syllable practice', () => {
+test('an otherwise partially clear word coaches syllable blending', () => {
   const result = withPronunciationFeedback({
     score: 72, verdict: 'correct', recognized: '包',
-    details: [{ target: true, targetMatch: true, heard: '包', heardPinyin: 'bāo', status: 'good', char: '包' }],
+    details: [
+      { target: true, targetMatch: true, heard: '包', heardPinyin: 'bāo', status: 'good', char: '包', pinyin: 'bāo' },
+      { target: false, targetMatch: null, heard: '', heardPinyin: '', status: 'retry', char: '子', pinyin: 'zi' },
+    ],
   }, bao, bSound);
-  assert.equal(coachPlan(result, bao, bSound, ['b', 'p'], known), null);
+  const plan = coachPlan(result, bao, bSound, ['b', 'p'], known);
+  assert.equal(plan.kind, 'unstable');
+  assert.equal(plan.lineId, 'coach-unstable');
+  assert.equal(plan.drill, 'blend');
 });
 
 test('every coach line has a speech item', () => {

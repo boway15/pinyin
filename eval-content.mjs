@@ -31,7 +31,7 @@ export function loadEvaluationContent(root) {
     });
   }
   const prompts = {
-    welcome: '我们一起来看图片，说说图上是什么吧。慢慢说，不着急。',
+    welcome: '我们一起来读一读。慢慢说，不着急。',
     repeat: '现在听一听，再跟着说一次。',
     good: '你说完啦，我们得到了一颗小星星。',
     rest: '这一小节完成了，可以休息一下，也可以继续。',
@@ -42,7 +42,7 @@ export function loadEvaluationContent(root) {
   };
   bank.prompts = {};
   for (const [key, text] of Object.entries(prompts)) {
-    bank.prompts[key] = { id: add({ id: `eval-prompt-${key}`, text, pinyin: '', sound: 'b', level: 'guide', evaluation: true, instruction: true }), text };
+    bank.prompts[key] = { id: add({ id: key === 'welcome' ? 'eval-prompt-welcome-read' : `eval-prompt-${key}`, text, pinyin: '', sound: 'b', level: 'guide', evaluation: true, instruction: true }), text };
   }
   return { bank, speech };
 }

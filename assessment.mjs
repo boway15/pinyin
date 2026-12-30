@@ -27,12 +27,34 @@ function recognizedParts(text) {
   return String(text).toLowerCase().split(/[^a-züv]+/).filter(Boolean).map((ch) => ({ ch, ...parse(ch) }));
 }
 
+const LEADING_FILLERS = new Set(['嗯', '呃', '啊']);
+const TRAILING_PARTICLES = new Set(['啊', '呀', '哦', '呢', '啦', '吧', '嘛']);
+
+function stripSpokenParticles(parts, expectedChars) {
+  if (!parts.length || parts.length <= expectedChars.length) return { parts, stripped: 0 };
+  let start = 0;
+  let end = parts.length;
+  const firstExpected = expectedChars[0] || '';
+  const lastExpected = expectedChars[expectedChars.length - 1] || '';
+  if (end - start > expectedChars.length && LEADING_FILLERS.has(parts[start].ch) && parts[start].ch !== firstExpected) {
+    start += 1;
+  }
+  if (end - start > expectedChars.length && TRAILING_PARTICLES.has(parts[end - 1].ch) && parts[end - 1].ch !== lastExpected) {
+    end -= 1;
+  }
+  return { parts: parts.slice(start, end), stripped: start + (parts.length - end) };
+}
+
 export function compareSpeech(word, recognized, sound, guide) {
   const text = word.level === 'syllable' ? word.speak : word.text;
   const chars = [...text];
   const pys = String(word.pinyin || '').split(/\s+/);
   const expected = chars.map((ch, i) => ({ ch, ...parse(pys.length === chars.length ? pys[i] : pinyin(ch)) }));
-  const actual = recognizedParts(recognized);
+  const raw = String(recognized || '');
+  const rawHanCount = (raw.match(/\p{Script=Han}/gu) || []).length;
+  const mixedLanguage = /[A-Za-z]/.test(raw) && rawHanCount > 0;
+  const rawParts = recognizedParts(raw);
+  const { parts: actual, stripped: strippedParticles } = stripSpokenParticles(rawParts, chars);
   // An identical polyphone may have been transcribed with its other reading.
   function matchHeard(e, heard) {
     if (!heard || heard.ch !== e.ch || heard.plain === e.plain) return heard;
@@ -40,7 +62,7 @@ export function compareSpeech(word, recognized, sound, guide) {
     const alternatives = pinyin(heard.ch, { multiple: true, type: 'array', toneType: 'symbol' });
     const match = alternatives.find((py) => plain(py) === e.plain);
     return match ? { ch: heard.ch, ...parse(match) } : heard;
-}
+  }
   const n = expected.length;
   const m = actual.length;
 
@@ -119,6 +141,9 @@ export function compareSpeech(word, recognized, sound, guide) {
     if (!repeated) score -= Math.min(20, extra * 8);
   }
   const targetDetail = details[target];
+  const targetScore = targetDetail
+    ? (targetDetail.status === 'good' ? 100 : targetDetail.targetMatch === true ? 75 : targetDetail.status === 'close' ? 45 : 0)
+    : null;
   if (targetDetail && targetDetail.targetMatch === false) score = Math.min(score, 79);
   score = Math.max(0, Math.min(100, score));
 
@@ -167,8 +192,22 @@ export function compareSpeech(word, recognized, sound, guide) {
   }
   const extraSpeech = unrelatedCount >= 2;
   if (extraSpeech) score = Math.min(score, unrelatedCount >= 4 ? 59 : 69);
-  const feedback = extraSpeech ? extraSpeechFeedback(word) : feedbackForScore(score, guide);
-  return { score, recognized, details, feedback, ...(extraSpeech ? { extraSpeech: true, unrelatedCount } : {}) };
+  if (mixedLanguage) score = Math.min(score, 78);
+  const feedback = extraSpeech
+    ? extraSpeechFeedback(word)
+    : mixedLanguage
+      ? `听到了其他语音，请只说“${text}”，再试一次吧。`
+      : feedbackForScore(score, guide);
+  return {
+    score,
+    ...(targetScore !== null ? { targetScore } : {}),
+    recognized,
+    details,
+    feedback,
+    ...(strippedParticles ? { strippedParticles } : {}),
+    ...(mixedLanguage ? { mixedLanguage: true } : {}),
+    ...(extraSpeech ? { extraSpeech: true, unrelatedCount } : {}),
+  };
 }
 
 function extraSpeechFeedback(word) {
@@ -188,7 +227,7 @@ export function hasScore(result) {
 }
 
 export function isClearResult(result) {
-  return hasScore(result) && result.score >= 80 && !result.extraSpeech && result.tone?.status !== 'retry'
+  return hasScore(result) && result.score >= 80 && !result.extraSpeech && !result.mixedLanguage && result.tone?.status !== 'retry'
     && !(result.details || []).some((d) => d.target && d.targetMatch === false)
     && (!result.verdict || result.verdict === 'correct');
 }
@@ -337,7 +376,8 @@ export function withPronunciationFeedback(result, word, sound, observation = nul
     else if (result.score >= 70) effect = '比较接近，需要巩固';
     else effect = '需要继续练习';
   }
-  const described = { ...result, issues, effect, feedbackVersion: 2 };
+  const practiceNext = recommendPractice(result, word, sound);
+  const described = { ...result, issues, effect, feedbackVersion: 2, ...(practiceNext ? { practiceNext } : {}) };
   if (!word) return described;
   return applyPracticeDecision(described, word, sound, observation);
 }

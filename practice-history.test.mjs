@@ -103,9 +103,12 @@ test('observations stay cancellable and both history views agree', async (t) => 
   const matchedHistory = await request('/api/history');
   const matchedDetail = await request(`/api/practice-history/${session.body.id}`);
   assert.equal(matchedHistory.body.items[0].assessment.decision.state, 'matched');
-  assert.equal(matchedDetail.body.words[0].status, 'matched');
-  assert.equal(matchedDetail.body.clearRate, null);
-  assert.equal(matchedDetail.body.score, null);
+  assert.equal(matchedDetail.body.words[0].status, 'good');
+  assert.equal(matchedDetail.body.score, 100);
+  assert.equal(matchedDetail.body.clearRate, 100);
+
+  const matchedProgress = await request('/api/progress');
+  assert.equal(matchedProgress.body.items[pingguo.id], 'good');
 
   const bad = await request(`/api/attempts/${first.body.id}/observation`, { method: 'POST', body: { observation: 'stable' } });
   assert.equal(bad.status, 400);
@@ -120,6 +123,7 @@ test('observations stay cancellable and both history views agree', async (t) => 
   assert.equal(history.body.items[0].observation, 'unsure');
   assert.equal(history.body.items[0].assessment.decision.state, 'uncertain');
   assert.equal(detail.body.words[0].status, 'uncertain');
+  assert.equal(detail.body.score, null);
   assert.equal(detail.body.review, 0);
   assert.match(detail.body.effect.text, /暂不判断|已练习/);
   assert.equal(detail.body.clearRate, null);
@@ -182,4 +186,29 @@ test('a whole group marked unsure creates no review or mastery', async (t) => {
   const progress = await request('/api/progress');
   assert.equal((progress.body.review || []).includes(pingguo.id), false);
   assert.notEqual(progress.body.items[pingguo.id], 'good');
+});
+
+test('a clear pronunciation issue creates a scored review entry with issues and trend', async (t) => {
+  const { dataDir, request, library } = await withServer(t);
+  const baozi = (library.words || []).find((word) => word.text === '包子' && word.sound === 'b');
+  assert.ok(baozi, 'baozi word');
+  const bSound = (library.sounds || []).find((item) => item.id === 'b') || { id: 'b', kind: 'initial', label: 'b' };
+  const session = await request('/api/sessions', { method: 'POST', body: { sounds: ['b'], wordIds: [baozi.id], limit: 1 } });
+  const saved = await request(`/api/attempts?sessionId=${session.body.id}&wordId=${baozi.id}`, {
+    method: 'POST', body: wavBytes(), type: 'audio/wav',
+  });
+  saveAssessment(dataDir, saved.body.id, baozi, '抛子', bSound);
+  const detail = await request(`/api/practice-history/${session.body.id}`);
+  assert.equal(detail.body.words[0].status, 'review');
+  assert.equal(typeof detail.body.score, 'number');
+  assert.ok(detail.body.score < 80);
+  assert.equal(detail.body.review, 1);
+  assert.equal(detail.body.clearRate, 0);
+  assert.ok(detail.body.issues.length > 0);
+  const list = await request('/api/practice-history');
+  assert.equal(list.body.trend.length, 1);
+  assert.equal(list.body.overview.latestScore, detail.body.score);
+  const progress = await request('/api/progress');
+  assert.equal(progress.body.items[baozi.id], 'review');
+  assert.equal(progress.body.review.includes(baozi.id), true);
 });

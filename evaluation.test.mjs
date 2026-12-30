@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { classifyTranscript, aliasPreservesTarget } from './providers.mjs';
-import { soundEvalStatus, nextEvalState, pendingReviewCount } from './evaluation.mjs';
+import { soundEvalStatus, nextEvalState, pendingReviewCount, visibleEvalState } from './evaluation.mjs';
 
 const require = createRequire(import.meta.url);
 const { pinyin } = require('pinyin-pro');
@@ -143,12 +143,19 @@ test('one correct naming sample is not enough to call a sound stable', () => {
   assert.equal(soundEvalStatus({ scored: 2, correct: 0, errorCount: 2, stimulableCount: 0 }), 'needs_work');
 });
 
-test('unclear naming goes to hint before imitation', () => {
+test('legacy hint state is shown as repeat', () => {
+  assert.equal(visibleEvalState('hint'), 'repeat');
+  assert.equal(visibleEvalState('naming'), 'naming');
+  assert.equal(visibleEvalState('repeat'), 'repeat');
+  assert.equal(visibleEvalState(), 'naming');
+});
+
+test('unread or incorrect first reading goes straight to repeat', () => {
   assert.equal(nextEvalState('naming', 'correct'), 'done');
-  assert.equal(nextEvalState('naming', 'alias'), 'hint');
-  assert.equal(nextEvalState('naming', 'uncertain'), 'hint');
+  assert.equal(nextEvalState('naming', 'alias'), 'repeat');
+  assert.equal(nextEvalState('naming', 'uncertain'), 'repeat');
   assert.equal(nextEvalState('naming', 'substitution'), 'repeat');
-  assert.equal(nextEvalState('hint', 'uncertain'), 'repeat');
+  assert.equal(nextEvalState('hint', 'uncertain'), 'done');
   assert.equal(nextEvalState('repeat', 'substitution'), 'done');
 });
 

@@ -48,7 +48,7 @@
   ].filter((g) => g.sounds.length);
   const EV_DISCLAIMER = '本报告仅用于家庭练习参考，不是医学诊断。如有持续的发音困难，请咨询言语治疗师或医生。';
   const EV_PROMPTS = {
-    welcome: '我们一起来看图片，说说图上是什么吧。慢慢说，不着急。',
+    welcome: '我们一起来读一读。慢慢说，不着急。',
     repeat: '现在听一听，再跟着说一次。',
     good: '你说完啦，我们得到了一颗小星星。',
     rest: '这一小节完成了，可以休息一下，也可以继续。',
@@ -389,7 +389,7 @@
     return custom > 0 ? custom : 2000;
   }
 
-  async function evStartRecording(s) {
+  async function evRunRecording(s) {
     if (!evAlive(s) || s.rec || s.playback || s.phase === 'prompting') return;
     if (document.hidden || document.querySelector('dialog[open]')) {
       s.phase = 'idle';
@@ -727,14 +727,14 @@
     if (!evIsParent() && state.view !== 'parent') {
       openParentGate(() => {
         // 家长验证后继续。
-        evStartWithConsent(type, sounds, true);
+        evConsentLaunch(type, sounds, true);
       });
       return;
     }
-    evStartWithConsent(type, sounds);
+    evConsentLaunch(type, sounds);
   }
 
-  function evStartWithConsent(type, sounds, parentVerified = false) {
+  function evConsentLaunch(type, sounds, parentVerified = false) {
     evPrepareGesture();
     if (type === 'deep' && !sounds.length) {
       toast('请选择需要专项评测的目标音');
@@ -750,7 +750,7 @@
         if (!evAlive(s)) return;
         evInitEvaluation(s, data);
       } catch (error) {
-        evLoadError(s, error, () => evStartWithConsent(type, sounds));
+        evLoadError(s, error, () => evConsentLaunch(type, sounds));
       } finally {
         evStarting = false;
       }
@@ -762,7 +762,7 @@
     evConsent(() => evLoadEvaluation(id));
   }
   async function evLoadEvaluation(id) {
-    const s = evOpen('evaluation', '看图说一说');
+    const s = evOpen('evaluation', '读一读');
     try {
       const data = await api(`/api/evaluations/${evId(id)}`);
       if (evAlive(s)) evInitEvaluation(s, data);
@@ -840,25 +840,30 @@
     evInterrupt(s);
     const c = s.data.current;
     if (!c) return;
-    let clips;
-    if (c.state === 'repeat') clips = [{ id: c.audioId || c.id }];
-    else if (c.state === 'hint') clips = c.hintAudioId ? [{ id: c.hintAudioId }] : [];
-    else clips = c.namingAudioId ? [{ id: c.namingAudioId }] : [];
-    s.phase = 'prompting';
+    if (c.state === 'repeat') {
+      const clips = [{ id: c.audioId || c.id }];
+      s.phase = 'prompting';
+      s.message = '';
+      evDraw(s);
+      const seq = s.seq;
+      const result = await evPlayClips(s, clips);
+      if (!evNow(s, seq)) return;
+      if (result.ok) {
+        s.repeatHeard = c.id;
+        s.heardRepeat = true;
+        s.phase = 'idle';
+        evRunRecording(s);
+      } else {
+        s.phase = 'idle';
+        s.message = '点「再听一遍」，听一听这个词怎么读。';
+        evDraw(s);
+      }
+      return;
+    }
+    s.phase = 'idle';
     s.message = '';
     evDraw(s);
-    const seq = s.seq;
-    const result = await evPlayClips(s, clips);
-    if (!evNow(s, seq)) return;
-    if (result.ok) {
-      if (c.state === 'repeat') { s.repeatHeard = c.id; s.heardRepeat = true; }
-      s.phase = 'idle';
-      evStartRecording(s);
-    } else {
-      s.phase = 'idle';
-      s.message = '点「再听一遍」，听一听提示吧。';
-      evDraw(s);
-    }
+    evRunRecording(s);
   }
 
   function evStar(s, rest, auto) {
@@ -1111,8 +1116,8 @@
     if (!evNow(s, seq)) return;
     s.phase = 'idle';
     if (result.ok) {
-      if (kind === 'simple') { evDraw(s); evStartRecording(s); }
-      else evStartRecording(s);
+      if (kind === 'simple') { evDraw(s); evRunRecording(s); }
+      else evRunRecording(s);
     } else {
       s.message = kind === 'instruction' ? '看看图片，试着自己说一说。' : '声音暂时没出来，可以点一下再听一遍。';
       evDraw(s);
@@ -1270,7 +1275,9 @@
     if (phase !== 'prompting' && phase !== 'requesting') {
       html += '<div class="ev-actions ev-center-actions">';
       if (s.mode === 'evaluation') {
-        html += `<button class="secondary" data-ev-do="replay">${icon('speaker')}再听一遍</button>`;
+        if (s.data.current?.state === 'repeat') {
+          html += `<button class="secondary" data-ev-do="replay">${icon('speaker')}再听一遍</button>`;
+        }
       } else if (s.simple) {
         html += `<button class="secondary" data-ev-do="simple">${icon('speaker')}再听简单的音</button>
           <button class="secondary" data-ev-do="return-word">回到刚才的词</button>`;
@@ -1301,7 +1308,7 @@
     if (s.mode === 'evaluation') {
       if (s.screen === 'item') {
         const c = s.data.current;
-        if (!evGetPending(s)) html += `<button class="text-btn" data-ev-secondary data-ev-do="unknown" ${busy}>${c.state === 'repeat' ? '这个先不跟读' : '给我一点提示'}</button>`;
+        if (!evGetPending(s)) html += `<button class="text-btn" data-ev-secondary data-ev-do="unknown" ${busy}>${c.state === 'repeat' ? '这个先不跟读' : '听提示'}</button>`;
         html += `<button class="text-btn" data-ev-secondary data-ev-do="skip" ${busy}>跳过这张</button>`;
       }
       html += `<button class="text-btn" data-ev-do="pause">保存并休息</button>`;
@@ -1331,20 +1338,20 @@
       const resumed = daily ? (d.completed > 0 || d.listening.some((q) => q.done)) : d.completed > 0;
       html = `${evEnvironment()}<div class="ev-card ev-center ev-intro">
         <div class="ev-big-emoji">${daily ? '🌱' : '🐰'}</div>
-        <h2>${resumed ? '我们接着上次继续吧' : daily ? '开始今天的练习吧' : d.status !== 'active' ? '我们来玩听一听' : '一起看图片，说一说'}</h2>
+        <h2>${resumed ? '我们接着上次继续吧' : daily ? '开始今天的练习吧' : d.status !== 'active' ? '我们来玩听一听' : '一起读一读'}</h2>
         <p>${daily ? '先听一听，再动动小嘴巴。' : d.status !== 'active' ? '听一听声音，找出听到的图片。' : '慢慢说，不着急。累了可以保存进度，改天继续。'}</p>
         ${daily ? evStagePath(s.plan) : ''}
         ${daily && s.plan?.targets?.length ? `<p class="ev-note">今天练：${evE(s.plan.targets.map(evTargetLabel).join('、'))}。先自己说，需要时再听示范或点“需要帮助”。</p>` : ''}
         ${daily && d.shortages?.length ? `<p class="ev-note">${evE(d.shortages.join(' '))}</p>` : ''}
         ${evProgress((Number(d.spoken ?? d.completed) || 0) + (Number(d.skipped) || 0), d.total || 0)}
-        <p class="ev-note">${daily ? `今天的练习：说过 ${Number(d.spoken ?? d.completed) || 0} · 跳过 ${Number(d.skipped) || 0} · 共 ${Number(d.total) || 0}` : `看图说话：${Number(d.completed) || 0} / ${Number(d.total) || 0}`}</p>
+        <p class="ev-note">${daily ? `今天的练习：说过 ${Number(d.spoken ?? d.completed) || 0} · 跳过 ${Number(d.skipped) || 0} · 共 ${Number(d.total) || 0}` : `读一读：${Number(d.completed) || 0} / ${Number(d.total) || 0}`}</p>
         <button class="primary wide ev-big" data-ev-do="begin">${icon('play')}${resumed ? '继续' : '开始'}</button>
       </div>${evFooter(s)}`;
     } else if (s.screen === 'rest') {
       html = `<div class="ev-card ev-center ev-intro"><div class="ev-big-emoji">🌼</div>
         <h2>休息一下吧</h2><p>这一小节完成了。喝点水，伸伸懒腰，准备好了再继续。</p>
         ${evProgress(d.completed, d.total)}
-        <div class="ev-stack"><button class="primary wide ev-big" data-ev-do="begin">继续看图片</button>
+        <div class="ev-stack"><button class="primary wide ev-big" data-ev-do="begin">继续读一读</button>
         <button class="secondary wide" data-ev-do="pause">保存进度，下次继续</button></div>
       </div>${evFooter(s)}`;
     } else if (s.screen === 'star') {
@@ -1381,16 +1388,15 @@
       if (s.mode === 'evaluation') {
         const c = d.current;
         const repeat = c.state === 'repeat';
-        const prompt = repeat ? EV_PROMPTS.repeat : c.state === 'hint' ? (c.hintPrompt || '再仔细看看图片，它是什么？') : (c.namingPrompt || '看看图片，这是什么？');
-        // 自主命名和语义提示阶段只渲染中性图片，不输出目标词。
-        const picture = { imageUrl: c.imageUrl, emoji: c.emoji || '🌼' };
+        const prompt = repeat ? EV_PROMPTS.repeat : '请读一读';
         html = `${evEnvironment()}<div class="ev-session-progress"><span>第 ${Number(c.segment) || 1} 小节</span><span>${c.index + 1} / ${d.total}</span></div>
           ${evProgress(d.completed, d.total)}
           <div class="ev-card ev-center ev-task">
-            <span class="ev-tag">${repeat ? '听一听，跟着说' : c.state === 'hint' ? '再想一想' : '看图说一说'}</span>
-            ${evPicture(picture, true)}
+            <span class="ev-tag">${repeat ? '听一听，跟着说' : '读一读'}</span>
+            ${evPicture({ imageUrl: c.imageUrl, emoji: c.emoji || '🌼' }, true)}
             <h2 class="ev-question">${evE(prompt)}</h2>
-            ${repeat ? `<div class="ev-word">${evE(c.text || '')}</div><div class="ev-pinyin">${evE(c.pinyin || '')}</div>` : ''}
+            <div class="ev-word">${evE(c.text || '')}</div>
+            <div class="ev-pinyin">${evE(c.pinyin || '')}</div>
             <div id="ev-controls" class="ev-controls">${evControlHtml(s)}</div>
           </div>${evFooter(s)}`;
       } else {
@@ -1446,7 +1452,7 @@
           evInterrupt(s);
           s.message = '';
           s.phase = 'idle';
-          evStartRecording(s);
+          evRunRecording(s);
           break;
         case 'finish-record': evFinishRecording(s); break;
         case 'replay': if (s.mode === 'evaluation') evPlayEvaluationPrompt(s); break;
@@ -1548,7 +1554,7 @@
     s.phase = 'idle';
     s.message = '';
     evDraw(s);
-    evStartRecording(s);
+    evRunRecording(s);
   }
 
   // 以下内容仅供家长使用。
@@ -1632,13 +1638,13 @@
         <div class="ev-disclaimer">${EV_DISCLAIMER}</div>
         ${evEnvironment()}
         <section class="ev-card"><h2>${evE(evChild()?.nickname || '孩子')}的发音评测</h2>
-          <p class="ev-note">请在安静的环境中陪孩子看图说话。孩子自主命名时，请不要提前说出答案。评测可以随时保存，分几天完成。</p>
+          <p class="ev-note">请在安静环境陪孩子看字朗读，不要提前读出答案。孩子不认识时，再让他听提示后跟读。评测仍可随时保存，分几天完成。</p>
           <div class="ev-start-grid">
             <div class="ev-option-card"><h3>快速初筛</h3><p>每个声母两道词首题，共 42 题。约 10～15 分钟，每 7 题可以休息。这不是全部声韵调结论。</p><button class="primary wide" data-start="quick">开始快速初筛</button></div>
             <div class="ev-option-card"><h3>全面筛查</h3><p>在声母之外，分组观察韵母和四声。可以保存，分几次测完。没测到的项目保持未知。</p><button class="secondary wide" data-start="full">开始全面筛查</button></div>
             <div class="ev-option-card"><h3>专项深测</h3><p>选择 1～4 个目标音，结束时进行听辨。</p><button class="secondary wide" data-start="deep">开始专项深测</button></div>
             <div class="ev-option-card"><h3>复评</h3><p>使用另一组材料，只比较同一目标。建议每两周复评当前目标。</p><button class="secondary wide" data-start="retest">开始复评</button></div>
-            <div class="ev-option-card"><h3>独立验证</h3><p>用没有练过的材料，在不给提示的情况下再看一次当前目标。</p><button class="secondary wide" data-start="verify">开始独立验证</button></div>
+            <div class="ev-option-card"><h3>独立验证</h3><p>用没有练过的材料，看孩子能不能自己把字读清楚。</p><button class="secondary wide" data-start="verify">开始独立验证</button></div>
           </div>
           ${daily.retestDue ? '<div class="ev-notice">本轮目标已经到了复盘时间。时间只提醒复评，不会自动升级。</div>' : ''}
           ${evCyclePanel(daily.cycle)}
@@ -1656,7 +1662,7 @@
         <section class="ev-card"><h2>历次评测</h2>
           ${list.length ? list.map((e) => `<article class="ev-history">
             <div><strong>${evE(evType(e.type))}</strong> <span class="ev-tag">${e.status === 'completed' ? '已结束' : '进行中'}</span>
-            <p class="ev-note">${evE(evTime(e.createdAt))} · ${Number(e.completed) || 0}/${Number(e.total) || 0} 题${e.targets?.length ? ` · ${evE(e.targets.join('、'))}` : ''}${e.status === 'completed' && e.accuracy != null ? ` · 自主正确率 ${evPct(e.accuracy)}` : ''}</p></div>
+            <p class="ev-note">${evE(evTime(e.createdAt))} · ${Number(e.completed) || 0}/${Number(e.total) || 0} 题${e.targets?.length ? ` · ${evE(e.targets.join('、'))}` : ''}${e.status === 'completed' && e.accuracy != null ? ` · ${e.promptMode === 'read' ? '朗读正确率' : '自主正确率'} ${evPct(e.accuracy)}` : ''}</p></div>
             <div class="ev-actions">${e.status === 'active' ? `<button class="primary small" data-resume="${evE(e.id)}">继续评测</button>` : ''}
             <button class="secondary small" data-report="${evE(e.id)}">${e.status === 'completed' ? '查看报告' : '查看当前记录'}</button></div>
           </article>`).join('') : '<p class="ev-note">还没有评测记录。</p>'}
@@ -1719,6 +1725,10 @@
     return groups;
   }
 
+  const evReadMode = (evaluation) => evaluation?.promptMode === 'read';
+  const evFirstLabel = (evaluation) => evReadMode(evaluation) ? '看字朗读' : '自主命名';
+  const evRepeatLabel = (evaluation) => evReadMode(evaluation) ? '跟读' : '示范跟读';
+
   function evReportSummary(data) {
     const r = data.report || {};
     const sum = r.summary || {};
@@ -1731,17 +1741,17 @@
         <p class="ev-note">${child ? `${evE(child.nickname || '')} · ` : ''}${evE(evTime(data.evaluation.finishedAt || data.evaluation.createdAt))}${age != null ? ` · ${Math.floor(age / 12)} 岁 ${age % 12} 个月` : ''}</p>
         <div class="ev-stats">
           <div><strong>${Number(sum.completed) || 0}/${Number(sum.total) || 0}</strong><span>已完成题目</span></div>
-          <div><strong>${evPct(sum.accuracy)}</strong><span>自主命名正确率</span></div>
+          <div><strong>${evPct(sum.accuracy)}</strong><span>${evReadMode(data.evaluation) ? '看字朗读正确率' : '自主命名正确率'}</span></div>
           <div><strong>${Number(sum.pendingReview) || 0}</strong><span>待复核录音</span></div>
         </div>
-        <p class="ev-note">有效自主发音 ${Number(sum.scored) || 0} 个，跳过 ${Number(sum.skipped) || 0} 题。建议复评时间：${evE(evTime(r.nextReviewAt) || '2～4 周后')}。</p>
+        <p class="ev-note">${evReadMode(data.evaluation) ? '有效朗读' : '有效自主发音'} ${Number(sum.scored) || 0} 个，跳过 ${Number(sum.skipped) || 0} 题。建议复评时间：${evE(evTime(r.nextReviewAt) || '2～4 周后')}。</p>
       </section>
       <section class="ev-card"><h2>发音能力分布</h2>
         <div class="ev-legend">${Object.entries(EV_STATUS).map(([k, v]) => `<span class="ev-state ev-state-${k}">${evE(v)}</span>`).join('')}</div>
         ${evGroups(r).map((g) => `<div class="ev-group"><h3>${evE(g.label)}</h3><div class="ev-report-sounds">${g.sounds.map((x) => {
           const status = Object.prototype.hasOwnProperty.call(EV_STATUS, x.status) ? x.status : 'insufficient';
           return `<div class="ev-report-sound ev-state-${status}"><strong>${evE(x.label || x.sound)}</strong><span>${evE(EV_STATUS[status])}</span>
-            <small>自主 ${Number(x.correct) || 0}/${Number(x.scored) || 0}${x.repeatScored ? ` · 跟读 ${Number(x.repeatCorrect) || 0}/${Number(x.repeatScored)}` : ''}</small></div>`;
+            <small>${evReadMode(data.evaluation) ? '朗读' : '自主'} ${Number(x.correct) || 0}/${Number(x.scored) || 0}${x.repeatScored ? ` · 跟读 ${Number(x.repeatCorrect) || 0}/${Number(x.repeatScored)}` : ''}</small></div>`;
         }).join('')}</div></div>`).join('') || '<p class="ev-note">暂无发音记录。</p>'}
         ${(r.unknown || []).length ? `<p class="ev-note">尚未评估：${evE(r.unknown.slice(0, 24).map((x) => x.label || x.id).join('、'))}${r.unknown.length > 24 ? ' 等' : ''}。未测项目保持未知，不会判为错误。</p>` : ''}
       </section>
@@ -1949,13 +1959,14 @@
     } catch (error) { evLoadError(s, error, () => evOpenReport(id)); }
   }
 
-  function evRecordHtml(record, item) {
+  function evRecordHtml(record, item, evaluation) {
     const url = evUrl(record.audioUrl);
     const current = record.review?.verdict || '';
     const detected = record.effective?.detectedPhoneme || '';
     const target = item.targetSound;
+    const stageLabel = record.stage === 'repeat' ? evRepeatLabel(evaluation) : evFirstLabel(evaluation);
     return `<div class="ev-record" data-record="${evE(record.id)}">
-      <div class="ev-row"><div><strong>${record.stage === 'repeat' ? '示范跟读' : '自主命名'}</strong> ${evVerdict(record.effective)}</div>
+      <div class="ev-row"><div><strong>${stageLabel}</strong> ${evVerdict(record.effective)}</div>
       <button type="button" class="ev-star-button ${record.starred ? 'ev-selected' : ''}" data-report-action="star" data-record-id="${evE(record.id)}" aria-pressed="${Boolean(record.starred)}" ${url ? '' : 'disabled'}>${record.starred ? '★ 已标星' : '☆ 标星保留'}</button></div>
       ${url ? `<audio controls preload="none" src="${evE(url)}" aria-label="播放录音"></audio>` : '<p class="ev-note">录音已清理或不可用。</p>'}
       <p class="ev-note">自动分析：${evVerdict(record.result)}${record.result?.recognized ? ` · 识别内容：${evE(record.result.recognized)}` : ''}${record.review ? ' · <strong>已由家长复核</strong>' : ''}</p>
@@ -2018,7 +2029,7 @@
           <div class="ev-row"><div><h3>${evE(entry.item.text)} <small>${evE(entry.item.pinyin || '')}</small></h3>
           <span class="ev-note">目标音 ${evE(entry.item.targetSound)}${entry.state === 'skipped' ? ' · 已跳过' : ''}</span></div>
           <button class="secondary small" data-report-action="demo" data-item-id="${evE(entry.item.id)}">${icon('speaker')}听示范</button></div>
-          ${entry.records.length ? entry.records.map((r) => evRecordHtml(r, entry.item)).join('') : '<p class="ev-note">没有录音。</p>'}
+          ${entry.records.length ? entry.records.map((r) => evRecordHtml(r, entry.item, s.data.evaluation)).join('') : '<p class="ev-note">没有录音。</p>'}
         </article>`).join('') : '<p class="ev-note">没有符合条件的记录。</p>'}
       </section>
       ${evShareHtml(s)}
@@ -2179,9 +2190,15 @@
     const paintPractice = (data) => {
       if (typeof paintHomePractice === 'function') paintHomePractice(data);
     };
+    const clearQuizSlot = () => {
+      const slot = document.querySelector('#daily-quiz-slot');
+      if (slot) slot.innerHTML = '';
+    };
     if (!childId) {
       root.innerHTML = `<div class="ev-card ev-home-card"><h2>请爸爸妈妈先创建孩子档案</h2>
         <button class="primary wide ev-big" data-home="parent">请家长帮忙</button></div>`;
+      clearQuizSlot();
+      if (typeof syncHomeTilesLayout === 'function') syncHomeTilesLayout();
       root.querySelector('[data-home]').onclick = () => openParentGate(() => renderParent());
       return;
     }
@@ -2201,13 +2218,16 @@
           skipped: Number(daily?.skipped) || 0,
         };
       };
-      const quizCard = () => {
+      const quizTileHtml = () => {
         const { quizDone, total, spoken, skipped } = quizStats();
-        return `<div class="ev-card ev-home-card">
-  <span class="ev-tag">每日小测</span>
-  <p>说过 ${spoken} · 跳过 ${skipped} · 共 ${total}</p>
-  <button class="secondary wide" data-home="daily">${quizDone ? '看看今天的小测' : '开始小测'}</button>
-</div>`;
+        const note = quizDone
+          ? `已完成 · 共 ${total} 个`
+          : `说过 ${spoken} · 跳过 ${skipped} · 共 ${total}`;
+        return `<button type="button" class="home-tile tone-1" id="home-daily-quiz" data-home="daily">
+          <span class="home-tile-picture" aria-hidden="true">📝</span>
+          <strong>每日小测</strong>
+          <span>${note}</span>
+        </button>`;
       };
       if (plan && cardMain) {
         const sounds = cardMain.sounds || [];
@@ -2225,26 +2245,37 @@
   ${sounds.map((item) => `<p>${evE(evTargetLabel(item.sound))} · 已练 ${item.done} / ${item.total} · 第 ${item.groupIndex} 组 / 共 ${item.groupCount} 组${item.shortage ? ` · ${evE(item.shortage)}` : ''}</p>`).join('')}
   <button class="primary wide ev-big" data-home="card-main">${cardDone ? '看看今天的主练' : cardStarted ? '继续今天的主练' : '开始主练'}</button>
 </div>`;
-        html += quizCard();
-      } else if (plan) {
-        html += quizCard();
       }
       root.innerHTML = html + evEnvironment();
+      const quizSlot = document.querySelector('#daily-quiz-slot');
+      if (quizSlot) {
+        quizSlot.innerHTML = plan ? quizTileHtml() : '';
+        const quizBtn = quizSlot.querySelector('[data-home="daily"]');
+        if (quizBtn) {
+          quizBtn.onclick = () => {
+            if (!valid()) return;
+            evPrepareGesture();
+            renderDailyPractice();
+          };
+        }
+      }
       if (parentRoot) parentRoot.innerHTML = '';
       paintPractice(data);
+      if (typeof syncHomeTilesLayout === 'function') syncHomeTilesLayout();
       root.querySelectorAll('[data-home]').forEach((b) => {
         b.onclick = () => {
           if (!valid()) return;
           evPrepareGesture();
-          if (b.dataset.home === 'daily') renderDailyPractice();
-          else if (b.dataset.home === 'card-main') startCardMain();
+          if (b.dataset.home === 'card-main') startCardMain();
         };
       });
     } catch (error) {
       if (!valid()) return;
       root.innerHTML = `<div class="ev-card ev-center"><p>${evE(error.message || '暂时无法加载今天的练习')}</p><button class="secondary" data-home-retry>重新加载</button></div>`;
+      clearQuizSlot();
       if (parentRoot) parentRoot.innerHTML = '';
       paintPractice({});
+      if (typeof syncHomeTilesLayout === 'function') syncHomeTilesLayout();
       root.querySelector('[data-home-retry]').onclick = () => bindEvaluationHome();
     }
   }

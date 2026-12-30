@@ -50,7 +50,32 @@ export function coachPlan(result, word, sound, pair = [], knownSounds = []) {
   const decision = result.decision;
   if (!decision || decision.version !== 1) return null;
   if (decision.state === 'matched' && decision.action === 'continue') return null;
-  if (decision.state === 'retry_audio') return plan('record', 'coach-record', null);
+  if (decision.state === 'retry_audio' || result.noSpeech || decision.reason === 'no_speech') {
+    return plan('record', 'coach-record', null);
+  }
   if (decision.action === 'listen_tone') return plan('tone', 'coach-tone', 'tones');
-  return null;
+  if (decision.state === 'uncertain') {
+    if (result.extraSpeech || result.mixedLanguage) {
+      return plan('record', 'coach-record', null);
+    }
+    return null;
+  }
+  if (decision.state !== 'practice') return null;
+
+  const target = (result.details || []).find((detail) => detail.target);
+  const substituted = result.verdict === 'substitution'
+    || Boolean(decision.target === 'concern' && target && target.targetMatch === false && target.heard);
+  if (substituted) {
+    const heard = heardSound(result, sound, knownSounds);
+    const inPair = Boolean(heard && pair.map(soundKey).includes(heard));
+    return plan('substitution', heard ? 'coach-heard' : 'coach-heard-other', inPair ? 'listen' : 'single', {
+      heardSound: heard,
+      showGuide: true,
+    });
+  }
+  if (result.verdict === 'omission' || (target && !target.heard)) {
+    return plan('missing', 'coach-missing', 'single', { showGuide: true });
+  }
+  const drill = word.level === 'word' || word.level === 'sentence' ? 'blend' : 'single';
+  return plan('unstable', 'coach-unstable', drill, { showGuide: false });
 }

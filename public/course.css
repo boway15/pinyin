@@ -21,7 +21,6 @@
 .round-choice-actions, .listening-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 div.flashcard { cursor: default; text-align: center; }
 .drill-footer { justify-content: center; }
-.drill-nav { justify-content: center; }
 #play-demo .drill-icon { box-shadow: 0 0 0 3px #a5ad78; }
 .flashcard.is-recording { border-color: #b96e45; }
 .recording-cue { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 8px 0; color: #8d492b; font-size: 22px; }

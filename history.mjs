@@ -12,14 +12,10 @@ function parseJson(value, fallback) {
   try { return value ? JSON.parse(value) : fallback; } catch { return fallback; }
 }
 
-function usesPracticeDecision(words) {
-  return words.some((word) => word.attempts?.some((attempt) => attempt.assessment?.decision?.version === 1 || attempt.observation));
-}
-
 function aggregateIssues(words) {
   const groups = new Map();
   for (const word of words) {
-    if (word.status === 'skip' || word.mark === 'stable' || word.status === 'matched' || word.status === 'uncertain' || word.status === 'retry' || word.status === 'legacy') continue;
+    if (word.status === 'skip' || word.mark === 'stable' || word.status === 'good' || word.status === 'uncertain' || word.status === 'retry') continue;
     const seen = new Set();
     for (const issue of word.issues) {
       if (seen.has(issue.key)) continue;
@@ -38,47 +34,38 @@ function aggregateIssues(words) {
 
 function summarize(words) {
   const practiced = words.filter((w) => w.status !== 'skip');
-  const modern = usesPracticeDecision(words);
-  const score = modern ? null : average(practiced.map((w) => w.score));
-  const firstScore = modern ? null : average(practiced.map((w) => w.firstScore));
-  const paired = practiced.filter((w) => w.retried && w.firstScore !== null && w.score !== null);
+  const countable = practiced.filter((w) => w.status !== 'uncertain' && w.status !== 'retry');
+  const score = average(countable.map((w) => w.score));
+  const firstScore = average(countable.map((w) => w.firstScore));
+  const paired = countable.filter((w) => w.retried && w.firstScore !== null && w.score !== null);
   const stats = {
     practiced: practiced.length,
     skipped: words.length - practiced.length,
     attempts: words.reduce((sum, w) => sum + w.attempts.length, 0),
     recordings: words.reduce((sum, w) => sum + w.attempts.filter((a) => a.audioUrl).length, 0),
-    scored: practiced.filter((w) => w.score !== null).length,
+    scored: countable.filter((w) => w.score !== null).length,
     parentScored: practiced.filter((w) => w.parentScore !== null).length,
     parentScore: average(practiced.map((w) => w.parentScore)),
     good: practiced.filter((w) => w.status === 'good').length,
     review: practiced.filter((w) => w.status === 'review').length,
     pending: practiced.filter((w) => w.status === 'pending').length,
-    matched: practiced.filter((w) => w.status === 'matched').length,
+    matched: practiced.filter((w) => w.status === 'good').length,
     uncertain: practiced.filter((w) => w.status === 'uncertain').length,
     retry: practiced.filter((w) => w.status === 'retry').length,
-    reference: practiced.filter((w) => w.status === 'matched' || w.status === 'good').length,
+    reference: practiced.filter((w) => w.status === 'good').length,
     improved: practiced.filter((w) => w.improved).length,
     score,
     firstScore,
-    retryChange: !modern && paired.length
+    retryChange: paired.length
       ? Math.round(paired.reduce((sum, w) => sum + w.score - w.firstScore, 0) / paired.length)
       : null,
   };
   const evaluated = stats.good + stats.review;
-  stats.clearRate = modern ? null : (evaluated ? Math.round(stats.good / evaluated * 100) : null);
+  stats.clearRate = evaluated ? Math.round(stats.good / evaluated * 100) : null;
   let label = '暂无评分';
   let kind = 'neutral';
-  if (modern) {
-    if (!stats.practiced) label = '暂无练习';
-    else if ((stats.uncertain || stats.retry || stats.pending) && !stats.reference) {
-      label = '本组已练习，暂不判断发音';
-      kind = 'neutral';
-    } else if (stats.uncertain || stats.retry || stats.pending || stats.matched) {
-      label = '本组已练习';
-      kind = 'neutral';
-    } else {
-      label = '本组已练习';
-    }
+  if (!stats.practiced) {
+    label = '暂无练习';
   } else if (score !== null) {
     if (score >= 90) { label = '发音清楚'; kind = 'good'; }
     else if (score >= 80) { label = '表现良好'; kind = 'good'; }
@@ -92,21 +79,22 @@ function summarize(words) {
     if (!stats.review) { label = '读得清楚'; kind = 'good'; }
     else if (stats.good >= stats.review) { label = '部分发音需要巩固'; kind = 'close'; }
     else { label = '需要继续练习'; kind = 'review'; }
+  } else if (stats.uncertain || stats.retry) {
+    label = '本组已练习，暂不判断发音';
+    kind = 'neutral';
   }
   const parts = [];
   if (stats.practiced) {
-    if (modern) {
-      parts.push(`本组已练习 ${stats.practiced} 个词，共 ${stats.attempts} 次尝试。`);
-      if (stats.reference) parts.push(`其中 ${stats.reference} 个词可以参考。`);
-      if (stats.uncertain) parts.push(`${stats.uncertain} 个词暂不判断。`);
-      if (stats.retry) parts.push(`${stats.retry} 个词建议重录。`);
-      if (stats.pending) parts.push(`${stats.pending} 个词尚未评分。`);
-      if (stats.uncertain && !stats.reference && !stats.review) parts.push('本组已练习，暂不判断发音。');
-    } else {
+    if (evaluated) {
       parts.push(`练习了 ${stats.practiced} 个词，其中 ${stats.good} 个读得清楚，${stats.review} 个需要再练。`);
       if (stats.improved) parts.push(`${stats.improved} 个词在重练后读清楚了。`);
-      if (stats.pending) parts.push(`${stats.pending} 个词尚未评分。`);
+    } else {
+      parts.push(`本组已练习 ${stats.practiced} 个词，共 ${stats.attempts} 次尝试。`);
     }
+    if (stats.uncertain) parts.push(`${stats.uncertain} 个词暂不判断。`);
+    if (stats.retry) parts.push(`${stats.retry} 个词建议重录。`);
+    if (stats.pending) parts.push(`${stats.pending} 个词尚未评分。`);
+    if ((stats.uncertain || stats.retry) && !evaluated) parts.push('本组已练习，暂不判断发音。');
   } else {
     parts.push('这次没有实际练习的词语。');
   }
@@ -184,9 +172,9 @@ export function createHistory({ db, wordById, soundById, guides, currentChild = 
     const score = hasScore(assessment) ? assessment.score : null;
     const parentScore = typeof row.parent_score === 'number' ? row.parent_score : null;
     const status = effectiveStatus({ mark: row.mark, parentScore, assessment, observation });
-    const decided = assessment?.decision?.version === 1;
+    const excluded = status === 'retry' || status === 'skip' || observation === 'unsure';
 
-    const issues = decided || status === 'uncertain' || status === 'retry' || status === 'matched' || status === 'legacy'
+    const issues = status === 'uncertain' || status === 'retry' || status === 'good' || status === 'skip'
       ? [] : [...(assessment?.issues || [])];
     if (row.mark === 'unstable' || (row.mark !== 'stable' && row.mark !== 'skip' && parentScore !== null && parentScore < 80)) {
       issues.push({ key: '家长记录需要再练', text: '家长记录：这个词还需要再练。', type: 'parent', target: false });
@@ -196,20 +184,20 @@ export function createHistory({ db, wordById, soundById, guides, currentChild = 
     else if (row.mark === 'stable') effect = '读得清楚';
     else if (row.mark === 'unstable') effect = '需要继续练习';
     else if (parentScore !== null) effect = parentScore >= 80 ? '家长评分：读得清楚' : '家长评分：需要继续练习';
-    else if (observation === 'understood') effect = '家长：我能听懂';
-    else if (observation === 'unclear') effect = '家长：我听不太清楚';
-    else if (status === 'uncertain') effect = '暂不判断';
-    else if (status === 'retry') effect = '建议重录';
-    else if (status === 'matched') effect = '这次听到了';
-    else if (status === 'legacy') effect = '旧版参考分';
+    else if (observation === 'unsure') effect = '暂不判断';
+    else if (observation === 'interference' || status === 'retry') effect = '建议重录';
+    else if (assessment?.noSpeech) effect = '没有听清楚';
+    else if (status === 'uncertain') effect = '识别把握较低，建议回听';
+    else if (status === 'good') effect = score !== null && score >= 90 ? '发音清楚' : '读得清楚';
+    else if (status === 'review') effect = score !== null && score >= 70 ? '比较接近，需要巩固' : '需要继续练习';
+    else if (status === 'legacy') effect = assessment?.effect || '旧版参考分';
     return {
       id: row.id,
       createdAt: row.created_at,
       mark: row.mark || null,
       observation,
       audioUrl: row.audio_file ? `/media/recordings/${row.audio_file}` : null,
-      score: decided ? null : score,
-      legacyScore: decided ? null : score,
+      score: excluded ? null : score,
       parentScore,
       parentNote: row.parent_note || '',
       status,
@@ -217,6 +205,7 @@ export function createHistory({ db, wordById, soundById, guides, currentChild = 
       issues,
       assessment: assessment ? {
         score,
+        ...(typeof assessment.targetScore === 'number' ? { targetScore: assessment.targetScore } : {}),
         noSpeech: Boolean(assessment.noSpeech),
         recognized: assessment.recognized || '',
         feedback: assessment.feedback || '',
@@ -225,6 +214,7 @@ export function createHistory({ db, wordById, soundById, guides, currentChild = 
         details: assessment.details || [],
         ...(assessment.decision ? { decision: assessment.decision } : {}),
         ...(assessment.tone ? { tone: assessment.tone } : {}),
+        ...(assessment.mixedLanguage ? { mixedLanguage: true } : {}),
         ...(assessment.extraSpeech ? { extraSpeech: true, unrelatedCount: assessment.unrelatedCount } : {}),
       } : null,
       error: row.assessment_error && row.error_audio === row.audio_file && !assessment ? row.assessment_error : '',
@@ -278,16 +268,17 @@ export function createHistory({ db, wordById, soundById, guides, currentChild = 
       const words = [...groups.entries()].map(([id, list]) => {
         const word = wordById(id);
         const latest = list[list.length - 1];
-        const scored = list.filter((a) => a.score !== null);
+        const scored = list.filter((a) => a.score !== null && a.status !== 'uncertain' && a.status !== 'retry');
         const firstScore = scored.length ? scored[0].score : null;
         const earlierDifficult = list.slice(0, -1).some((a) => a.status === 'review');
+        const countableLatest = latest.status !== 'skip' && latest.status !== 'retry' && latest.status !== 'uncertain';
         return {
           id,
           text: word ? (word.level === 'syllable' ? word.speak : word.text) : id,
           pinyin: word?.pinyin || '',
           sound: word?.sound || '',
           level: word?.level || 'word',
-          score: latest.status === 'skip' ? null : latest.score,
+          score: countableLatest ? latest.score : null,
           firstScore,
           parentScore: latest.status === 'skip' ? null : latest.parentScore,
           mark: latest.mark,

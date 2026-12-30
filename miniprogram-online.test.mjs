@@ -83,12 +83,28 @@ async function openPractice(options) {
 test('a high score marked uncertain is not treated as clear', () => {
   start();
   const scoring = load('utils/scoring.js');
-  const uncertain = scoring.view({ score: 100, decision: { version: 1, state: 'uncertain', action: 'continue' } });
+  const uncertain = scoring.view({ score: 100, recognized: '故事书 color', decision: { version: 1, state: 'uncertain', action: 'continue' } });
   assert.equal(uncertain.clear, false);
-  assert.equal(uncertain.message, '谢谢你说给我听。');
-  const legacy = scoring.view({ score: 100, feedback: '真棒' });
-  assert.equal(legacy.clear, false);
-  assert.match(legacy.message, /再听示范|下一个/);
+  assert.equal(uncertain.lowConfidence, true);
+  assert.equal(uncertain.score, 100);
+  assert.equal(uncertain.heard, '故事书 color');
+  assert.match(uncertain.message, /把握较低|回听/);
+  const silent = scoring.view({
+    noSpeech: true,
+    feedback: '没有听清楚，请大声一点再说一次。',
+    decision: { version: 1, state: 'uncertain', action: 'continue', reason: 'insufficient_evidence', message: '这次识别把握较低，建议回听录音确认，或再试一次。' },
+  });
+  assert.equal(silent.scored, false);
+  assert.equal(silent.lowConfidence, false);
+  assert.match(silent.message, /没有听清楚/);
+  assert.doesNotMatch(silent.message, /把握较低/);
+  const matched = scoring.view({ score: 95, recognized: '苹果', feedback: '听起来很清楚，真棒！', decision: { version: 1, state: 'matched', action: 'continue' } });
+  assert.equal(matched.clear, true);
+  assert.equal(matched.score, 95);
+  assert.equal(matched.heard, '苹果');
+  const legacy = scoring.view({ score: 100, feedback: '真棒', recognized: '苹果' });
+  assert.equal(legacy.clear, true);
+  assert.equal(legacy.score, 100);
 });
 
 test('every mini program word maps to a server item with the same sound', () => {
@@ -164,8 +180,9 @@ test('a recording is uploaded as mp3 and scored', async () => {
   const { page, record, requests, count } = await openPractice();
   await record();
   assert.equal(page.data.result.clear, false);
-  assert.equal(page.data.result.message, '谢谢你说给我听。');
-  assert.equal(page.data.result.heard, '');
+  assert.equal(page.data.result.score, 92);
+  assert.equal(page.data.result.lowConfidence, true);
+  assert.equal(page.data.result.heard, '狗');
   const upload = requests.find((r) => r.path.startsWith('/api/attempts?'));
   assert.equal(upload.header['Content-Type'], 'audio/mpeg');
   assert.ok(upload.data instanceof ArrayBuffer);

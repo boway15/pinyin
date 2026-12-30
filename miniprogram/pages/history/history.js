@@ -8,7 +8,7 @@ const OBSERVE = {
   understood: '我能听懂', unclear: '我听不太清楚', unsure: '我也拿不准', interference: '录音有干扰',
 };
 const STATUS = {
-  matched: '这次听到了', uncertain: '暂不判断', retry: '建议重录', legacy: '旧版参考分',
+  matched: '读得清楚', practice: '需要再练', uncertain: '建议回听', retry: '建议重录', legacy: '参考分',
 };
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -21,9 +21,13 @@ function view(item) {
   const result = item.assessment;
   const decision = result && result.decision && result.decision.version === 1 ? result.decision : null;
   let score = '未评分';
-  if (decision) score = STATUS[decision.state === 'retry_audio' ? 'retry' : decision.state] || '暂不判断';
+  if (decision && decision.state === 'retry_audio') score = '建议重录';
   else if (result && result.noSpeech) score = '没听清';
-  else if (result && typeof result.score === 'number') score = `${result.score} 分 · 旧版参考分`;
+  else if (result && typeof result.score === 'number') {
+    score = decision && decision.state === 'uncertain' ? `${result.score} 分 · 建议回听` : `${result.score} 分`;
+  } else if (decision) {
+    score = STATUS[decision.state] || '建议回听';
+  }
   return {
     id: item.id,
     text: (item.word && (item.word.speak || item.word.text)) || '已移除的词',

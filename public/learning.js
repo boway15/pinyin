@@ -382,6 +382,24 @@ async function requestAssessment(attempt) {
   });
 }
 
+function assessmentBadgeHtml(decision, lowConfidence) {
+  if (lowConfidence) return '<span class="assessment-badge uncertain">识别把握较低 · 建议回听</span>';
+  if (!decision) return '';
+  if (decision.state === 'matched' && decision.action === 'continue') {
+    return '<span class="assessment-badge good">重点音清楚</span>';
+  }
+  if (decision.action === 'listen_tone') {
+    return '<span class="assessment-badge review">注意声调</span>';
+  }
+  if (decision.target === 'match') {
+    return '<span class="assessment-badge good">重点音已读出</span>';
+  }
+  if (decision.target === 'concern') {
+    return '<span class="assessment-badge review">重点音需再练</span>';
+  }
+  return '';
+}
+
 function assessmentHtml(attempt) {
   if (attempt.assessing) return '<div class="assessment pending"><span class="listening-dot">👂</span>正在仔细听你的发音…</div>';
   const result = attempt.assessment;
@@ -390,15 +408,40 @@ function assessmentHtml(attempt) {
       <button class="text-btn" id="retry-assess">${attempt.assessError ? '重新评分' : '看看读得准不准'}</button></div>`;
   }
   const decision = typeof practiceDecision === 'function' ? practiceDecision(result) : null;
-  const message = typeof practiceChildMessage === 'function' ? practiceChildMessage(result) : (result.feedback || '谢谢你说给我听。');
-  const retry = decision?.state === 'retry_audio';
-  const tone = decision?.action === 'listen_tone';
+  const message = typeof practiceChildMessage === 'function' ? practiceChildMessage(result) : (result.feedback || '再试一次吧。');
+  const hasNumericScore = !result.noSpeech && typeof result.score === 'number' && Number.isFinite(result.score);
+  if (decision?.state === 'retry_audio' || !hasNumericScore) {
+    return `<div class="assessment is-plain">
+      <p class="assessment-feedback">${esc(message)}</p>
+      ${result.warning ? `<p class="assessment-note">${esc(result.warning)}</p>` : ''}
+    </div>`;
+  }
+  const lowConfidence = typeof practiceIsLowConfidence === 'function' ? practiceIsLowConfidence(result) : false;
+  const stars = result.score >= 90 ? 3 : result.score >= 70 ? 2 : result.score >= 40 ? 1 : 0;
+  const next = !lowConfidence ? result.practiceNext : null;
+  const nextHtml = next?.hint ? `<p class="assessment-note">${esc(next.hint)}</p>` : '';
+  const badge = assessmentBadgeHtml(decision, lowConfidence);
+  const details = Array.isArray(result.details) ? result.details : [];
+  const issues = !lowConfidence && Array.isArray(result.issues) ? result.issues.slice(0, 3) : [];
+  const issueHtml = issues.length
+    ? `<p class="h-live-issues">需要注意：${issues.map((issue) => esc(issue.text)).join(' ')}</p>`
+    : '';
   return `<div class="assessment">
+    <div class="assessment-head">
+      <div class="assessment-score">
+        <span class="assessment-stars" aria-label="${stars} 颗星">${'★'.repeat(stars)}<span>${'★'.repeat(3 - stars)}</span></span>
+        <strong>${esc(result.score)}<small> 分</small></strong>
+      </div>
+      ${badge ? `<div class="assessment-badges">${badge}</div>` : ''}
+    </div>
+    ${details.length ? `<div class="assessment-chars" data-count="${details.length}">${details.map((d) => `
+      <span class="assess-char ${esc(d.status)}"><small>${esc(d.pinyin)}</small><b>${esc(d.char)}</b>
+        <small>${d.status === 'good' ? '✓ 清楚' : d.heard ? `听到 ${esc(d.heardPinyin || d.heard)}` : '没听清'}</small></span>`).join('')}</div>` : ''}
     <p class="assessment-feedback">${esc(message)}</p>
-    ${retry || !decision || decision.state === 'uncertain' || tone ? `<div class="practice-choice">
-      <button type="button" class="secondary" id="practice-listen-demo">再听示范</button>
-      <button type="button" class="primary" id="practice-manual-next">${state.index + 1 >= state.session.words.length ? '完成啦' : '下一个'}</button>
-    </div>` : ''}
+    ${result.tone && result.tone.message && result.tone.message !== message ? `<p class="assessment-note">${esc(result.tone.message)}</p>` : ''}
+    ${issueHtml}
+    ${nextHtml}
+    <p class="assessment-note">听到的是：${esc(result.recognized || '未识别')} · ${result.provider === 'local' ? '本地识别' : '大模型评分'}，仅供参考</p>
     ${result.warning ? `<p class="assessment-note">${esc(result.warning)}</p>` : ''}
   </div>`;
 }
@@ -427,9 +470,6 @@ async function assessAttempt(attempt) {
     if (container) {
       container.innerHTML = assessmentHtml(attempt);
       on('#retry-assess', () => assessAttempt(attempt));
-      on('#practice-listen-demo', () => { const word = currentWord(); if (word) playDemo(word.id); });
-      on('#practice-manual-next', () => nextCard());
-      on('#practice-next', () => startRecommendedPractice(attempt.assessment?.practiceNext));
     }
   };
   refresh();
@@ -438,7 +478,8 @@ async function assessAttempt(attempt) {
     if (token === state.viewToken && !savingMark) attempt.rewarded = false;
     if (state.session === session && session) {
       const index = session.words.findIndex((_, i) => state.attemptsByIndex[i] === attempt);
-      if (index >= 0 && attempt.assessment && practiceDecision(attempt.assessment)?.state === 'retry_audio') {
+      const decision = practiceDecision(attempt.assessment);
+      if (index >= 0 && attempt.assessment && (decision?.state === 'practice' || decision?.action === 'listen_tone' || decision?.state === 'retry_audio')) {
         state.previouslyDifficult ||= new Set();
         state.previouslyDifficult.add(index);
       }

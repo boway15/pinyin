@@ -92,14 +92,50 @@ export function preloadRecognition() {
   return job;
 }
 
+export function trimSilence(samples, sampleRate = 16000) {
+  if (!samples || samples.length < Math.floor(sampleRate * 0.4)) return samples;
+  const frameSize = Math.max(160, Math.round(sampleRate * 0.02));
+  const frameRms = [];
+  let maxRms = 0;
+  for (let start = 0; start < samples.length; start += frameSize) {
+    const end = Math.min(samples.length, start + frameSize);
+    let sum = 0;
+    for (let i = start; i < end; i++) sum += samples[i] * samples[i];
+    const rms = Math.sqrt(sum / (end - start));
+    frameRms.push(rms);
+    if (rms > maxRms) maxRms = rms;
+  }
+  if (maxRms < 0.001 || !frameRms.length) return samples;
+  const sorted = [...frameRms].sort((a, b) => a - b);
+  const noiseFloor = sorted[Math.floor((sorted.length - 1) * 0.15)];
+  const threshold = Math.max(0.0025, Math.min(0.02, Math.max(noiseFloor * 2.5, maxRms * 0.06)));
+  let first = -1;
+  let last = -1;
+  for (let i = 0; i < frameRms.length; i++) {
+    if (frameRms[i] >= threshold) {
+      if (first < 0) first = i;
+      last = i;
+    }
+  }
+  if (first < 0) return samples;
+  const padSamples = Math.round(sampleRate * 0.15);
+  const start = Math.max(0, first * frameSize - padSamples);
+  const end = Math.min(samples.length, (last + 1) * frameSize + padSamples);
+  if (end - start < Math.round(sampleRate * 0.2) || (start === 0 && end === samples.length)) {
+    return samples;
+  }
+  return samples.subarray(start, end);
+}
+
 export function recognizeLocal(samples) {
   const job = queue.then(async () => {
     await loadRecognizer();
-    const padded = new Float32Array(samples.length + 8000);
+    const speech = trimSilence(samples);
+    const padded = new Float32Array(speech.length + 8000);
     let peak = 0;
-    for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
+    for (const sample of speech) peak = Math.max(peak, Math.abs(sample));
     const gain = peak > 0 && peak < 0.5 ? Math.min(4, 0.7 / peak) : 1;
-    for (let i = 0; i < samples.length; i++) padded[i + 3200] = samples[i] * gain;
+    for (let i = 0; i < speech.length; i++) padded[i + 3200] = speech[i] * gain;
     const stream = recognizer.createStream();
     stream.acceptWaveform({ samples: padded, sampleRate: 16000 });
     const result = await recognizer.decodeAsync(stream);

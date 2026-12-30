@@ -55,7 +55,13 @@ function cardNeedsReview(index) {
   const mark = state.marksByIndex[index];
   if (mark === 'stable' || mark === 'skip') return false;
   if (mark === 'unstable') return true;
-  return false;
+  const observation = state.observationsByIndex?.[index];
+  if (observation === 'unsure' || observation === 'interference') return false;
+  const result = state.attemptsByIndex[index]?.assessment;
+  if (!result) return false;
+  const decision = typeof practiceDecision === 'function' ? practiceDecision(result) : null;
+  if (decision) return decision.state === 'practice' || decision.action === 'listen_tone';
+  return !isGoodResult(result);
 }
 
 function needsDetailedDemo() {
@@ -96,18 +102,14 @@ function prefetchNextDemo() {
 }
 
 function autoAdvanceHtml() {
-  if (!autoAdvanceTimer || autoAdvanceAttempt !== currentAttempt()) return '';
-  const last = state.index + 1 >= state.session.words.length;
-  return `<span>${last ? '马上完成这一组' : '马上进入下一个'}</span><button class="text-btn" id="cancel-auto-next">留在这里</button>`;
+  return '';
 }
 
 function updateAutoAdvanceUI() {
   const el = document.querySelector('#auto-next');
   if (!el) return;
-  el.innerHTML = autoAdvanceHtml();
-  el.hidden = !el.innerHTML;
-  const cancel = document.querySelector('#cancel-auto-next');
-  if (cancel) cancel.onclick = () => cancelAutoAdvance();
+  el.innerHTML = '';
+  el.hidden = true;
 }
 
 function cancelAutoAdvance() {
@@ -115,6 +117,15 @@ function cancelAutoAdvance() {
   autoAdvanceTimer = null;
   autoAdvanceAttempt = null;
   updateAutoAdvanceUI();
+}
+
+const PRACTICE_ADVANCE_CONTROLS = '#play-demo, #play-child, #record, #play-detail, #open-guide, #previous-card, #next-card, #practice-parent, #back, #coach-stay';
+
+function practiceAdvanceControl(event) {
+  if (!event) return false;
+  if (event.type === 'keydown') return event.key === 'ArrowLeft' || event.key === 'ArrowRight';
+  const target = event.target;
+  return Boolean(target && typeof target.closest === 'function' && target.closest(PRACTICE_ADVANCE_CONTROLS));
 }
 
 function afterPracticeAssessment(attempt, allowAdvance = true) {
@@ -146,11 +157,13 @@ function afterPracticeAssessment(attempt, allowAdvance = true) {
 }
 
 let practiceInteraction = 0;
-document.addEventListener('pointerdown', () => {
+document.addEventListener('pointerdown', (event) => {
+  if (!practiceAdvanceControl(event)) return;
   practiceInteraction += 1;
   if (autoAdvanceTimer) cancelAutoAdvance();
 }, true);
-document.addEventListener('keydown', () => {
+document.addEventListener('keydown', (event) => {
+  if (!practiceAdvanceControl(event)) return;
   practiceInteraction += 1;
   if (autoAdvanceTimer) cancelAutoAdvance();
 }, true);

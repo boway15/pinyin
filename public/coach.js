@@ -44,31 +44,26 @@ function stopCoach() {
   }
 }
 
+function coachGuideTipHtml(guide) {
+  const tip = guide?.tip || '';
+  if (!tip) return '';
+  const attempt = currentAttempt();
+  const message = attempt?.assessment && typeof practiceChildMessage === 'function'
+    ? practiceChildMessage(attempt.assessment) : '';
+  return message.includes(tip) ? '' : `<p>${esc(tip)}</p>`;
+}
+
 function coachPanelHtml() {
   if (!coachPanel || state.recording || state.requestingMic) return '';
   const guide = coachPanel.showGuide ? state.library.guides?.[currentWord()?.sound] : null;
   return `<div class="coach-panel" id="coach-panel">
     <p class="coach-line" role="status">🐰 ${esc(coachPanel.message || '兔兔陪你再练一次。')}</p>
-    ${guide ? `<div class="coach-guide">${articulationSvg(currentWord().sound)}<p>${esc(guide.tip)}</p></div>` : ''}
-    <div class="coach-actions">
-      ${coachPanel.stay ? '<button type="button" class="secondary" id="coach-stay">留在这里</button>' : ''}
-      <button type="button" class="secondary" id="coach-again">直接再说一次</button>
-      <button type="button" class="primary" id="coach-next">${state.index + 1 >= state.session.words.length ? '完成啦' : '下一个'}</button>
-    </div>
+    ${guide ? `<div class="coach-guide">${articulationSvg(currentWord().sound)}${coachGuideTipHtml(guide)}</div>` : ''}
+    ${coachPanel.stay ? '<div class="coach-actions"><button type="button" class="secondary" id="coach-stay">留在这里</button></div>' : ''}
   </div>`;
 }
 
 function bindCoachPanel() {
-  on('#coach-again', () => {
-    stopCoach();
-    stopAudio();
-    renderCard();
-    toggleRecord();
-  });
-  on('#coach-next', () => {
-    stopCoach();
-    nextCard();
-  });
   on('#coach-stay', () => {
     if (coachStay) coachStay(false);
     coachStay = null;
@@ -92,8 +87,11 @@ function withCoachTimeout(promise, ms) {
 
 async function coachSpeak(id, run, view) {
   const text = coachLine(id) || id;
-  if (coachPanel) coachPanel.message = text;
-  setStageStatus(text);
+  if (coachPanel) {
+    coachPanel.message = text;
+    if (state.view === 'practice') renderCard();
+  }
+  setStageStatus(coachPanel ? '' : text);
   const url = await withCoachTimeout(ensureDemo(id), COACH_WAIT_MS);
   if (run !== coachRun || view !== state.viewToken) return false;
   if (!url) return true;
@@ -139,8 +137,6 @@ function coachAskAgain(card) {
 
 async function startCoach(attempt) {
   if (!coachEnabled() || state.marksByIndex[state.index] || !attempt?.assessment || isGoodResult(attempt.assessment)) return;
-  const decision = practiceDecision(attempt.assessment);
-  if (!decision || decision.state === 'uncertain') return;
   const plan = attempt.assessment.coach;
   if (!plan) return;
   const card = coachCardState();

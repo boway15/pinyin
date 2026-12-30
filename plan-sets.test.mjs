@@ -31,10 +31,13 @@ test('training plan page groups sounds and returns to the parent center', () => 
   assert.match(ui, /还有评测没有做完/);
 });
 
-test('child home marks sound cards as looking at a sound', () => {
-  const sounds = app.slice(app.indexOf('function recommendedSounds'), app.indexOf('function paintHomeSounds'));
-  assert.match(sounds, /看看这个音/);
-  assert.match(sounds, /const ids = \[\.\.\.homePlanTargets, \.\.\.own/);
+test('child home exposes all sounds with initial/final tabs and keeps daily main + quiz', () => {
+  const sounds = app.slice(app.indexOf('function homeSoundPickerHtml'), app.indexOf('function paintHomePractice'));
+  assert.match(sounds, /选一个音/);
+  assert.match(sounds, /data-kind="initial"/);
+  assert.match(sounds, /data-kind="final"/);
+  assert.match(sounds, /homePlanTargets/);
+  assert.match(sounds, /sound-grid/);
   assert.match(ui, /今天的主练/);
   assert.match(ui, /每日小测/);
   assert.match(ui, /说过/);

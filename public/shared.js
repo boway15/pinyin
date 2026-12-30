@@ -54,6 +54,9 @@
   function render(data, token) {
     const r = data.report || {};
     const ev = data.evaluation || {};
+    const readMode = ev.promptMode === 'read';
+    const firstLabel = readMode ? '看字朗读' : '自主命名';
+    const repeatLabel = readMode ? '跟读' : '示范跟读';
     const sum = r.summary || {};
     const sounds = arr(r.sounds);
     const bySound = new Map(sounds.map((s) => [s.sound, s]));
@@ -81,7 +84,7 @@
         <p class="ev-note">评测时间：${esc(time(ev.finishedAt || ev.createdAt))}<br>链接有效期至：${esc(time(data.expiresAt))}</p>
         <div class="ev-stats">
           <div><strong>${num(sum.completed)}/${num(sum.total)}</strong><span>已完成题目</span></div>
-          <div><strong>${pct(sum.accuracy)}</strong><span>自主命名正确率</span></div>
+          <div><strong>${pct(sum.accuracy)}</strong><span>${readMode ? '看字朗读正确率' : '自主命名正确率'}</span></div>
           <div><strong>${num(sum.pendingReview)}</strong><span>待复核录音</span></div>
         </div>
       </section>
@@ -89,7 +92,7 @@
         <div class="ev-legend">${Object.entries(statuses).map(([k,v]) => `<span class="ev-state ev-state-${k}">${esc(v)}</span>`).join('')}</div>
         ${grouped.map((g) => `<div class="ev-group"><h3>${esc(g.label)}</h3><div class="ev-report-sounds">${g.list.map((s) => {
           const k = has(statuses, s.status) ? s.status : 'insufficient';
-          return `<div class="ev-report-sound ev-state-${k}"><strong>${esc(s.sound)}</strong><span>${esc(statuses[k])}</span><small>自主 ${num(s.correct)}/${num(s.scored)}${s.repeatScored ? ` · 跟读 ${num(s.repeatCorrect)}/${num(s.repeatScored)}` : ''}</small></div>`;
+          return `<div class="ev-report-sound ev-state-${k}"><strong>${esc(s.sound)}</strong><span>${esc(statuses[k])}</span><small>${readMode ? '朗读' : '自主'} ${num(s.correct)}/${num(s.scored)}${s.repeatScored ? ` · 跟读 ${num(s.repeatCorrect)}/${num(s.repeatScored)}` : ''}</small></div>`;
         }).join('')}</div></div>`).join('') || '<p class="ev-note">暂无发音记录。</p>'}
       </section>
       <section class="ev-card"><h2>规律性发音模式</h2>
@@ -114,11 +117,11 @@
           const item = entry.item || {};
           return `<article class="ev-report-item"><h3>${esc(item.text)} <small>${esc(item.pinyin || '')}</small></h3>
             <p class="ev-note">目标音 ${esc(item.targetSound)}${entry.state === 'skipped' ? ' · 已跳过' : ''}</p>
-            <div class="ev-shared-results"><span>自主命名：${verdict(entry.naming)}</span><span>示范跟读：${verdict(entry.repeat)}</span></div>
+            <div class="ev-shared-results"><span>${firstLabel}：${verdict(entry.naming)}</span><span>${repeatLabel}：${verdict(entry.repeat)}</span></div>
             ${arr(entry.records).map((rec) => {
               const expected = `/api/shared/${token}/audio/${encodeURIComponent(String(rec.id || ''))}`;
               if (rec.audioUrl !== expected) return '';
-              return `<div class="ev-record"><p>${rec.stage === 'repeat' ? '示范跟读' : '自主命名'} ${verdict(rec.effective)}</p><audio controls preload="none" src="${esc(expected)}" aria-label="播放录音"></audio></div>`;
+              return `<div class="ev-record"><p>${rec.stage === 'repeat' ? repeatLabel : firstLabel} ${verdict(rec.effective)}</p><audio controls preload="none" src="${esc(expected)}" aria-label="播放录音"></audio></div>`;
             }).join('')}</article>`;
         }).join('') || '<p class="ev-note">暂无记录。</p>'}
       </section>`;

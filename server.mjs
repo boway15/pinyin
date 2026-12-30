@@ -15,11 +15,23 @@ import { createHistory } from './history.mjs';
 import { buildCurriculum } from './curriculum.mjs';
 import { buildHospital } from './hospital.mjs';
 import { addPictures } from './pictures.mjs';
-import { localRecognitionAvailable, preloadRecognition } from './recognition.mjs';
+import { decodeWav, recognizeLocal, localRecognitionAvailable, preloadRecognition } from './recognition.mjs';
 import { createFamilies, fail, DEFAULT_FAMILY, HttpError } from './families.mjs';
 import { loadEvaluationContent } from './eval-content.mjs';
 import { createEvaluation } from './evaluation.mjs';
-import { toWav } from './audio.mjs';
+import { toWav, encodeWav } from './audio.mjs';
+import {
+  isSingleHanDemo,
+  carrierSentences,
+  speechSegments,
+  cutSegment,
+  extendIsolatedEdges,
+  expectedReading,
+  judgeIsolatedCut,
+  chooseIsolatedCut,
+  isolatedClipTooLong,
+  segmentLooksIsolated,
+} from './isolated-demo.mjs';
 import { createWechat } from './wechat.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -271,19 +283,29 @@ function readObservation(id) {
 }
 
 function demoRate(row) {
-  if (row.source === 'neural3') return 1;
-  if (row.source === 'fallback3') return 0.9;
+  if (row.source === 'neural3' || row.source === 'carrier4' || row.source === 'carrier5' || row.source === 'direct5' || row.source === 'near4') return 1;
+  if (row.source === 'fallback3' || row.source === 'fallback4' || row.source === 'fallback5' || row.source === 'fallbackDirect5' || row.source === 'fallbackNear4') return 0.9;
   if (row.source === 'slow') return 0.85;
   if (row.source === 'parent') return 0.8;
   return 0.75;
 }
 
 const upgradeRetryAfter = new Map();
-function needsUpgrade(row) {
+function upgradeRetryActive(id) {
+  return (upgradeRetryAfter.get(id) || 0) > Date.now();
+}
+function needsUpgrade(row, word = itemIndex.get(row?.word_id)) {
   if (!row || row.source === 'parent') return false;
-  if ((upgradeRetryAfter.get(row.word_id) || 0) > Date.now()) return false;
+  const single = Boolean(word && isSingleHanDemo(speechInfo(word).text));
+  const pendingSingle = single && (
+    row.source === 'neural3' || row.source === 'fallback3'
+    || row.source === 'carrier4' || row.source === 'fallback4'
+    || row.source === 'near4' || row.source === 'fallbackNear4'
+  );
+  if (upgradeRetryActive(row.word_id)) return pendingSingle;
   if (row.source === 'slow' || row.source === 'legacy') return true;
-  return row.source === 'fallback3' && Date.now() - Date.parse(row.updated_at) > 5 * 60 * 1000;
+  if (pendingSingle) return true;
+  return (row.source === 'fallback3' || row.source === 'fallback5' || row.source === 'fallbackDirect5') && Date.now() - Date.parse(row.updated_at) > 5 * 60 * 1000;
 }
 
 function publicDemoInfo(id) {
@@ -293,7 +315,7 @@ function publicDemoInfo(id) {
     audioUrl: `/media/demos/${row.audio_file}?v=${encodeURIComponent(row.updated_at)}`,
     rate: demoRate(row),
     source: row.source,
-    upgrade: needsUpgrade(row),
+    upgrade: needsUpgrade(row, itemIndex.get(id)),
   };
 }
 
@@ -321,6 +343,38 @@ function saveFamilyDemo(fid, id, file) {
   if (previous && previous.audio_file !== file) removeAudioFile('demos', previous.audio_file);
 }
 
+const RETIRED_DEMO_GRACE_MS = 3 * 60 * 1000;
+const retiredDemoFiles = new Map();
+
+function pruneRetiredDemoFiles() {
+  const now = Date.now();
+  for (const [name, expires] of retiredDemoFiles) {
+    if (expires > now) continue;
+    retiredDemoFiles.delete(name);
+    const referenced = db.prepare('SELECT 1 FROM demos WHERE audio_file = ? UNION ALL SELECT 1 FROM family_demos WHERE audio_file = ?')
+      .get(name, name);
+    if (!referenced) {
+      fs.rmSync(path.join(dataDir, 'demos', name), { force: true });
+    }
+  }
+}
+
+function retireDemoFile(name) {
+  if (!name || path.basename(name) !== name) return;
+  pruneRetiredDemoFiles();
+  retiredDemoFiles.set(name, Date.now() + RETIRED_DEMO_GRACE_MS);
+}
+
+function demoMediaAllowed(name, familyId) {
+  if (db.prepare('SELECT 1 FROM demos WHERE audio_file = ?').get(name)
+    || db.prepare('SELECT 1 FROM family_demos WHERE audio_file = ? AND family_id = ?').get(name, familyId)) {
+    return true;
+  }
+  const expires = retiredDemoFiles.get(name);
+  if (!expires || expires <= Date.now()) return false;
+  return fs.existsSync(path.join(dataDir, 'demos', name));
+}
+
 function removeAudioFile(folder, file) {
   if (!file || !['demos', 'recordings'].includes(folder)) return;
   if (path.basename(file) !== file) return;
@@ -328,6 +382,7 @@ function removeAudioFile(folder, file) {
     ? db.prepare('SELECT 1 FROM demos WHERE audio_file = ? UNION ALL SELECT 1 FROM family_demos WHERE audio_file = ?').get(file, file)
     : db.prepare('SELECT 1 FROM attempts WHERE audio_file = ?').get(file);
   if (!referenced && !(folder === 'recordings' && extraAudioReferenced(file))) {
+    if (folder === 'demos' && (retiredDemoFiles.get(file) || 0) > Date.now()) return;
     fs.rmSync(path.join(dataDir, folder, file), { force: true });
   }
 }
@@ -355,11 +410,13 @@ for (const word of itemIndex.values()) {
 }
 
 function reusableDemo(word) {
+  const single = isSingleHanDemo(speechInfo(word).text);
+  const wanted = single ? ['carrier5', 'direct5'] : ['neural3'];
   for (const id of speechGroups.get(speechKey(word)) || []) {
     if (id === word.id) continue;
     const row = db.prepare('SELECT audio_file, source FROM demos WHERE word_id = ?').get(id);
-    if (row?.source === 'neural3' && fs.existsSync(path.join(dataDir, 'demos', row.audio_file))) {
-      return path.join(dataDir, 'demos', row.audio_file);
+    if (wanted.includes(row?.source) && fs.existsSync(path.join(dataDir, 'demos', row.audio_file))) {
+      return { path: path.join(dataDir, 'demos', row.audio_file), source: row.source };
     }
   }
   return null;
@@ -373,6 +430,7 @@ function promoteDemo(id) {
   if (job.started) {
     const { text, instruction } = speechInfo(job.word);
     promoteDemoSynthesis(text, instruction);
+    if (job.currentCarrierSentence) promoteDemoSynthesis(job.currentCarrierSentence, false);
   }
 }
 
@@ -389,13 +447,104 @@ function saveDemo(id, file, source) {
       fs.mkdirSync(archive, { recursive: true });
       fs.copyFileSync(oldFile, path.join(archive, previous.audio_file));
     }
-    fs.rmSync(oldFile, { force: true });
+    retireDemoFile(previous.audio_file);
   }
+}
+
+async function synthesizeIsolatedDemo(word, dir, base, jobState) {
+  const { text, instruction } = speechInfo(word);
+  const char = [...text].find((ch) => /\p{Script=Han}/u.test(ch));
+  let expected;
+  try {
+    expected = expectedReading(char, word.pinyin);
+  } catch {
+    const direct = await synthesizeToFile(text, dir, base, instruction, jobState.background);
+    return { ...direct, version: direct.version || '3' };
+  }
+  const candidates = [];
+  for (const [index, sentence] of carrierSentences(char).entries()) {
+    jobState.currentCarrierSentence = sentence;
+    const carrierBase = `${base}-c${index}`;
+    const synthesized = await synthesizeToFile(sentence, dir, carrierBase, instruction, jobState.background);
+    const carrierFallback = Boolean(synthesized.fallback);
+    const carrierPath = path.join(dir, synthesized.file);
+    try {
+      const wav = await toWav(fs.readFileSync(carrierPath));
+      const samples = decodeWav(wav);
+      const segments = speechSegments(samples);
+      for (const [segmentIndex, segment] of segments.entries()) {
+        const extended = extendIsolatedEdges(samples, segment, 16000, {
+          start: segments[segmentIndex - 1]?.end ?? 0,
+          end: segments[segmentIndex + 1]?.start ?? samples.length,
+        });
+        const clip = cutSegment(samples, extended);
+        if (clip.length < 1600) continue;
+        if (isolatedClipTooLong(clip)) continue;
+        const heard = await recognizeLocal(clip);
+        const judged = judgeIsolatedCut({ samples: clip, heard, expected });
+        candidates.push({
+          ...judged,
+          clip,
+          fallback: carrierFallback,
+          isolated: segmentLooksIsolated(extended, samples.length, sentence, char),
+        });
+      }
+    } finally {
+      jobState.currentCarrierSentence = null;
+      fs.rmSync(carrierPath, { force: true });
+    }
+    const sentencePick = chooseIsolatedCut(candidates);
+    if (sentencePick?.ok && sentencePick.isolated && sentencePick.clip) {
+      const file = `${base}.wav`;
+      fs.writeFileSync(path.join(dir, file), encodeWav(sentencePick.clip));
+      return { file, slow: true, version: '5', fallback: Boolean(sentencePick.fallback), accepted: true };
+    }
+  }
+  const chosen = chooseIsolatedCut(candidates);
+  const direct = await synthesizeToFile(text, dir, `${base}-direct`, instruction, jobState.background);
+  const directPath = path.join(dir, direct.file);
+  let keepDirect = false;
+  try {
+    const wav = await toWav(fs.readFileSync(directPath));
+    const samples = decodeWav(wav);
+    if (samples.length >= 1600) {
+      const heard = await recognizeLocal(samples);
+      const judged = judgeIsolatedCut({ samples, heard, expected });
+      if (judged.ok) {
+        const file = `${base}.wav`;
+        fs.writeFileSync(path.join(dir, file), encodeWav(samples));
+        return {
+          file,
+          slow: true,
+          version: '5',
+          fallback: Boolean(direct.fallback),
+          accepted: true,
+          direct: true,
+        };
+      }
+    }
+    if (!chosen?.clip) {
+      keepDirect = true;
+      return { ...direct, version: direct.version || '3', accepted: false };
+    }
+  } finally {
+    if (!keepDirect) fs.rmSync(directPath, { force: true });
+  }
+  if (chosen?.clip) {
+    const file = `${base}.wav`;
+    fs.writeFileSync(path.join(dir, file), encodeWav(chosen.clip));
+    if (chosen.ok && chosen.isolated) {
+      return { file, slow: true, version: '5', fallback: Boolean(chosen.fallback), accepted: true };
+    }
+    return { file, slow: true, version: '5', fallback: Boolean(chosen.fallback), accepted: false };
+  }
+  return { ...direct, version: direct.version || '3', accepted: false };
 }
 
 function generatePublicDemo(word, onlyMissing, background = false) {
   const existing = publicDemoInfo(word.id);
   if (onlyMissing && existing && !existing.upgrade) return Promise.resolve(existing);
+  if (onlyMissing && existing && upgradeRetryActive(word.id)) return Promise.resolve(existing);
   if (demoJobs.has(word.id)) {
     if (!background) promoteDemo(word.id);
     return demoJobs.get(word.id);
@@ -418,24 +567,38 @@ function generatePublicDemo(word, onlyMissing, background = false) {
     }
     let result;
     let reusable = onlyMissing ? reusableDemo(word) : null;
-    let reusedFallback = false;
     if (!reusable && equivalentJob) {
       const other = db.prepare('SELECT audio_file, source FROM demos WHERE word_id = ?').get(equivalent);
-      if (other?.source === 'fallback3') {
+      if (other?.source === 'fallback3' || other?.source === 'fallback5' || other?.source === 'fallbackDirect5') {
         const candidate = path.join(dir, other.audio_file);
         if (fs.existsSync(candidate)) {
-          reusable = candidate;
-          reusedFallback = true;
+          reusable = { path: candidate, source: other.source };
         }
       }
     }
     if (reusable) {
-      const file = `${base}${path.extname(reusable)}`;
-      fs.copyFileSync(reusable, path.join(dir, file));
-      result = { file, slow: true, version: '3', fallback: reusedFallback };
+      const file = `${base}${path.extname(reusable.path)}`;
+      fs.copyFileSync(reusable.path, path.join(dir, file));
+      const isV5 = reusable.source === 'carrier5' || reusable.source === 'fallback5' || reusable.source === 'direct5';
+      result = {
+        file,
+        slow: true,
+        version: isV5 ? '5' : '3',
+        fallback: reusable.source === 'fallback3' || reusable.source === 'fallback5',
+        direct: reusable.source === 'direct5',
+        accepted: isV5,
+      };
     } else {
       jobState.started = true;
-      result = await synthesizeToFile(text, dir, base, instruction, jobState.background);
+      if (isSingleHanDemo(text) && localRecognitionAvailable()) {
+        try {
+          result = await synthesizeIsolatedDemo(word, dir, base, jobState);
+        } catch {
+          result = await synthesizeToFile(text, dir, base, instruction, jobState.background);
+        }
+      } else {
+        result = await synthesizeToFile(text, dir, base, instruction, jobState.background);
+      }
     }
     const file = typeof result === 'string' ? result : result.file;
     const slow = typeof result === 'object' ? result.slow : true;
@@ -446,15 +609,29 @@ function generatePublicDemo(word, onlyMissing, background = false) {
       fs.rmSync(path.join(dir, file), { force: true });
       return publicDemoInfo(word.id);
     }
-    if (onlyMissing && existing && typeof result === 'object' && result.fallback) {
-      fs.rmSync(path.join(dir, file), { force: true });
-      upgradeRetryAfter.set(word.id, Date.now() + 60 * 1000);
-      return publicDemoInfo(word.id);
+    if (existing && typeof result === 'object' && (
+      (onlyMissing && (result.fallback || result.accepted === false))
+      || (isSingleHanDemo(text) && result.version !== '5')
+      || (isSingleHanDemo(text) && result.accepted === false)
+    )) {
+      const upgradingNear = existing.source === 'near4' || existing.source === 'fallbackNear4';
+      if (!(upgradingNear && result.accepted && result.version === '5')) {
+        fs.rmSync(path.join(dir, file), { force: true });
+        upgradeRetryAfter.set(word.id, Date.now() + 60 * 1000);
+        return publicDemoInfo(word.id);
+      }
     }
     let source = slow ? 'slow' : 'legacy';
-    if (typeof result === 'object' && result.fallback) source = 'fallback3';
+    if (typeof result === 'object' && result.version === '5') {
+      if (result.accepted === false) source = result.fallback ? 'fallbackNear4' : 'near4';
+      else if (result.direct) source = result.fallback ? 'fallbackDirect5' : 'direct5';
+      else source = result.fallback ? 'fallback5' : 'carrier5';
+    } else if (typeof result === 'object' && result.fallback) source = 'fallback3';
     else if (typeof result === 'object' && result.version === '3') source = 'neural3';
     saveDemo(word.id, file, source);
+    if (isSingleHanDemo(text) && (source === 'neural3' || source === 'fallback3' || source === 'near4' || source === 'fallbackNear4')) {
+      upgradeRetryAfter.set(word.id, Date.now() + 60 * 1000);
+    }
     return publicDemoInfo(word.id);
   })().finally(() => {
     demoJobs.delete(word.id);
@@ -813,7 +990,7 @@ async function handleRequest(req, res) {
         demoRows.map((row) => [row.word_id, `/media/demos/${row.audio_file}?v=${encodeURIComponent(row.updated_at)}`]),
       );
       const demoRates = Object.fromEntries(demoRows.map((row) => [row.word_id, demoRate(row)]));
-      const demoUpgrades = demoRows.filter(needsUpgrade).map((row) => row.word_id);
+      const demoUpgrades = demoRows.filter((row) => needsUpgrade(row, itemIndex.get(row.word_id))).map((row) => row.word_id);
       const demoSources = Object.fromEntries(demoRows.map((row) => [row.word_id, row.source]));
       const payload = { ...library, demos, demoUrls, demoRates, demoSources, demoUpgrades, coachLines: COACH_LINES };
       if (/\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
@@ -1264,8 +1441,7 @@ async function handleRequest(req, res) {
       const c = families.ctx();
       let allowed = false;
       if (folder === 'demos') {
-        allowed = Boolean(db.prepare('SELECT 1 FROM demos WHERE audio_file = ?').get(name)
-          || db.prepare('SELECT 1 FROM family_demos WHERE audio_file = ? AND family_id = ?').get(name, c.familyId));
+        allowed = demoMediaAllowed(name, c.familyId);
       } else {
         allowed = Boolean(db.prepare(`SELECT 1 FROM attempts a JOIN sessions s ON s.id = a.session_id
           JOIN children ch ON ch.id = s.child_id WHERE a.audio_file = ? AND ch.family_id = ?`).get(name, c.familyId));

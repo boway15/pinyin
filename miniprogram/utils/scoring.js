@@ -36,25 +36,36 @@ async function assess(attemptId) {
 function view(result) {
   if (!result) return null;
   const decision = result.decision && result.decision.version === 1 ? result.decision : null;
-  const scored = !result.noSpeech && typeof result.score === 'number';
-  let message = '可以再听示范，或点下一个继续。';
+  const retryAudio = Boolean(decision && decision.state === 'retry_audio');
+  const noSpeech = Boolean(result.noSpeech);
+  const lowConfidence = Boolean(!noSpeech && decision && !retryAudio && (decision.state === 'uncertain' || decision.confidence === 'low'));
+  const scored = !noSpeech && !retryAudio && typeof result.score === 'number';
+  let message = result.feedback || (scored ? '' : '没有听清楚，请再说一次。');
   let clear = false;
-  if (decision) {
+  if (noSpeech) {
+    message = result.feedback || '没有听清楚，请大声一点再说一次。';
+  } else if (decision) {
     clear = decision.state === 'matched' && decision.action === 'continue';
-    message = decision.message || (decision.state === 'matched' ? '这次听到了。'
-      : decision.state === 'retry_audio' ? (result.feedback || '这段录音还不能用来判断，可以再说一次，或进入下一个。')
-        : '谢谢你说给我听。');
-  } else if (result.noSpeech && result.feedback) {
-    message = result.feedback;
+    if (retryAudio) {
+      message = decision.message || result.feedback || '这段录音还不能用来判断，可以再说一次，或进入下一个。';
+    } else if (lowConfidence) {
+      message = decision.message || '这次识别把握较低，建议回听录音确认，或再试一次。';
+    } else {
+      message = result.feedback || decision.message || (clear ? '听起来很清楚，真棒！' : '再试一次吧。');
+    }
+  } else {
+    clear = scored && result.score >= 80 && !result.extraSpeech && !result.mixedLanguage;
   }
   return {
     scored,
     score: scored ? result.score : null,
     clear,
+    retryAudio,
+    lowConfidence,
     decision,
     message,
     feedback: message,
-    heard: '',
+    heard: scored ? (result.recognized || '') : '',
     parentMessage: decision ? (decision.parentMessage || '') : '',
     observation: result.observation || null,
   };
